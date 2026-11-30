@@ -16,6 +16,8 @@ The required tools and dependencies are automatically installed via the GitHub A
 - YOU MUST update the documentation when making changes or adding features that will affect developers who use Coalesce.
 - YOU MUST add an entry to CHANGELOG.md when adding new features or fixing non-trivial bugs. Be concise and factual. The changelog is not a marketing document - you don't have to convince users of the value of the feature, or explain how to use it or configure it. Insert new entries at a position appropriate for their significance—major features go near the top of the section, minor enhancements near the bottom. Do not prepend to the top by default.
 - YOU MUST Avoid making breaking changes if not necessary. A less obvious example of a breaking change would be changing an existing CSS class name.
+- After changing any `package.json` dependencies or updating a `pnpm-lock.yaml`, run `pnpm dedupe` in that lockfile's directory. Then look for packages that still appear at more than one version in the lockfile, and question each one. A duplicate is fine only when there's a good reason for it, such as dependents that require different major versions. `pnpm dedupe` won't upgrade a version that still satisfies its range, so a split within one major usually needs `pnpm update --depth Infinity <packages>`, or a `package.json` range raised to match.
+- Never allow more than one version of `vue`, `@vue/*`, `vue-router`, `vuetify`, `coalesce-vue`, or `coalesce-vue-vuetify3` in a lockfile.
 - Consider adding or updating example files in `playground\Coalesce.Web.Vue3\src\examples` when making changes to coalesce-vue-vuetify.
 
 ## Validation Checklist

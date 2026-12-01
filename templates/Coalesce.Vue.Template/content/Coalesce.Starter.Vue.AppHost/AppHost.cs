@@ -11,7 +11,7 @@ var sqlDb = OperatingSystem.IsWindows() && OSArchitecture != Architecture.Arm64
     // If your project has advanced needs, feel free to switch to containerized SQL Server.
     ? builder.AddConnectionString("DefaultConnection")
     // Fall back to a container
-    : builder.AddSqlServer("sql").WithLifetime(ContainerLifetime.Persistent).AddDatabase("db", databaseName: "Coalesce_Starter_Vue_Web");
+    : builder.AddSqlServer("sql").WithLifetime(ContainerLifetime.Persistent).AddDatabase("db");
 
 #if BlobStorage
 var blobs = builder.AddAzureStorage("storage").RunAsEmulator().AddBlobContainer("blobs");

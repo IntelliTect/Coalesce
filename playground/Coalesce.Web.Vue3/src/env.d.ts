@@ -1,5 +1,4 @@
 /// <reference types="vite/client" />
-/// <reference types="coalesce-vue-vuetify3" />
 
 declare module "*.vue" {
   import type { DefineComponent } from "vue";

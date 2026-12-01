@@ -21,7 +21,7 @@
     "coalesce-vue": "workspace:*",
     "coalesce-vue-vuetify3": "workspace:*",
     "vue": "^3.5.45",
-    "vue-router": "^4.6.4",
+    "vue-router": "^5.5.3",
     "vuetify": "4.0.5"
   },
   "devDependencies": {

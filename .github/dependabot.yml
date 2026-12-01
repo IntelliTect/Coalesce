@@ -20,7 +20,7 @@ updates:
 
     # Template npm dependencies
   - package-ecosystem: "npm"
-    directory: "/templates/Coalesce.Vue.Template/content/Coalesce.Starter.Vue.Web"
+    directory: "/templates/Coalesce.Vue.Template/content"
     schedule:
       interval: "monthly"
     groups:

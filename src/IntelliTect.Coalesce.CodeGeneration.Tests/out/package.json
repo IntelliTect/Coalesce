@@ -4,6 +4,6 @@
   "type": "module",
   "dependencies": {
     "coalesce-vue": "workspace:*",
-    "vue-router": "^4.6.4"
+    "vue-router": "^5.5.3"
   }
 }

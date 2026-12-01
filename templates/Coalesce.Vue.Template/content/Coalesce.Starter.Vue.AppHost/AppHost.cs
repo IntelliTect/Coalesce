@@ -1,4 +1,3 @@
-using Projects;
 using System.Runtime.InteropServices;
 using static System.Runtime.InteropServices.RuntimeInformation;
 
@@ -12,7 +11,7 @@ var sqlDb = OperatingSystem.IsWindows() && OSArchitecture != Architecture.Arm64
     // If your project has advanced needs, feel free to switch to containerized SQL Server.
     ? builder.AddConnectionString("DefaultConnection")
     // Fall back to a container
-    : builder.AddSqlServer("sql").WithLifetime(ContainerLifetime.Persistent).AddDatabase(nameof(Coalesce_Starter_Vue_Web));
+    : builder.AddSqlServer("sql").WithLifetime(ContainerLifetime.Persistent).AddDatabase("db", databaseName: "Coalesce_Starter_Vue_Web");
 
 #if BlobStorage
 var blobs = builder.AddAzureStorage("storage").RunAsEmulator().AddBlobContainer("blobs");
@@ -29,12 +28,12 @@ openAi.AddDeployment(name: "chat", modelName: "gpt-4.1", modelVersion: "2025-04-
       .WithProperties(c => c.SkuName = "GlobalStandard");
 
 #endif
-var migrations = builder.AddProject<Coalesce_Starter_Vue_Migrations>("migrations")
+var migrations = builder.AddDotnetProject("migrations", "../Coalesce.Starter.Vue.Migrations/Coalesce.Starter.Vue.Migrations.csproj")
     .WithReference(sqlDb, "DefaultConnection")
     .WaitFor(sqlDb)
     .WithParentRelationship(sqlDb);
 
-var app = builder.AddProject<Coalesce_Starter_Vue_Web>("app")
+var app = builder.AddDotnetProject("app", "../Coalesce.Starter.Vue.Web/Coalesce.Starter.Vue.Web.csproj")
     .WithReference(sqlDb, "DefaultConnection")
     .WaitForCompletion(migrations)
 #if BlobStorage

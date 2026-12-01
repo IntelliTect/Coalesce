@@ -14,18 +14,15 @@ const coalesceVuetify = createCoalesceVuetify({
   metadata: $metadata,
 });
 
-const mountComponent = function (
-  component: Parameters<typeof mount>[0],
-  options: Parameters<typeof mount>[1],
-) {
+const mountComponent: typeof mount = (component, options) => {
   return mount(component, {
     ...options,
     attachTo: document.body,
     global: {
       plugins: [vuetify, coalesceVuetify, router],
     },
-  } as Parameters<typeof mount>[1]);
-} as typeof mount;
+  });
+};
 
 export { nextTick } from "vue";
 export { flushPromises } from "@vue/test-utils";

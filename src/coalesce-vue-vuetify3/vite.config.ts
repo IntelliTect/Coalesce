@@ -84,6 +84,8 @@ export default defineConfig({
     testTimeout: 30000,
     include: ["**/*.spec.{ts,tsx}"],
     setupFiles: ["./test/setup.ts"],
+    // Node 25+ defines a global localStorage (undefined without --localstorage-file) that shadows jsdom's.
+    execArgv: ["--no-experimental-webstorage"],
     server: {
       deps: {
         inline: [/vuetify/],

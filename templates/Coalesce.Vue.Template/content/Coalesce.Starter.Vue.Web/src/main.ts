@@ -1,3 +1,7 @@
+// Must be first: it declares Vuetify's CSS layer order, which is fixed by whichever
+// layer appears first. coalesce-vue-vuetify3 pulls in Vuetify component styles.
+import "vuetify/styles";
+
 import { createApp } from "vue";
 import { createVuetify } from "vuetify";
 import { createCoalesceVuetify } from "coalesce-vue-vuetify3";
@@ -19,7 +23,6 @@ import "@fontsource/roboto/latin.css";
 import "@fontsource/roboto/latin-italic.css";
 import "@fortawesome/fontawesome-free/css/all.css";
 import "coalesce-vue-vuetify3/styles.css";
-import "vuetify/styles";
 import "@/styles/site.scss";
 
 import $metadata from "@/metadata.g";

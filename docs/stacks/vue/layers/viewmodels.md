@@ -274,7 +274,7 @@ On the server, each affected entity is handled through the same standard mechani
 * All operations are wrapped in a single database transaction that is rolled back if any individual operation fails.
 * Foreign keys will be fixed up as new items are created, allowing a parent and child record to be created at the same time even when the client has no foreign key to link the two together.
 * Deletes run before saves, so a deleted row can be replaced by a new row with the same unique values. A delete of a type that is the principal of a foreign key on any saved type (or of a type that another such delete depends on) instead runs after the saves, so that the saves can first move dependents off of it.
-* Within the saves and within each group of deletes, the server keeps the client's order, except that it may reorder saves when necessary to satisfy foreign key dependencies (e.g. a parent entity must be created before its children).
+* Within the saves, and within each group of deletes, items run in the order the client sent them. The exception is a save with a foreign key to a new item that hasn't been created yet: it is skipped, and retried only after every other remaining save has been attempted. To keep such a save in place, order its principal before it.
 
 For the response to a bulk save, the server will load and return the root ViewModel that `$bulkSave` was called upon, using the instance's `$params` object for the [Standard Parameters](/modeling/model-components/data-sources.md#standard-parameters).
 

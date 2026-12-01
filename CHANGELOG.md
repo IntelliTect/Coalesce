@@ -13,7 +13,7 @@
 - `useAppUpdateCheck` now also listens for Vite's `vite:preloadError` event, showing the update notification when dynamic imports fail due to stale chunks after a deployment.
 - `useAppUpdateCheck` now persists the observed build in `sessionStorage` (keyed by a fingerprint of loaded script URLs), enabling detection of server updates after a browser discards and restores a tab from cached HTML.
 - Added `limit` option to `useResponseCaching` to cap the number (`maxEntries`) or total size (`maxBytes`) of cached responses per endpoint group. Oldest entries are evicted first when limits are exceeded.
-- Added `orderBy` option to `BulkSaveOptions`, allowing customization of the order in which items are sent to the server during a bulk save. The server keeps the client's order when possible, but may reorder saves to satisfy foreign key dependencies and runs deletes separately from saves.
+- Added `orderBy` option to `BulkSaveOptions`, allowing customization of the order in which items are sent to the server during a bulk save.
 - Method parameter default values, from `[DefaultValue]` or C# default values, are now included in metadata and used to initialize API caller `args`.
 - `c-select`: Added `returnViewModel` prop, enabling ViewModel instances to be returned directly when bound with `for="TypeName"`.
 - `c-datetime-picker`: Assorted UI and UX improvements and fixes.

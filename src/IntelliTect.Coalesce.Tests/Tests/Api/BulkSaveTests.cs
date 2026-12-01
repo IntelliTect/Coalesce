@@ -11,8 +11,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
+using TUnit.Assertions.Enums;
 
 namespace IntelliTect.Coalesce.Tests.Api;
 
@@ -23,13 +25,14 @@ public class BulkSaveTests : IDisposable
     private readonly AppDbContext _db;
     private readonly IServiceProvider _services;
     private readonly ClaimsPrincipal _user = new(new ClaimsIdentity("Test"));
+    private readonly SaveRecorder _saves = new();
 
     public BulkSaveTests()
     {
         _connection = new SqliteConnection("Filename=:memory:");
         _connection.Open();
 
-        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).AddInterceptors(_saves).Options);
         _db.Database.EnsureCreated();
         _db.Database.ExecuteSqlRaw("""CREATE UNIQUE INDEX "IX_CaseProduct_Pair" ON "CaseProduct" ("CaseId", "ProductId")""");
 
@@ -90,6 +93,41 @@ public class BulkSaveTests : IDisposable
         await Assert.That(savedCase.AssignedToId).IsNull();
     }
 
+    [Test]
+    public async Task BulkSave_IndependentSaves_RunInRequestOrder()
+    {
+        var result = await BulkSave(
+            Item<Case, CaseDto>("save", new() { Title = "b" }),
+            Item<Case, CaseDto>("save", new() { Title = "c" }),
+            Item<Case, CaseDto>("save", new() { Title = "a" })
+        );
+
+        await Assert.That(result.WasSuccessful).IsTrue().Because(result.Message ?? "");
+        await Assert.That(SavedNames()).IsEquivalentTo(["b", "c", "a"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task BulkSave_SaveReferencingLaterItem_RunsAfterItsPrincipal()
+    {
+        var productId = Seed(new Product { Name = "p" }).ProductId;
+
+        var result = await BulkSave(
+            Item<Case, CaseDto>("save", new() { Title = "b" }),
+            Item<CaseProduct, CaseProductDto>("save", new() { ProductId = productId }, new() { ["caseId"] = 1 }),
+            Item<Case, CaseDto>("save", new() { Title = "c" }),
+            Item<Case, CaseDto>("save", new() { Title = "a" }, new() { ["caseKey"] = 1 })
+        );
+
+        await Assert.That(result.WasSuccessful).IsTrue().Because(result.Message ?? "");
+        await Assert.That(SavedNames()).IsEquivalentTo(["b", "c", "a", nameof(CaseProduct)], CollectionOrdering.Matching);
+    }
+
+    private string[] SavedNames() => [.. _saves.Saved.Select(e => e switch
+    {
+        Case c => c.Title,
+        _ => e.GetType().Name,
+    })];
+
     private T Seed<T>(T entity) where T : class
     {
         _db.Add(entity);
@@ -108,6 +146,7 @@ public class BulkSaveTests : IDisposable
             }
         };
 
+        _saves.Saved.Clear();
         var repo = ReflectionRepositoryFactory.Reflection;
         return await controller.BulkSave(
             new BulkSaveRequest { Items = [.. items] },
@@ -116,7 +155,7 @@ public class BulkSaveTests : IDisposable
         );
     }
 
-    private static BulkSaveRequestItem Item<T, TDto>(string action, TDto dto)
+    private static BulkSaveRequestItem Item<T, TDto>(string action, TDto dto, Dictionary<string, int>? refs = null)
         where T : class
         where TDto : class, IParameterDto<T>, new()
     {
@@ -126,9 +165,26 @@ public class BulkSaveTests : IDisposable
             Type = typeof(T).Name,
             Action = action,
             Data = dto,
+            Refs = refs,
             ClassViewModel = repo.GetClassViewModel<T>()!,
             ParamDtoClassViewModel = repo.GetClassViewModel<TDto>()!,
         };
+    }
+
+    private class SaveRecorder : SaveChangesInterceptor
+    {
+        public List<object> Saved { get; } = [];
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            Saved.AddRange(eventData.Context!.ChangeTracker.Entries()
+                .Where(e => e.State is EntityState.Added or EntityState.Modified)
+                .Select(e => e.Entity));
+            return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
     }
 
     private class TestController(CrudContext<AppDbContext> context)

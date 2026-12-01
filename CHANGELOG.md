@@ -39,7 +39,7 @@
 
 ## Template Changes
 - `VDatePicker` now defaults to `controlVariant: "modal"`.
-- Removed the Vuetify 4 CSS layer ordering workaround from `index.html`, which is no longer needed with Vite 8.4.0 or later. To migrate an existing project, upgrade `vite` to `^8.4.0` and delete the `<style>` block of `@layer` declarations from `index.html`.
+- Removed the Vuetify 4 CSS layer ordering workaround from `index.html`. `main.ts` now imports `vuetify/styles` before anything else, so Vuetify's layer order is declared before any component styles load. To migrate an existing project, move `import "vuetify/styles";` to the top of `main.ts`, delete the `<style>` block of `@layer` declarations from `index.html`, and upgrade `vite` to `^8.4.0`.
 - Terraform now targets `hashicorp/azurerm` `~> 5.8`. `azurerm_ai_services` is replaced by `azurerm_cognitive_account` (`kind = "AIServices"`), and the container apps subnet uses `service_endpoint` blocks instead of `service_endpoints`.
 - Multi-tenancy database configuration is now provided by the `IntelliTect.Coalesce.MultiTenancy` package instead of inline code in `AppDbContext`. To migrate an existing project that doesn't diverge significantly from the previous out-of-the-box Coalesce template tenancy behavior:
   1. Add the package `IntelliTect.Coalesce.MultiTenancy`

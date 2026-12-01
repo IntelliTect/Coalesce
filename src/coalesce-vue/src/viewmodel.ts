@@ -1197,9 +1197,12 @@ export abstract class ViewModel<
                 // Enqueued before onSaved so a throwing callback can't halt autosave.
                 enqueueSave();
                 // Cancelled saves resolve to undefined; successful ones may resolve to null.
-                if (result !== undefined) options.onSaved?.(this);
+                if (result !== undefined && state.active)
+                  invokeCallback(options.onSaved, this);
               },
-              (error) => options.onError?.(this, error),
+              (error) => {
+                if (state.active) invokeCallback(options.onError, this, error);
+              },
             )
             // We need a catch block so all of this is testable.
             // Otherwise, jest will fail tests as soon as it sees an unhandled promise rejection.
@@ -1229,10 +1232,9 @@ export abstract class ViewModel<
     state.cleanup = () => {
       const wasActive = state.active;
       innerCleanup?.();
-      if (wasActive) options.onStop?.(this);
+      if (wasActive) invokeCallback(options.onStop, this);
     };
 
-    options.onStart?.(this);
     state.trigger();
 
     if (options.deep) {
@@ -1249,6 +1251,8 @@ export abstract class ViewModel<
         }
       }
     }
+
+    invokeCallback(options.onStart, this);
   }
 
   /** Stops auto-saving if it is currently enabled. */
@@ -2214,36 +2218,32 @@ type AutoLoadOptions<TThis> = DebounceOptions & {
 };
 
 type AutoSaveCallbacks<TVm> = {
-  /** A function that is called when auto-save is started on a view model.
-   *
-   * With `deep` auto-saves, this is invoked for each entity in the object graph
-   * as auto-save is attached to it - including entities that get attached to the
-   * graph (via navigation properties or collections) after auto-save was started. */
+  /** Called when auto-save starts on a view model, including entities later attached to a `deep` graph. */
   onStart?: (viewModel: TVm) => void;
 
-  /** A function that is called when auto-save is stopped on a view model,
-   * either explicitly via `$stopAutoSave()` or automatically when the Vue
-   * component that owns the auto-save is unmounted.
-   *
-   * Note that `$stopAutoSave()` is not recursive, so when using `deep` auto-saves,
-   * calling `$stopAutoSave()` on a root model will only invoke this for that root.
-   * The callback will still be invoked for every entity when the owning component unmounts. */
+  /** Called when auto-save stops on a view model. `$stopAutoSave()` is not recursive under `deep`. */
   onStop?: (viewModel: TVm) => void;
 
-  /** A function that is called after an auto-save `$save` completes successfully.
-   *
-   * With `deep` auto-saves, this is invoked for whichever entity in the object
-   * graph was saved. */
+  /** Called after an auto-save `$save` succeeds. */
   onSaved?: (viewModel: TVm) => void;
 
-  /** A function that is called if an auto-save `$save` fails with an error.
-   *
-   * With `deep` auto-saves, this is invoked for whichever entity in the object
-   * graph failed to save. This is only invoked for failures of the save request
-   * itself - saves that are skipped due to client-side validation errors
-   * (observable via `$hasError`) or a `predicate` do not invoke this callback. */
+  /** Called when an auto-save `$save` fails. Not called for saves skipped by validation or `predicate`. */
   onError?: (viewModel: TVm, error: unknown) => void;
 };
+
+/** Invokes a user callback, rethrowing any error asynchronously so it can't interrupt autosave state changes. */
+function invokeCallback<TArgs extends any[]>(
+  callback: ((...args: TArgs) => void) | undefined,
+  ...args: TArgs
+) {
+  try {
+    callback?.(...args);
+  } catch (e) {
+    queueMicrotask(() => {
+      throw e;
+    });
+  }
+}
 
 type AutoSaveOptions<TThis> = DebounceOptions &
   (

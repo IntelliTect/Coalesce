@@ -177,7 +177,7 @@ foreach (var pluginType in Assembly.GetExecutingAssembly().GetTypes().Where(t =>
 
 services.AddScoped<AIAgentService>();
 builder.AddAzureOpenAIClient(connectionName: "OpenAI").AddChatClient(deploymentName: "chat");
-services.AddAzureOpenAIChatCompletion(deploymentName: "chat");
+services.AddOpenAIChatCompletion(modelId: "chat");
 #endif
 
 #endregion

@@ -33,11 +33,11 @@ using System.Threading.RateLimiting;
 using Hangfire;
 using Hangfire.SqlServer;
 using Microsoft.AspNetCore.Authorization;
+#endif
 #if AIChat
 using System.Reflection;
 using Microsoft.SemanticKernel;
 using Coalesce.Starter.Vue.Data.Services;
-#endif
 #endif
 
 CoalesceOptions.PreventAspNetBrowserRefresh();

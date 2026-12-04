@@ -90,6 +90,8 @@ public class PasskeyService(
     [Coalesce]
     public async Task<ItemResult> RenamePasskey(ClaimsPrincipal principal, byte[] credentialId, string name)
     {
+        if (credentialId is not { Length: > 0 }) return "The specified passkey could not be found.";
+
         var user = await userManager.GetUserAsync(principal);
         if (user == null) return "User not found";
 
@@ -112,6 +114,8 @@ public class PasskeyService(
     [Coalesce]
     public async Task<ItemResult> DeletePasskey(ClaimsPrincipal principal, byte[] credentialId)
     {
+        if (credentialId is not { Length: > 0 }) return "The specified passkey could not be found.";
+
         var user = await userManager.GetUserAsync(principal);
         if (user == null) return "User not found";
 

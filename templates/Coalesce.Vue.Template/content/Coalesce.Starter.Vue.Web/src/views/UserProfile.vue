@@ -184,6 +184,7 @@
           <v-card-title>
             Passkeys
             <v-btn
+              v-if="supportsPasskeys"
               color="primary"
               variant="tonal"
               class="ml-3"
@@ -373,7 +374,10 @@ if (!isUserAdmin.value && !isMe.value) {
 const supportsPasskeys =
   typeof navigator.credentials !== "undefined" &&
   typeof window.PublicKeyCredential !== "undefined" &&
-  typeof window.PublicKeyCredential.parseCreationOptionsFromJSON === "function";
+  typeof window.PublicKeyCredential.parseCreationOptionsFromJSON ===
+    "function" &&
+  // Without toJSON, JSON.stringify(credential) silently produces "{}".
+  typeof window.PublicKeyCredential.prototype.toJSON === "function";
 
 const passkeyService = new PasskeyServiceViewModel();
 passkeyService.getPasskeys();

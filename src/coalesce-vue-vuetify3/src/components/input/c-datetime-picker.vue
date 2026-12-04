@@ -35,8 +35,6 @@
     :aria-expanded="canUserOpenMenu ? menu : undefined"
     :aria-controls="canUserOpenMenu ? popupId : undefined"
     :class="{ 'has-today-btn': showTodayButton }"
-    :placeholder="internalFormat"
-    :append-inner-icon="appendInnerIcon"
     :rules="effectiveRules"
     :modelValue="internalTextValue == null ? displayedValue : internalTextValue"
     :validation-value="internalValue"
@@ -197,7 +195,7 @@ import {
   Model,
   DateValue,
 } from "coalesce-vue";
-import { computed, ref, watch, useId, useTemplateRef } from "vue";
+import { computed, mergeProps, ref, watch, useId, useTemplateRef } from "vue";
 import { useDisplay } from "vuetify";
 import {
   ForSpec,
@@ -336,11 +334,17 @@ const isTextReadonly = computed(
 );
 
 const textFieldAttrs = computed(() => {
-  const attrs = { ...inputBindAttrs.value };
+  const attrs: Record<string, any> = {
+    // Defaults, listed first so that the caller's attrs win.
+    placeholder: internalFormat.value,
+    appendInnerIcon: appendInnerIcon.value,
+    ...inputBindAttrs.value,
+  };
   // A focusable icon is only wanted when it is the sole way to open the popup;
   // v-text-field makes the icon a tab stop as soon as it has a click handler.
   if (props.openOn == "icon") {
-    attrs["onClick:appendInner"] = onIconClick;
+    // mergeProps keeps the caller's own listener alongside ours.
+    return mergeProps(attrs, { "onClick:appendInner": onIconClick });
   }
   return attrs;
 });

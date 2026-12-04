@@ -24,7 +24,7 @@ var keyVault = builder.AddConnectionString("KeyVault");
 #if (AIChat && !KeyVault)
 // https://learn.microsoft.com/en-us/dotnet/aspire/azureai/azureai-openai-integration
 var openAi = builder.AddAzureOpenAI("OpenAI");
-openAi.AddDeployment(name: "chat", modelName: "gpt-4.1", modelVersion: "2025-04-14")
+openAi.AddDeployment(name: "chat", modelName: "gpt-6-luna", modelVersion: "2026-09-22")
       .WithProperties(c => c.SkuName = "GlobalStandard");
 
 #endif

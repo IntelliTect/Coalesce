@@ -53,6 +53,7 @@
      .UseCoalesceMultiTenancy<ITenanted>(t => t.TenantId, () => TenantIdOrThrow)
      ```
   3. Delete the `ConfigureTenancy` method, the `TenantInterceptor` class, and the `TenantIdValueGenerator` class from your `AppDbContext`. The `ITenanted` interface and `TenantedBase` class remain in your project — they are not provided by the library.
+- The AI chat feature now deploys `gpt-6-luna` (`2026-09-22`) instead of the deprecated `gpt-4.1` in both the AppHost and Terraform, and `AIAgentService` sets `ReasoningEffort` to `ChatReasoningEffortLevel.None`, which gpt-6 models require for function calling on Chat Completions.
 - Fixed projects created with AI Chat but without Hangfire failing to build.
 
 # 6.5.2

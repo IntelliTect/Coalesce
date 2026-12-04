@@ -16,13 +16,13 @@ variable "admin_principals" {
 }
 
 variable "chat_model_name" {
-  description = "The model name for the chat deployment (e.g. gpt-4.1)."
+  description = "The model name for the chat deployment (e.g. gpt-6-luna)."
   type        = string
-  default     = "gpt-4.1"
+  default     = "gpt-6-luna"
 }
 
 variable "chat_model_version" {
   description = "The model version for the chat deployment."
   type        = string
-  default     = "2025-04-14"
+  default     = "2026-09-22"
 }

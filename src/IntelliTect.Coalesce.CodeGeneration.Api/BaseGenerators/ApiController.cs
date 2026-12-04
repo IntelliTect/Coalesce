@@ -342,7 +342,8 @@ public abstract class ApiController : ApiService
 
         if (param.Type.IsCollection)
         {
-            ret += ".ToList()";
+            // An omitted collection with a default value binds as null.
+            ret += "?.ToList()";
         }
 
         if (param.PureType.HasClassViewModel)

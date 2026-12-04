@@ -311,6 +311,9 @@ public class ComplexModel
         return strings;
     }
 
+    [Coalesce, Execute(SecurityPermissionLevels.AllowAll, HttpMethod = HttpMethod.Get)]
+    public static int? GetMethodWithOptionalCollection(ICollection<int> ids = null) => ids?.Count;
+
     [Coalesce, Execute]
     public Dictionaries MethodWithDictionariesType(Dictionaries values)
     {

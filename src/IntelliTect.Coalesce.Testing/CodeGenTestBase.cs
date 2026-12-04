@@ -58,6 +58,9 @@ public class CodeGenTestBase
 
             yield return Generator<Controllers>()
                 .WithModel(Model);
+
+            yield return Generator<KernelPlugins>()
+                .WithModel(Model);
         }
     }
 

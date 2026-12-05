@@ -1,7 +1,18 @@
 const browserSupportsPasskeys =
   typeof navigator.credentials !== "undefined" &&
   typeof window.PublicKeyCredential !== "undefined" &&
-  typeof window.PublicKeyCredential.parseRequestOptionsFromJSON === "function";
+  typeof window.PublicKeyCredential.parseRequestOptionsFromJSON ===
+    "function" &&
+  // Without toJSON, JSON.stringify(credential) silently produces "{}".
+  typeof window.PublicKeyCredential.prototype.toJSON === "function";
+
+function assertBrowserSupportsPasskeys() {
+  if (!browserSupportsPasskeys) {
+    throw new Error(
+      "Some passkey features are missing. Please update your browser.",
+    );
+  }
+}
 
 async function fetchWithErrorHandling(url, options = {}) {
   const response = await fetch(url, {
@@ -52,6 +63,7 @@ async function requestCredential(email, mediation, signal) {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- called from inline scripts in Razor pages
 async function createPasskey() {
+  assertBrowserSupportsPasskeys();
   const optionsJson = await fetchWithErrorHandling(
     `/api/PasskeyService/GetCreationOptions`,
     { method: "POST" },
@@ -88,7 +100,16 @@ customElements.define(
         if (event.submitter?.name === "__passkeySubmit") {
           event.preventDefault();
           this.obtainAndSubmitCredential();
+        } else {
+          // A credential left over from a bfcache restore, or a conditional
+          // request that resolves now, would otherwise override this submit.
+          this.abortController?.abort();
+          this.internals.setFormValue(null);
         }
+      });
+
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) this.internals.setFormValue(null);
       });
 
       if (this.attrs.autoPrompt) {
@@ -108,11 +129,7 @@ customElements.define(
     }
 
     async obtainCredential(useConditionalMediation, signal) {
-      if (!browserSupportsPasskeys) {
-        throw new Error(
-          "Some passkey features are missing. Please update your browser.",
-        );
-      }
+      assertBrowserSupportsPasskeys();
 
       const email = useConditionalMediation
         ? null

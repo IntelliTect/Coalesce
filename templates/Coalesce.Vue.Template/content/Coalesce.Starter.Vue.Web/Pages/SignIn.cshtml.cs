@@ -63,6 +63,8 @@ public class SignInModel(
         // Passkey sign-in can happen from any step (including conditional mediation from step 1)
         if (!string.IsNullOrEmpty(CredentialJson))
         {
+            Step = string.IsNullOrWhiteSpace(Username) ? 1 : 2;
+
             Microsoft.AspNetCore.Identity.SignInResult result;
             try
             {
@@ -71,16 +73,15 @@ public class SignInModel(
             catch (InvalidOperationException)
             {
                 // The passkey assertion options are no longer in the session
-                // (e.g. the app restarted). Redirect to start fresh.
-                return RedirectToPage(new { ReturnUrl });
+                // (e.g. they expired, or the app restarted).
+                ModelState.AddModelError(string.Empty, "The passkey sign-in request expired.");
+                return Page();
             }
 
             if (result.Succeeded)
             {
                 return LocalRedirect(ReturnUrl ?? "/");
             }
-
-            Step = string.IsNullOrWhiteSpace(Username) ? 1 : 2;
 
             ModelState.AddModelError(
                 string.Empty,

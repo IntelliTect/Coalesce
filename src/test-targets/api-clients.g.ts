@@ -338,6 +338,15 @@ export class ComplexModelApiClient extends ModelApiClient<$models.ComplexModel> 
   }
   
   
+  public getMethodWithOptionalCollection(ids?: number[] | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<number>> {
+    const $method = this.$metadata.methods.getMethodWithOptionalCollection
+    const $params =  {
+      ids,
+    }
+    return this.$invoke($method, $params, $config)
+  }
+  
+  
   public methodWithDictionariesType(id: number | null, values?: $models.Dictionaries | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<$models.Dictionaries>> {
     const $method = this.$metadata.methods.methodWithDictionariesType
     const $params =  {

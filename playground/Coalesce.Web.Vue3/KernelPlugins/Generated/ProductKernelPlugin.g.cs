@@ -22,7 +22,6 @@ public class ProductKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> conte
     protected Coalesce.Domain.AppDbContext Db => context.DbContext;
 
     [KernelFunction("get_product")]
-    [DisplayName("get_product")]
     [Description("Gets a Product by its ProductId value. A product is a piece of software that is supported by a company.")]
     public async Task<string> GetProduct(
         int productId)
@@ -40,7 +39,6 @@ public class ProductKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> conte
     }
 
     [KernelFunction("list_product")]
-    [DisplayName("list_product")]
     [Description("Lists Product records. A product is a piece of software that is supported by a company.")]
     public async Task<string> ListProduct(
         [Description("Search within properties Name")]

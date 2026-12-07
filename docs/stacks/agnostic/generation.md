@@ -66,6 +66,12 @@ See [Generated C# DTOs](/stacks/agnostic/dtos.md) for more information.
 
 For models, methods, and data sources annotated with the [[SemanticKernel]](/modeling/model-components/attributes/semantic-kernel.md) attribute, plugin classes are generated in the `/KernelPlugins/Generated` directory. These plugins expose your application's functionality as AI-callable functions that can be used with Microsoft Semantic Kernel for building AI-powered features.
 
+#### AI Tools
+
+<Beta/>
+
+For models, methods, and data sources annotated with the [[AITool]](/modeling/model-components/attributes/ai-tool.md) attribute, tool classes are generated in the `/AITools/Generated` directory. Their tools are Microsoft.Extensions.AI functions, for use with any `IChatClient` or with Microsoft Agent Framework.
+
 ### Frontend - Vue
 
 For your frontend Vue application, Coalesce generates TypeScript models, API clients, and feature-rich ViewModels that provide complete type safety and seamless integration with your backend. This includes reactive data models, CRUD operations, and validation that stay in sync with your C# models.

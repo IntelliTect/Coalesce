@@ -22,7 +22,6 @@ public class CompanyKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> conte
     protected Coalesce.Domain.AppDbContext Db => context.DbContext;
 
     [KernelFunction("get_company")]
-    [DisplayName("get_company")]
     [Description("Gets a Company by its Id value.")]
     public async Task<string> GetCompany(
         int id)
@@ -40,7 +39,6 @@ public class CompanyKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> conte
     }
 
     [KernelFunction("list_company")]
-    [DisplayName("list_company")]
     [Description("Lists Company records.")]
     public async Task<string> ListCompany(
         [Description("Search within properties Name,LogoUrl")]

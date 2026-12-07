@@ -243,6 +243,9 @@ public abstract class ClassViewModel : IAttributeProvider
     public IEnumerable<MethodViewModel> KernelMethods =>
         Methods.Where(m => m.HasAttribute<SemanticKernelAttribute>());
 
+    public IEnumerable<MethodViewModel> AIToolMethods =>
+        Methods.Where(m => m.HasAttribute<AIToolAttribute>());
+
     internal IEnumerable<TypeViewModel> ClientNestedTypes =>
         RawNestedTypes.Where(t => !t.IsInternalUse && !t.IsAbstract && !t.IsGeneric);
 

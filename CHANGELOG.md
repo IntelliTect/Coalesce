@@ -28,6 +28,9 @@
 - Fixed `parseJSONDate` incorrectly adding 1900 to years 0-99 due to JavaScript's `Date` constructor behavior (e.g. "0001-01-01" was parsed as year 1901).
 - Fixed `$save` invocations downgrading type discriminators to their base types on nested polymorphic objects.
 - Fixed `purgeStaleCacheEntries` crashing at module import when `localStorage`/`sessionStorage` are `undefined` (e.g. Node 26 without `--localstorage-file`, Vitest with jsdom on Node 26).
+- Fixed `c-datetime-picker` and `c-select` ignoring a passed `append-inner-icon`, and `c-datetime-picker` ignoring a passed `placeholder`. An empty `append-inner-icon` removes the icon.
+- Fixed `c-datetime-picker` with `openOn="icon"` dropping a passed `click:append-inner` listener.
+- Fixed readonly `c-select` showing a pointer cursor on its icon and preventing its selected item's text from being selected.
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.
 - Fixed ViewModels throwing "Attempted to load a X ViewModel with a X object" after Vite HMR re-evaluates generated metadata.
 
@@ -36,7 +39,7 @@
 - Added `IntelliTect.Coalesce.MultiTenancy` package, extracting the template's multi-tenancy database mechanics into a reusable library to reduce boilerplate duplication in projects.
 - Open generic data sources whose single type parameter is constrained to a base class are now automatically available as data sources for that base class and all derived entity types.
 - Added `headerComment` generator configuration option to emit custom comments at the start of all generated files. Supports cascading hierarchical configuration—define on a parent generator and child generators automatically inherit the value.
-- Generated kernel plugins can be used as Microsoft.Extensions.AI functions, for Microsoft Agent Framework or any `IChatClient`, through `KernelPluginBase.CreateAIFunctions`. Projects that don't reference Semantic Kernel can turn off its `[KernelFunction]` attributes with the `semanticKernel` option of the `KernelPlugin` generator.
+- Added `[AITool]`, which generates Microsoft.Extensions.AI tools for models, data sources and methods, as an alternative to `[SemanticKernel]` for Microsoft Agent Framework or any `IChatClient`. `AIToolsBase.CreateAIFunctions` creates the tools of a generated class, and `CoalesceOptions.OnAIToolExecuting` runs before each tool call.
 - Added `SearchAttribute.Includes` and `SearchAttribute.Excludes` to scope search participation by the request `includes` value in `ApplyListSearchTerm`.
 - `[DefaultOrderBy(Suppress = true)]` can now be placed on a collection navigation property to suppress the default sorting of that collection in the generated response DTO.
 - Fixed generated DTO `MapToModelOrNew` mapping a polymorphic property onto an existing instance of the wrong concrete type. It now constructs a new instance of the correct type when the incoming type differs from the existing one, while continuing to update in place when the types match.
@@ -46,7 +49,7 @@
 
 ## Template Changes
 - Upgraded to Aspire 17. The AppHost is now a `Microsoft.NET.Sdk` project that references `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` instead of using `Aspire.AppHost.Sdk`, and registers projects with `AddDotnetProject` instead of `AddProject<T>`. Running the AppHost requires the [Aspire CLI](https://aspire.dev/get-started/install-cli/). The AI chat feature uses `Aspire.Azure.AI.Extensions.OpenAI` in place of the discontinued `Aspire.Azure.AI.OpenAI`, which registers an `OpenAIClient` instead of an `AzureOpenAIClient`, so Semantic Kernel is now registered with `AddOpenAIChatCompletion`. To migrate an existing project, follow [Aspire's upgrade guide](https://aspire.dev/whats-new/upgrade-aspire/).
-- The AI Chat feature uses Microsoft Agent Framework instead of Semantic Kernel. `AIAgentService` runs a `ChatClientAgent` over the registered `IChatClient`, and the generated kernel plugins are registered as `AITool`s. Chat histories saved by the Semantic Kernel version can't be resumed.
+- The AI Chat feature uses Microsoft Agent Framework and `[AITool]` instead of Semantic Kernel and `[SemanticKernel]`. `AIAgentService` runs a `ChatClientAgent` over the registered `IChatClient`, with the generated tools registered as `AITool`s. Chat histories saved by the Semantic Kernel version can't be resumed.
 - `VDatePicker` now defaults to `controlVariant: "modal"`.
 - Removed the Vuetify 4 CSS layer ordering workaround from `index.html`. `main.ts` now imports `vuetify/styles` before anything else, so Vuetify's layer order is declared before any component styles load. To migrate an existing project, move `import "vuetify/styles";` to the top of `main.ts`, delete the `<style>` block of `@layer` declarations from `index.html`, and upgrade `vite` to `^8.4.0`.
 - Terraform now targets `hashicorp/azurerm` `~> 5.8`. `azurerm_ai_services` is replaced by `azurerm_cognitive_account` (`kind = "AIServices"`), and the container apps subnet uses `service_endpoint` blocks instead of `service_endpoints`.
@@ -57,6 +60,7 @@
      .UseCoalesceMultiTenancy<ITenanted>(t => t.TenantId, () => TenantIdOrThrow)
      ```
   3. Delete the `ConfigureTenancy` method, the `TenantInterceptor` class, and the `TenantIdValueGenerator` class from your `AppDbContext`. The `ITenanted` interface and `TenantedBase` class remain in your project — they are not provided by the library.
+- The AI chat feature now deploys `gpt-6-luna` (`2026-09-22`) instead of the deprecated `gpt-4.1` in both the AppHost and Terraform, and `AIAgentService` sets `ReasoningEffort` to `ChatReasoningEffortLevel.None`, which gpt-6 models require for function calling on Chat Completions.
 - Fixed projects created with AI Chat but without Hangfire failing to build.
 - Fixed several passkey bugs: `RenamePasskey`/`DeletePasskey` returning HTTP 500 for a null `credentialId`, the "Add a new passkey" button showing on unsupported browsers, browsers lacking `PublicKeyCredential.toJSON` being treated as supported, a stale passkey credential overriding a password or code sign-in after navigating back to `/SignIn`, and an expired passkey sign-in request silently reloading `/SignIn`.
 

@@ -19,7 +19,7 @@ public class AIAgentService(
     public record ChatResponse(string response, string history);
 
     /// <summary>
-    /// A chat agent that directly uses all kernel plugin tools.
+    /// A chat agent that directly uses all generated AI tools.
     /// </summary>
     [Coalesce]
     public async Task<ChatResponse> ChatAgent(

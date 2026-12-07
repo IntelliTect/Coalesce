@@ -116,7 +116,7 @@ dotnet user-secrets set "ConnectionStrings:OpenAI" "Endpoint=https://your-resour
 
 The AI Chat template option includes:
 
-- **AIAgentService.cs**: A Coalesce service that handles chat interactions using an Agent Framework `ChatClientAgent`, with the [generated kernel plugins](/modeling/model-components/attributes/semantic-kernel.md#microsoft-agent-framework) as its tools
+- **AIAgentService.cs**: A Coalesce service that handles chat interactions using an Agent Framework `ChatClientAgent`
 - **AIChat.vue**: A front-end chat interface for interacting with the AI agent.
 
 The chat agent is configured with:
@@ -127,4 +127,4 @@ The chat agent is configured with:
 
 ### Usage
 
-Once configured, users can access the AI chat through the included Vue component. The chat agent can be extended with additional functionality by applying the [`SemanticKernel`](/modeling/model-components/attributes/semantic-kernel.md) attribute to your entities, methods, and data sources to expose them as AI-callable functions.
+Once configured, users can access the AI chat through the included Vue component. The chat agent can be extended with additional functionality by applying the [`AITool`](/modeling/model-components/attributes/ai-tool.md) attribute to your entities, methods, and data sources to expose them as AI-callable functions.

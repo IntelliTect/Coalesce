@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 namespace IntelliTect.Coalesce.Testing.TargetClasses.TestDbContext;
 
 [SemanticKernel("ComplexModel", DeleteEnabled = true, SaveEnabled = true)]
+[AITool("ComplexModel", DeleteEnabled = true, SaveEnabled = true)]
 [CustomMetadataTarget("ClassLevel", Value = 42)]
 public class ComplexModel
 {
@@ -222,11 +223,13 @@ public class ComplexModel
 #nullable enable
 
     [SemanticKernel("ComplexModel Many Params")]
+    [AITool("ComplexModel Many Params")]
     [Coalesce, Execute]
     public string MethodWithOptionalParams(
         // Required:
         [Required]
         [SemanticKernel("This integer is required. It may be the answer to the ultimate question of life, the universe, and everything.")]
+        [AITool("This integer is required.")]
         int requiredInt,
 
         // Optional:
@@ -306,6 +309,7 @@ public class ComplexModel
 
     [Coalesce, Execute]
     [SemanticKernel("ComplexModel Static")]
+    [AITool("ComplexModel Static")]
     public static string[] MethodWithStringArrayParameterAndReturn(string[] strings)
     {
         return strings;
@@ -376,6 +380,7 @@ public class ComplexModel
 
     [Coalesce]
     [SemanticKernel("PostWithImplicitDiParameters")]
+    [AITool("PostWithImplicitDiParameters")]
     public Task PostWithImplicitDiParameters(
         ExternalTypeWithDtoProp input,
         CancellationToken cancellationToken,

@@ -26,5 +26,8 @@ public class VueSuite : CompositeGenerator<ReflectionRepository>, IRootGenerator
 
         yield return Generator<KernelPlugins>()
             .WithModel(Model);
+
+        yield return Generator<AITools>()
+            .WithModel(Model);
     }
 }

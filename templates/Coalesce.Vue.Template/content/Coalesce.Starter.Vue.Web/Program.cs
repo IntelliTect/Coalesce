@@ -80,7 +80,7 @@ services.AddDbContext<AppDbContext>(options => options
 
 #if (Tenancy && AIChat)
 services.AddCoalesce<AppDbContext>(
-    b => b.Configure(o => o.OnKernelPluginExecuting = async ctx =>
+    b => b.Configure(o => o.OnAIToolExecuting = async ctx =>
     {
         var crudCtx = ctx.ServiceProvider.GetRequiredService<CrudContext<AppDbContext>>();
         crudCtx.DbContext.TenantId = crudCtx.User.GetTenantId();
@@ -172,9 +172,9 @@ services.AddHangfireServer(c =>
 #endif
 
 #if AIChat
-// Dynamically register the functions of all Coalesce-generated kernel plugins as AI tools
-foreach (var pluginType in Assembly.GetExecutingAssembly().GetTypes().Where(t => t.BaseType?.Name == "KernelPluginBase`1"))
-    foreach (var function in KernelPluginBase.CreateAIFunctions(pluginType))
+// Dynamically register the tools of all Coalesce-generated AI tool classes
+foreach (var toolsType in Assembly.GetExecutingAssembly().GetTypes().Where(t => t.BaseType?.Name == "AIToolsBase`1"))
+    foreach (var function in AIToolsBase.CreateAIFunctions(toolsType))
         services.AddSingleton<AITool>(function);
 
 services.AddScoped<AIAgentService>();

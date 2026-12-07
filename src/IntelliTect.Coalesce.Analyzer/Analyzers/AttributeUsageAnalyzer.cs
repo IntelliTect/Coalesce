@@ -48,7 +48,7 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Methods marked with [Execute] require either [Coalesce] or [SemanticKernel] attribute to be properly processed by the Coalesce framework.");
+        description: "Methods marked with [Execute] require a [Coalesce], [SemanticKernel] or [AITool] attribute to be properly processed by the Coalesce framework.");
 
     public static readonly DiagnosticDescriptor MissingFileTypeAttributeRule = new(
         id: "COA0201",
@@ -208,6 +208,7 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
         if (methodSymbol.GetAttributesByName(
                 "IntelliTect.Coalesce.CoalesceAttribute",
                 "IntelliTect.Coalesce.SemanticKernelAttribute",
+                "IntelliTect.Coalesce.AIToolAttribute",
                 "IntelliTect.Coalesce.DataAnnotations.ExecuteAttribute",
                 "IntelliTect.Coalesce.DataAnnotations.HiddenAttribute",
                 "IntelliTect.Coalesce.DataAnnotations.InternalUseAttribute",
@@ -263,10 +264,11 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
 
     private static bool IsValidCoalesceMethod(IMethodSymbol methodSymbol, bool includeInterfaceImplementations = false)
     {
-        // Check if method has [Coalesce] or [SemanticKernel] attribute
+        // Check if method has [Coalesce], [SemanticKernel] or [AITool] attribute
         if (methodSymbol.GetAttributesByName(
             "IntelliTect.Coalesce.CoalesceAttribute",
-            "IntelliTect.Coalesce.SemanticKernelAttribute").Any())
+            "IntelliTect.Coalesce.SemanticKernelAttribute",
+            "IntelliTect.Coalesce.AIToolAttribute").Any())
         {
             return true;
         }

@@ -89,6 +89,14 @@ internal static class ValidateContext
             );
 
             assert.IsTrue(
+                model.GetAttribute<AIToolAttribute>() is not { } ata ||
+                ata.GetValue(a => a.SaveEnabled) == true ||
+                ata.GetValue(a => a.DeleteEnabled) == true ||
+                ata.GetValue(a => a.DefaultDataSourceEnabled) == true,
+                "AIToolAttribute on a model class must have at least one 'Enabled' property set."
+            );
+
+            assert.IsTrue(
                 dataSources.Count(s => s.IsDefaultDataSource) <= 1,
                 $"Cannot have multiple default data sources for {model}");
 

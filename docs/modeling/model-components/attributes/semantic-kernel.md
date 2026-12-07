@@ -120,6 +120,41 @@ var kernel = new Kernel(sp, [.. sp.GetServices<KernelPlugin>()]);
 
 Then, you can use the Kernel with Semantic Kernel features like `IChatCompletionService` or `ChatCompletionAgent`. Learn more about Semantic Kernel plugins in the [Microsoft documentation](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/?pivots=programming-language-csharp).
 
+### Microsoft Agent Framework
+
+The generated plugins can also be used as [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai) functions, which [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/) and any `IChatClient` accept as tools. `KernelPluginBase.CreateAIFunctions` creates them:
+
+```csharp
+// Program.cs
+foreach (var pluginType in Assembly.GetExecutingAssembly().GetTypes()
+    .Where(t => t.BaseType?.Name == "KernelPluginBase`1"))
+{
+    foreach (var function in KernelPluginBase.CreateAIFunctions(pluginType))
+        services.AddSingleton<AITool>(function);
+}
+```
+
+Each call creates the plugin from `AIFunctionArguments.Services`, so pass the request's `IServiceProvider` to the agent:
+
+```csharp
+IServiceProvider sp; // Injected
+
+var agent = new ChatClientAgent(chatClient, new ChatClientAgentOptions
+{
+    ChatOptions = new() { Tools = [.. sp.GetServices<AITool>()] },
+}, services: sp);
+```
+
+In a project that doesn't reference Semantic Kernel, turn off the generated `[KernelFunction]` attributes in `coalesce.json`:
+
+```json
+"generatorConfig": {
+    "KernelPlugin": {
+        "semanticKernel": false
+    }
+}
+```
+
 
 ## Service Scoping Considerations
 

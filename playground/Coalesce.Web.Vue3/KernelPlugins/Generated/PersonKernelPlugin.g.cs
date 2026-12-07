@@ -22,6 +22,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
     protected Coalesce.Domain.AppDbContext Db => context.DbContext;
 
     [KernelFunction("save_person")]
+    [DisplayName("save_person")]
     [Description("Creates a new Person or Updates an existing Person.")]
     public async Task<string> SavePerson(
         [Description("The values to update. Only provide value of the fields that need to be changed.")]
@@ -44,6 +45,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
     }
 
     [KernelFunction("delete_person")]
+    [DisplayName("delete_person")]
     [Description("Deletes an existing Person.")]
     public async Task<string> DeletePerson(
         int personId)
@@ -62,6 +64,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
     }
 
     [KernelFunction("get_person_names_starting_with_a_with_cases")]
+    [DisplayName("get_person_names_starting_with_a_with_cases")]
     [Description("Gets a Person by its PersonId value. Retrieves people whose first name start with 'A', and their cases.")]
     public async Task<string> GetPersonNamesStartingWithAWithCases(
         int personId)
@@ -79,6 +82,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
     }
 
     [KernelFunction("list_person_names_starting_with_a_with_cases")]
+    [DisplayName("list_person_names_starting_with_a_with_cases")]
     [Description("Lists Person records. Retrieves people whose first name start with 'A', and their cases.")]
     public async Task<string> ListPersonNamesStartingWithAWithCases(
         [Description("Search within properties FirstName,LastName")]
@@ -116,6 +120,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
     }
 
     [KernelFunction("get_person_without_cases")]
+    [DisplayName("get_person_without_cases")]
     [Description("Gets a Person by its PersonId value.")]
     public async Task<string> GetPersonWithoutCases(
         int personId)
@@ -133,6 +138,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
     }
 
     [KernelFunction("list_person_without_cases")]
+    [DisplayName("list_person_without_cases")]
     [Description("Lists Person records.")]
     public async Task<string> ListPersonWithoutCases(
         [Description("Search within properties FirstName,LastName")]
@@ -170,6 +176,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
     }
 
     [KernelFunction("change_first_name")]
+    [DisplayName("change_first_name")]
     [Description("Changes a person's first name, and optionally assigns a title if they don't yet have one.")]
     public async Task<string> ChangeFirstName(
         int id,
@@ -217,6 +224,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
     }
 
     [KernelFunction("search_people")]
+    [DisplayName("search_people")]
     [Description("Finds people whose birthday falls on a given month, and/or people with a specific email domain.")]
     public async Task<string> SearchPeople(
         PersonCriteriaParameter criteria,

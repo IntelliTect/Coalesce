@@ -21,6 +21,7 @@ public class IWeatherServiceKernelPlugin(CrudContext context, Coalesce.Domain.Se
 {
 
     [KernelFunction("get_weather_async")]
+    [DisplayName("get_weather_async")]
     [Description("Returns weather data for the given location")]
     public async Task<string> GetWeatherAsync(
         LocationParameter location,

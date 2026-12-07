@@ -6,7 +6,6 @@ using IntelliTect.Coalesce.Api.DataSources;
 using IntelliTect.Coalesce.Mapping;
 using IntelliTect.Coalesce.Models;
 using IntelliTect.Coalesce.TypeDefinition;
-using Microsoft.SemanticKernel;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -21,7 +20,7 @@ public class WidgetKernelPlugin(CrudContext<Coalesce.Starter.Vue.Data.AppDbConte
 {
     protected Coalesce.Starter.Vue.Data.AppDbContext Db => context.DbContext;
 
-    [KernelFunction("save_widget")]
+    [DisplayName("save_widget")]
     [Description("Creates a new Widget or Updates an existing Widget.")]
     public async Task<string> SaveWidget(
         [Description("The values to update. Only provide value of the fields that need to be changed.")]
@@ -43,7 +42,7 @@ public class WidgetKernelPlugin(CrudContext<Coalesce.Starter.Vue.Data.AppDbConte
         });
     }
 
-    [KernelFunction("delete_widget")]
+    [DisplayName("delete_widget")]
     [Description("Deletes an existing Widget.")]
     public async Task<string> DeleteWidget(
         int widgetId)
@@ -61,7 +60,7 @@ public class WidgetKernelPlugin(CrudContext<Coalesce.Starter.Vue.Data.AppDbConte
         });
     }
 
-    [KernelFunction("get_widget")]
+    [DisplayName("get_widget")]
     [Description("Gets a Widget by its WidgetId value. A Widget represents a whimsical or fantastical invention.")]
     public async Task<string> GetWidget(
         int widgetId)
@@ -78,7 +77,7 @@ public class WidgetKernelPlugin(CrudContext<Coalesce.Starter.Vue.Data.AppDbConte
         });
     }
 
-    [KernelFunction("list_widget")]
+    [DisplayName("list_widget")]
     [Description("Lists Widget records. A Widget represents a whimsical or fantastical invention.")]
     public async Task<string> ListWidget(
         [Description("Search within properties Name")]

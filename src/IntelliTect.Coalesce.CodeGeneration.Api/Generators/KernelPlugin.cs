@@ -16,6 +16,12 @@ public record ParameterInfo(string TypeName, string Name, string? Description = 
 
 public class KernelPlugin(GeneratorServices services) : ApiService(services)
 {
+    /// <summary>
+    /// Emits Semantic Kernel's <c>[KernelFunction]</c> attribute. Set to false in projects that don't reference Semantic Kernel.
+    /// </summary>
+    [GeneratorConfig]
+    public bool SemanticKernel { get; set; } = true;
+
     public override void BuildOutput(CSharpCodeBuilder b)
     {
         var namespaceName = GetAreaNamespace();
@@ -29,7 +35,6 @@ public class KernelPlugin(GeneratorServices services) : ApiService(services)
             "IntelliTect.Coalesce.Mapping",
             "IntelliTect.Coalesce.Models",
             "IntelliTect.Coalesce.TypeDefinition",
-            "Microsoft.SemanticKernel",
             "System",
             "System.ComponentModel",
             "System.Linq",
@@ -39,6 +44,7 @@ public class KernelPlugin(GeneratorServices services) : ApiService(services)
             // This is the output namespace for the generated DTOs
             $"{namespaceName}.Models"
         };
+        if (SemanticKernel) namespaces.Add("Microsoft.SemanticKernel");
         foreach (var ns in namespaces.OrderBy(n => n))
         {
             b.Line($"using {ns};");
@@ -398,7 +404,9 @@ public class KernelPlugin(GeneratorServices services) : ApiService(services)
         var functionName = methodName.ToSnakeCase();
 
         b.Line();
-        b.Line($"[KernelFunction(\"{functionName}\")]");
+        if (SemanticKernel) b.Line($"[KernelFunction(\"{functionName}\")]");
+        // Microsoft.Extensions.AI's AIFunctionFactory takes the function name from [DisplayName].
+        b.Line($"[DisplayName(\"{functionName}\")]");
         if (description is not null) b.Line($"[Description({description.QuotedStringLiteralForCSharp()})]");
 
         b.Append($"public async Task<string> {methodName}(");

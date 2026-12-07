@@ -67,7 +67,7 @@ Or, if the above is not feasible, at least [create a new service scope](https://
 ## AI Chat
 <Beta/> 
 
-The AI Chat feature adds Microsoft Semantic Kernel integration with Azure OpenAI to provide an AI-powered chat assistant in your application. This feature includes a pre-configured chat agent service and a Vue component for user interaction.
+The AI Chat feature adds [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/) integration with Azure OpenAI to provide an AI-powered chat assistant in your application. This feature includes a pre-configured chat agent service and a Vue component for user interaction.
 
 ### Configuration
 
@@ -116,7 +116,7 @@ dotnet user-secrets set "ConnectionStrings:OpenAI" "Endpoint=https://your-resour
 
 The AI Chat template option includes:
 
-- **AIAgentService.cs**: A Coalesce service that handles chat interactions using Semantic Kernel agents
+- **AIAgentService.cs**: A Coalesce service that handles chat interactions using an Agent Framework `ChatClientAgent`, with the [generated kernel plugins](/modeling/model-components/attributes/semantic-kernel.md#microsoft-agent-framework) as its tools
 - **AIChat.vue**: A front-end chat interface for interacting with the AI agent.
 
 The chat agent is configured with:

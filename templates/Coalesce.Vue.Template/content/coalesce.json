@@ -9,6 +9,11 @@
   "rootGenerator": "Vue",
 
   "generatorConfig": {
+    //#if AIChat
+    "KernelPlugin": {
+      "semanticKernel": false
+    },
+    //#endif
     "Scripts": {
       "targetDirectory": "../src"
     }

@@ -104,9 +104,11 @@ Generated kernel plugins are automatically registered in your dependency injecti
 foreach (var pluginType in Assembly.GetExecutingAssembly().GetTypes()
     .Where(t => t.BaseType?.Name == "KernelPluginBase`1"))
 {
-    services.AddScoped(sp => KernelPluginFactory.CreateFromType(pluginType, pluginType.Name, sp));
+    services.AddScoped(sp => KernelPluginFactory.CreateFromType(pluginType, KernelPluginBase.JsonSerializerOptions, pluginType.Name, sp));
 }
 ```
+
+`KernelPluginBase.JsonSerializerOptions` lets the plugins accept enum values by name inside object parameters, which is how Semantic Kernel describes enums to the model.
 
 Once registered, you can construct a `Kernel` with any number of these plugins. 
 

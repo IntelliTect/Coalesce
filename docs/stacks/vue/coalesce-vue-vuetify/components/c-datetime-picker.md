@@ -65,6 +65,14 @@ If this fails, Coalesce then tries a [large number of common formats](https://gi
 If that failed, then finally the date will be parsed with the [Date constructor](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/Date), but only if the `dateKind` is ``datetime`` or ``date``. This works fairly well on all modern browsers, but can still occasionally have issues. c-datetime-picker tries its best to filter out bad parses from the Date constructor, like dates with a year earlier than 1000.
 :::
 
+<Prop def="placeholder?: string" lang="ts" />
+
+Text shown in the empty text field. Defaults to the date format.
+
+<Prop def="appendInnerIcon?: string" lang="ts" />
+
+The icon at the end of the text field. Defaults to a calendar icon, or a clock icon if `dateKind == 'time'`. An empty string removes the icon.
+
 <Prop def="step?: number" lang="ts" />
 
 The increments, in minutes, of the selectable value. Values should divide 60 evenly, or be multiples of 60. For example, a step of 15 allows selection of :00, :15, :30, and :45 minute time values.

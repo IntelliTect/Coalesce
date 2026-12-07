@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-dotnet
       - uses: ./.github/actions/setup-js
+      - run: pnpm dedupe --check
+      - run: pnpm dedupe --check
+        working-directory: templates/Coalesce.Vue.Template/content
       - run: dotnet restore
       - run: dotnet build --no-restore --configuration Release /WarnAsError
       - run: dotnet pack --no-build --configuration Release -p:PackageOutputPath="$(pwd)/out/packages"
@@ -27,18 +30,6 @@ jobs:
         with:
           name: packages
           path: out/packages
-
-  check-lockfiles:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-js
-        with:
-          skip-install: "true"
-      - run: pnpm dedupe --check
-      - run: pnpm dedupe --check
-        working-directory: templates/Coalesce.Vue.Template/content
 
   test-dotnet:
     runs-on: ubuntu-latest

@@ -1,8 +1,10 @@
-﻿using Microsoft.Agents.AI;
+﻿using IntelliTect.Coalesce.Api;
+using Microsoft.Agents.AI;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using System.ClientModel;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 #pragma warning disable MEAI001 // SummarizingChatReducer is for evaluation purposes only and is subject to change or removal in future updates.
@@ -29,7 +31,7 @@ public class AIAgentService(
     )
     {
         // Optional: Create different agents with different sets of tools, prompts, etc.
-        return await RunChatAgentAsync([.. sp.GetServices<AITool>()], history, prompt, cancellationToken);
+        return await RunChatAgentAsync([.. sp.GetKeyedServices<AITool>(AIToolsBase.ServiceKey)], history, prompt, cancellationToken);
     }
 
     private async Task<ChatResponse> RunChatAgentAsync(IList<AITool> tools, string? history, string prompt, CancellationToken cancellationToken)
@@ -54,9 +56,19 @@ public class AIAgentService(
 
         // Chat history is protected to prevent tampering
         var protector = dpp.CreateProtector(nameof(AIAgentService));
-        AgentSession session = string.IsNullOrWhiteSpace(history)
-            ? await agent.CreateSessionAsync(cancellationToken)
-            : await agent.DeserializeSessionAsync(JsonElement.Parse(protector.Unprotect(history)), cancellationToken: cancellationToken);
+        AgentSession? session = null;
+        if (!string.IsNullOrWhiteSpace(history))
+        {
+            try
+            {
+                session = await agent.DeserializeSessionAsync(JsonElement.Parse(protector.Unprotect(history)), cancellationToken: cancellationToken);
+            }
+            catch (Exception ex) when (ex is CryptographicException or JsonException or ArgumentException)
+            {
+                logger.LogWarning(ex, "Chat history could not be restored; starting a new session.");
+            }
+        }
+        session ??= await agent.CreateSessionAsync(cancellationToken);
 
         string result;
         string newHistory;

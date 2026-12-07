@@ -61,12 +61,12 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
 
     public static readonly DiagnosticDescriptor InvalidSemanticKernelAttributeUsageRule = new(
         id: "COA0007",
-        title: "Invalid SemanticKernelAttribute usage on service or behavior type",
-        messageFormat: "SemanticKernelAttribute is not valid on {0}",
+        title: "Invalid SemanticKernelAttribute or AIToolAttribute usage on service or behavior type",
+        messageFormat: "{0} is not valid on {1}",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "SemanticKernelAttribute should not be used on service types or behavior types.");
+        description: "SemanticKernelAttribute and AIToolAttribute should not be used on service types or behavior types.");
 
     public static readonly DiagnosticDescriptor GenericInvalidAttributeUsageRule = new(
         id: "COA0008",
@@ -144,10 +144,11 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
         }
 
         var coalesceAttr = typeSymbol.GetAttributeByName("IntelliTect.Coalesce.CoalesceAttribute");
-        var semanticKernelAttr = typeSymbol.GetAttributeByName("IntelliTect.Coalesce.SemanticKernelAttribute");
 
-        // COA0007: Check for SemanticKernelAttribute on services or IBehaviors
-        if (semanticKernelAttr is not null)
+        // COA0007: Check for SemanticKernelAttribute or AIToolAttribute on services or IBehaviors
+        foreach (var aiAttr in typeSymbol.GetAttributesByName(
+            "IntelliTect.Coalesce.SemanticKernelAttribute",
+            "IntelliTect.Coalesce.AIToolAttribute"))
         {
             var isService = serviceAttr is not null;
             var isBehavior = typeSymbol.InheritsFromOrImplements("IntelliTect.Coalesce.IBehaviors`1");
@@ -155,7 +156,7 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
             if (isService || isBehavior)
             {
                 var typeDescription = isService ? "services" : "behaviors";
-                context.ReportDiagnostic(Diagnostic.Create(InvalidSemanticKernelAttributeUsageRule, semanticKernelAttr.GetLocation(), typeDescription));
+                context.ReportDiagnostic(Diagnostic.Create(InvalidSemanticKernelAttributeUsageRule, aiAttr.GetLocation(), aiAttr.AttributeClass!.Name, typeDescription));
             }
         }
 

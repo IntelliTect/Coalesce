@@ -12,28 +12,16 @@ namespace IntelliTect.Coalesce.CodeGeneration.Tests;
 
 public class AIToolsTests
 {
+    private const string ComplexModelDtoJson = """{"Name":"Widget","EnumPkId":"Value10","SingleTestId":1,"NonNullNonZeroInt":1}""";
+
+    private static Type ComplexModelToolsType => CodeGenTestBase.WebAssembly.Value
+        .GetType("MyProject.AITools.ComplexModelAITools", throwOnError: true)!;
+
     [Test]
     public async Task Save_AcceptsEnumNameInDto()
     {
-        // SQLite because the in-memory provider can't save ComplexModel's JSON columns.
-        // Foreign keys off so the DTO needn't reference a real Test.
-        using var connection = new SqliteConnection("Filename=:memory:;Foreign Keys=False");
-        connection.Open();
-        var dbOptions = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options;
-        using (var setupDb = new AppDbContext(dbOptions)) setupDb.Database.EnsureCreated();
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity("Test"));
-
-        var services = new ServiceCollection();
-        services.AddScoped(sp => new CrudContext(() => user, TimeZoneInfo.Utc, serviceProvider: sp));
-        services.AddCoalesce(b => b.AddContext<AppDbContext>());
-        services.AddScoped(_ => new AppDbContext(dbOptions));
-        using var serviceProvider = services.BuildServiceProvider();
-        using var scope = serviceProvider.CreateScope();
-
-        var toolsType = CodeGenTestBase.WebAssembly.Value
-            .GetType("MyProject.AITools.ComplexModelAITools", throwOnError: true)!;
-        var save = AIToolsBase.CreateAIFunctions(toolsType).Single(f => f.Name == "save_complex_model");
+        using var fixture = new Fixture();
+        var save = AIToolsBase.CreateAIFunctions(ComplexModelToolsType).Single(f => f.Name == "save_complex_model");
 
         // The schema names enum values, which is what the arguments must accept.
         await Assert.That(save.JsonSchema.GetRawText()).Contains("\"Value10\"");
@@ -41,13 +29,97 @@ public class AIToolsTests
         // Microsoft.Extensions.AI's OpenAI client passes arguments as JsonElements.
         await save.InvokeAsync(new AIFunctionArguments
         {
-            ["dto"] = JsonElement.Parse("""{"Name":"Widget","EnumPkId":"Value10","SingleTestId":1,"NonNullNonZeroInt":1}"""),
-            Services = scope.ServiceProvider,
+            ["dto"] = JsonElement.Parse(ComplexModelDtoJson),
+            Services = fixture.Services,
         });
 
-        using var db = new AppDbContext(dbOptions);
+        using var db = fixture.CreateDbContext();
         var saved = await db.ComplexModels.SingleAsync();
         await Assert.That(saved.Name).IsEqualTo("Widget");
         await Assert.That(saved.EnumPkId).IsEqualTo(EnumPkId.Value10);
+    }
+
+    [Test]
+    public async Task Invoke_RunsEachCallInNewScopeAfterHook()
+    {
+        List<(IServiceProvider Services, object Target, AppDbContext Db)> hookCalls = [];
+        using var fixture = new Fixture(new CoalesceOptions
+        {
+            OnAIToolExecuting = ctx =>
+            {
+                hookCalls.Add((ctx.ServiceProvider, ctx.Target, ctx.ServiceProvider.GetRequiredService<AppDbContext>()));
+                return Task.CompletedTask;
+            }
+        });
+        var save = AIToolsBase.CreateAIFunctions(ComplexModelToolsType).Single(f => f.Name == "save_complex_model");
+
+        for (int i = 0; i < 2; i++)
+        {
+            await save.InvokeAsync(new AIFunctionArguments
+            {
+                ["dto"] = JsonElement.Parse(ComplexModelDtoJson),
+                Services = fixture.Services,
+            });
+        }
+
+        await Assert.That(hookCalls).Count().IsEqualTo(2);
+        await Assert.That(hookCalls[0].Target.GetType()).IsEqualTo(ComplexModelToolsType);
+        await Assert.That(hookCalls[0].Services).IsNotSameReferenceAs(fixture.Services);
+        await Assert.That(hookCalls[0].Services).IsNotSameReferenceAs(hookCalls[1].Services);
+        await Assert.That(hookCalls[0].Db).IsNotSameReferenceAs(hookCalls[1].Db);
+        await Assert.That(hookCalls[0].Db).IsNotSameReferenceAs(fixture.Services.GetRequiredService<AppDbContext>());
+    }
+
+    [Test]
+    public async Task ToolNames_AreUniqueAcrossTypes()
+    {
+        var names = CodeGenTestBase.WebAssembly.Value.GetTypes()
+            .Where(t => t.BaseType is { IsGenericType: true } b && b.GetGenericTypeDefinition() == typeof(AIToolsBase<>))
+            .SelectMany(AIToolsBase.CreateAIFunctions)
+            .Select(f => f.Name)
+            .ToList();
+
+        // ComplexModel and ComplexModelDependent both have a SameMethodNameAsMethodOnDifferentType tool.
+        await Assert.That(names).Contains("complex_model_same_method_name_as_method_on_different_type");
+        await Assert.That(names).Contains("complex_model_dependent_same_method_name_as_method_on_different_type");
+        await Assert.That(names).HasDistinctItems();
+    }
+
+    private sealed class Fixture : IDisposable
+    {
+        private readonly SqliteConnection _connection;
+        private readonly DbContextOptions<AppDbContext> _dbOptions;
+        private readonly ServiceProvider _rootProvider;
+        private readonly IServiceScope _scope;
+
+        public IServiceProvider Services => _scope.ServiceProvider;
+
+        public Fixture(CoalesceOptions coalesceOptions = null)
+        {
+            // SQLite because the in-memory provider can't save ComplexModel's JSON columns.
+            // Foreign keys off so the DTO needn't reference a real Test.
+            _connection = new SqliteConnection("Filename=:memory:;Foreign Keys=False");
+            _connection.Open();
+            _dbOptions = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options;
+            using (var setupDb = CreateDbContext()) setupDb.Database.EnsureCreated();
+
+            var user = new ClaimsPrincipal(new ClaimsIdentity("Test"));
+
+            var services = new ServiceCollection();
+            services.AddScoped(sp => new CrudContext(() => user, TimeZoneInfo.Utc, coalesceOptions: coalesceOptions, serviceProvider: sp));
+            services.AddCoalesce(b => b.AddContext<AppDbContext>());
+            services.AddScoped(_ => CreateDbContext());
+            _rootProvider = services.BuildServiceProvider();
+            _scope = _rootProvider.CreateScope();
+        }
+
+        public AppDbContext CreateDbContext() => new(_dbOptions);
+
+        public void Dispose()
+        {
+            _scope.Dispose();
+            _rootProvider.Dispose();
+            _connection.Dispose();
+        }
     }
 }

@@ -175,7 +175,7 @@ services.AddHangfireServer(c =>
 // Dynamically register the tools of all Coalesce-generated AI tool classes
 foreach (var toolsType in Assembly.GetExecutingAssembly().GetTypes().Where(t => t.BaseType?.Name == "AIToolsBase`1"))
     foreach (var function in AIToolsBase.CreateAIFunctions(toolsType))
-        services.AddSingleton<AITool>(function);
+        services.AddKeyedSingleton<AITool>(AIToolsBase.ServiceKey, function);
 
 services.AddScoped<AIAgentService>();
 builder.AddAzureOpenAIClient(connectionName: "OpenAI").AddChatClient(deploymentName: "chat");

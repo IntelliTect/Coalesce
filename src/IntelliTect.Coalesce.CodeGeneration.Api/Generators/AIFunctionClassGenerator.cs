@@ -18,7 +18,7 @@ public record ParameterInfo(string TypeName, string Name, string? Description = 
 /// Generates a class of AI functions for a model, from the attribute <typeparamref name="TAttribute"/>.
 /// </summary>
 public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices services) : ApiService(services)
-    where TAttribute : Attribute
+    where TAttribute : Attribute, IAIFunctionAttribute
 {
     /// <summary>Appended to the model name to name the generated class.</summary>
     protected abstract string ClassNameSuffix { get; }
@@ -33,15 +33,18 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
 
     /// <summary>
     /// Writes a function's attributes and signature, and opens the block its body is written into.
-    /// The body returns the function's result as <see cref="object"/>.
+    /// The body returns the function's result as <see cref="object"/>. <paramref name="functionName"/> is the name given to the model.
     /// </summary>
-    protected abstract IDisposable WriteFunctionSignature(CSharpCodeBuilder b, string methodName, string? description, List<ParameterInfo> parameters);
+    protected abstract IDisposable WriteFunctionSignature(CSharpCodeBuilder b, string methodName, string functionName, string? description, List<ParameterInfo> parameters);
+
+    /// <summary>The name that is given to the model for the function of a custom method.</summary>
+    protected virtual string GetMethodFunctionName(MethodViewModel method) => method.Name.ToSnakeCase();
 
     /// <summary>The model's methods that are exposed as functions.</summary>
     protected abstract IEnumerable<MethodViewModel> FunctionMethods { get; }
 
     private static string? GetDescription(IAttributeProvider provider)
-        => provider.GetAttributeValue<TAttribute>(nameof(SemanticKernelAttribute.Description)) as string;
+        => provider.GetAttributeValue<TAttribute>(nameof(IAIFunctionAttribute.Description)) as string;
 
     private bool IsEnabled(string propertyName)
         => Model.GetAttribute<TAttribute>()?.GetValue<bool>(propertyName) == true;
@@ -95,7 +98,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             injectedServices.Add($"IDataSourceFactory dataSourceFactory");
         }
 
-        if (IsEnabled(nameof(SemanticKernelAttribute.SaveEnabled)) || IsEnabled(nameof(SemanticKernelAttribute.DeleteEnabled)))
+        if (IsEnabled(nameof(IAIFunctionAttribute.SaveEnabled)) || IsEnabled(nameof(IAIFunctionAttribute.DeleteEnabled)))
         {
             injectedServices.Add("IBehaviorsFactory behaviorsFactory");
         }
@@ -122,7 +125,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         var hasMultipleDataSources = dataSources.Count > 1;
 
         if (
-            IsEnabled(nameof(SemanticKernelAttribute.DefaultDataSourceEnabled)) &&
+            IsEnabled(nameof(IAIFunctionAttribute.DefaultDataSourceEnabled)) &&
             !dataSources.Any(ds => ds.IsDefaultDataSource)
         )
         {
@@ -177,7 +180,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         }
 
         var description = GetDescription(method);
-        using var _ = WriteFunctionSignature(b, method.Name, description, parameters);
+        using var _ = WriteFunctionSignature(b, method.Name, GetMethodFunctionName(method), description, parameters);
 
         WriteMethodViewModelVar(b, method);
         b.Line($"if (!_method.SecurityInfo.IsExecuteAllowed(User)) return new {method.ApiActionReturnTypeDeclaration}(errorMessage: \"Unauthorized\");");
@@ -252,7 +255,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         var methodName = hasMultipleDataSources ? $"Get{Model.Name}{dsName}" : $"Get{Model.Name}";
 
         var descriptionAttrPart = string.IsNullOrWhiteSpace(description) ? "" : " " + description.TrimEnd('.', ' ') + ".";
-        using var _ = WriteFunctionSignature(b, methodName,
+        using var _ = WriteFunctionSignature(b, methodName, methodName.ToSnakeCase(),
             $"Gets a {Model.DisplayName} by its {Model.PrimaryKey.Name} value.{descriptionAttrPart}", parameters);
 
         b.Line("if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return \"Unauthorized.\";");
@@ -314,7 +317,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         var resultType = $"ListResult<{Model.ResponseDtoTypeName}>";
 
         var descriptionAttrPart = string.IsNullOrWhiteSpace(description) ? "" : " " + description.TrimEnd('.', ' ') + ".";
-        using var _ = WriteFunctionSignature(b, methodName,
+        using var _ = WriteFunctionSignature(b, methodName, methodName.ToSnakeCase(),
             $"Lists {Model.DisplayName} records.{descriptionAttrPart}", allParameters);
 
         b.Line($"if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return new {resultType}(errorMessage: \"Unauthorized.\");");
@@ -356,7 +359,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
     {
         if (!Model.SecurityInfo.IsSaveAllowed()) return;
 
-        if (!IsEnabled(nameof(SemanticKernelAttribute.SaveEnabled))) return;
+        if (!IsEnabled(nameof(IAIFunctionAttribute.SaveEnabled))) return;
 
         var isSparse = !Model.IsCustomDto || Model.Type.IsA<ISparseDto>();
 
@@ -372,7 +375,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
                 : "Provide the value of all fields, even those that are not being changed.")
         };
 
-        using var _ = WriteFunctionSignature(b, $"Save{Model.Name}",
+        using var _ = WriteFunctionSignature(b, $"Save{Model.Name}", $"Save{Model.Name}".ToSnakeCase(),
             string.Concat(descriptionParts), parameters);
 
         WriteDefaultDataSourceAndBehaviors(b);
@@ -392,7 +395,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
     {
         if (!Model.SecurityInfo.IsDeleteAllowed()) return;
 
-        if (!IsEnabled(nameof(SemanticKernelAttribute.DeleteEnabled))) return;
+        if (!IsEnabled(nameof(IAIFunctionAttribute.DeleteEnabled))) return;
 
         var pkVar = Model.PrimaryKey!.JsonName;
         var parameters = new List<ParameterInfo>
@@ -400,7 +403,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             new(Model.PrimaryKey.Type.FullyQualifiedName, pkVar)
         };
 
-        using var _ = WriteFunctionSignature(b, $"Delete{Model.Name}",
+        using var _ = WriteFunctionSignature(b, $"Delete{Model.Name}", $"Delete{Model.Name}".ToSnakeCase(),
             $"Deletes an existing {Model.DisplayName}.", parameters);
 
         WriteDefaultDataSourceAndBehaviors(b);

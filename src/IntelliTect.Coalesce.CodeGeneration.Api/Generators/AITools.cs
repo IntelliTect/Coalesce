@@ -17,13 +17,23 @@ public class AITools : CompositeGenerator<ReflectionRepository>
 
     public override IEnumerable<IGenerator> GetGenerators()
     {
-        foreach (var model in Model.CrudApiBackedClasses.Concat(Model.Services))
+        foreach (var model in Model.CrudApiBackedClasses)
         {
             if (
                 model.HasAttribute<AIToolAttribute>() ||
                 model.ClientDataSources(Model).Any(ds => ds.HasAttribute<AIToolAttribute>()) ||
                 model.AIToolMethods.Any()
             )
+            {
+                yield return Generator<AIToolsClass>()
+                    .WithModel(model)
+                    .AppendOutputPath($"AITools/Generated/{model.ClientTypeName}AITools.g.cs");
+            }
+        }
+
+        foreach (var model in Model.Services)
+        {
+            if (model.AIToolMethods.Any())
             {
                 yield return Generator<AIToolsClass>()
                     .WithModel(model)

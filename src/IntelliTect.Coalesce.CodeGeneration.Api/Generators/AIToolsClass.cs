@@ -21,11 +21,14 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
 
     protected override IEnumerable<MethodViewModel> FunctionMethods => Model.AIToolMethods;
 
-    protected override IDisposable WriteFunctionSignature(CSharpCodeBuilder b, string methodName, string? description, List<ParameterInfo> parameters)
+    // Tool names must be unique across all types, so method names get the type name. CRUD and data source names already include it.
+    protected override string GetMethodFunctionName(MethodViewModel method) => $"{Model.Name}{method.Name}".ToSnakeCase();
+
+    protected override IDisposable WriteFunctionSignature(CSharpCodeBuilder b, string methodName, string functionName, string? description, List<ParameterInfo> parameters)
     {
         b.Line();
         // AIFunctionFactory takes the function name from [DisplayName], and AIToolsBase finds the tools by it.
-        b.Line($"[DisplayName(\"{methodName.ToSnakeCase()}\")]");
+        b.Line($"[DisplayName(\"{functionName}\")]");
         if (description is not null) b.Line($"[Description({description.QuotedStringLiteralForCSharp()})]");
 
         b.Append($"public async Task<object> {methodName}(");

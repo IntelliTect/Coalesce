@@ -34,6 +34,11 @@ public abstract class AIToolsBase<T>(CrudContext context)
 public static class AIToolsBase
 {
     /// <summary>
+    /// The service key to register the functions from <see cref="CreateAIFunctions(Type)"/> under as keyed <see cref="AITool"/> services.
+    /// </summary>
+    public const string ServiceKey = "IntelliTect.Coalesce.AITools";
+
+    /// <summary>
     /// The JSON options of the functions created by <see cref="CreateAIFunctions(Type)"/>, for their schemas, arguments and results.
     /// </summary>
     public static JsonSerializerOptions JsonSerializerOptions { get; } = new()
@@ -72,8 +77,7 @@ public static class AIToolsBase
     private static readonly object TargetKey = new();
 
     /// <summary>
-    /// Runs each call in its own service scope, so that state like DbContext change tracking
-    /// isn't shared between the calls the model makes.
+    /// Runs each call of the inner function in its own service scope.
     /// </summary>
     private sealed class ScopedFunction(AIFunction innerFunction, Type toolsType) : DelegatingAIFunction(innerFunction)
     {
@@ -82,6 +86,7 @@ public static class AIToolsBase
             var services = arguments.Services ?? throw new InvalidOperationException(
                 $"{nameof(AIFunctionArguments)}.{nameof(AIFunctionArguments.Services)} is required to invoke {Name}.");
 
+            // A scope per call keeps state like DbContext change tracking from being shared between the model's calls.
             await using var scope = services.CreateAsyncScope();
             var target = ActivatorUtilities.CreateInstance(scope.ServiceProvider, toolsType);
 

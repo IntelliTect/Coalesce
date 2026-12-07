@@ -13,7 +13,9 @@ This attribute can be applied to:
 - **[Methods](/modeling/model-components/methods.md)**: Exposes custom methods, including [service](/modeling/model-types/services.md) methods, as tools
   - **Method Parameters**: Describes the parameter to the model
 
-It generates the same functions as [[SemanticKernel]](/modeling/model-components/attributes/semantic-kernel.md), without a dependency on Semantic Kernel. A type can have both attributes.
+It generates the same functions as [[SemanticKernel]](/modeling/model-components/attributes/semantic-kernel.md), without a dependency on Semantic Kernel. A type can have both attributes. The tool for a custom method is named after its type and the method, e.g. `person_change_first_name`, because tool names must be unique across all types.
+
+The generated classes need the `IntelliTect.Coalesce.AI` package.
 
 The project template's [AI Chat](/topics/template-features.md#ai-chat) option includes an AI chat assistant that uses these tools.
 
@@ -71,14 +73,14 @@ When describing model classes, the description should begin similar to the form 
 
 ## Registration
 
-For each type with tools, Coalesce generates a class in `/AITools/Generated`. `AIToolsBase.CreateAIFunctions` creates its tools as `AIFunction`s. The template registers them in Program.cs like so:
+For each type with tools, Coalesce generates a class in `/AITools/Generated`. `AIToolsBase.CreateAIFunctions` creates its tools as `AIFunction`s. The template registers them in Program.cs as keyed services:
 
 ```csharp
 foreach (var toolsType in Assembly.GetExecutingAssembly().GetTypes()
     .Where(t => t.BaseType?.Name == "AIToolsBase`1"))
 {
     foreach (var function in AIToolsBase.CreateAIFunctions(toolsType))
-        services.AddSingleton<AITool>(function);
+        services.AddKeyedSingleton<AITool>(AIToolsBase.ServiceKey, function);
 }
 ```
 
@@ -90,7 +92,7 @@ IChatClient chatClient; // Injected
 
 var agent = new ChatClientAgent(chatClient, new ChatClientAgentOptions
 {
-    ChatOptions = new() { Tools = [.. sp.GetServices<AITool>()] },
+    ChatOptions = new() { Tools = [.. sp.GetKeyedServices<AITool>(AIToolsBase.ServiceKey)] },
 }, services: sp);
 ```
 

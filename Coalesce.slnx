@@ -22,6 +22,7 @@
   </Folder>
   <Folder Name="/src/">
     <File Path="src/Directory.Build.props" />
+    <Project Path="src/IntelliTect.Coalesce.AI/IntelliTect.Coalesce.AI.csproj" />
     <Project Path="src/IntelliTect.Coalesce.Analyzer/IntelliTect.Coalesce.Analyzer.csproj" />
     <Project Path="src/IntelliTect.Coalesce.AuditLogging/IntelliTect.Coalesce.AuditLogging.csproj" />
     <Project Path="src/IntelliTect.Coalesce.MultiTenancy/IntelliTect.Coalesce.MultiTenancy.csproj" />

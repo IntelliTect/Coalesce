@@ -399,6 +399,7 @@ public class ComplexModel
 
     [Coalesce]
     [SemanticKernel("SameMethodNameAsMethodOnDifferentType")]
+    [AITool("SameMethodNameAsMethodOnDifferentType")]
     public CaseDtoStandalone SameMethodNameAsMethodOnDifferentType(CaseDtoStandalone input) => input;
 
     [Coalesce]

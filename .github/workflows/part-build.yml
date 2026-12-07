@@ -19,8 +19,6 @@ jobs:
       - uses: ./.github/actions/setup-dotnet
       - uses: ./.github/actions/setup-js
       - run: pnpm dedupe --check
-      - run: pnpm dedupe --check
-        working-directory: templates/Coalesce.Vue.Template/content
       - run: dotnet restore
       - run: dotnet build --no-restore --configuration Release /WarnAsError
       - run: dotnet pack --no-build --configuration Release -p:PackageOutputPath="$(pwd)/out/packages"

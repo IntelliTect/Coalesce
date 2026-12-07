@@ -32,7 +32,6 @@
 - Fixed `c-datetime-picker` with `openOn="icon"` dropping a passed `click:append-inner` listener.
 - Fixed readonly `c-select` showing a pointer cursor on its icon and preventing its selected item's text from being selected.
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.
-- Fixed `c-admin-display` rendering nothing when given a value without a `model`, which left `c-admin-method` results blank.
 - Fixed ViewModels throwing "Attempted to load a X ViewModel with a X object" after Vite HMR re-evaluates generated metadata.
 
 ## Backend

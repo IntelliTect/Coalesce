@@ -28,6 +28,18 @@ jobs:
           name: packages
           path: out/packages
 
+  check-lockfiles:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-js
+        with:
+          skip-install: "true"
+      - run: pnpm dedupe --check
+      - run: pnpm dedupe --check
+        working-directory: templates/Coalesce.Vue.Template/content
+
   test-dotnet:
     runs-on: ubuntu-latest
 

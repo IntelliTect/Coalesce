@@ -18,6 +18,18 @@ updates:
       all-actions:
         patterns: ["*"]
 
+    # Root npm workspace: security updates only, grouped into one PR
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    # 0 disables version updates; security updates still open.
+    open-pull-requests-limit: 0
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
     # Template npm dependencies
   - package-ecosystem: "npm"
     directory: "/templates/Coalesce.Vue.Template/content"
@@ -25,6 +37,9 @@ updates:
       interval: "monthly"
     groups:
       all-npm:
+        patterns: ["*"]
+      npm-security:
+        applies-to: security-updates
         patterns: ["*"]
 
     # Template nuget dependencies

@@ -32,4 +32,6 @@ An [ViewModel](/stacks/vue/layers/viewmodels.md) or [ListViewModel](/stacks/vue/
 
 True if the `model` should have its `$load` invoked after a successful invocation of the method.
 
+## Layout
 
+Parameters use the same rows as [c-admin-editor](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor.md#layout): labels beside the inputs, or above them when the method is shown somewhere narrower than 560px. Execute and the result sit under the inputs.

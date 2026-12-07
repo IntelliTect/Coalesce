@@ -22,9 +22,37 @@ A full-featured toolbar for a [ListViewModel](/stacks/vue/layers/viewmodels.md) 
 
 The [ListViewModel](/stacks/vue/layers/viewmodels.md) to render the toolbar for.
 
-<Prop def="color: string = 'primary'" lang="ts" />
+<Prop def="color?: string = 'primary'" lang="ts" />
 
-The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar.
+The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar. `""` gives an uncolored toolbar.
+
+<Prop def="toolbarVariant?: 'flat' | 'tonal' = 'flat'" lang="ts" />
+
+A solid toolbar in `color`, or a tint of it.
+
+<Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
+
+A shorter toolbar.
+
+<Prop def="layout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
+
+Which controls appear, in which order. See [Layouts](#layouts).
+
+<Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
+
+The toolbar shows the `range`, `page` and `page-size` parts only for `toolbar` and `both`.
+
+<Prop def="filters?: 'menu' | 'chips' | 'facets' = 'chips'" lang="ts" />
+
+The `facets` part shows [c-list-filter-facets](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-facets.md) only for `facets`.
+
+<Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
+
+`page` and `none` leave out the `title` part. `page` also leaves out `create`, `actions` and `methods`, for a page that shows them in its own header.
+
+<Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
+
+The `methods` part shows an Actions menu for the list's static methods only for `menu`.
 
 <Prop def="editable?: boolean" lang="ts" />
 <Prop def="'update:editable'?: (boolean: $event) => void" lang="ts" />
@@ -32,6 +60,21 @@ The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar.
 If provided, adds a button to toggle editing state. Should be two-way bound with v-model.
 
 ## Slots
+
+<Prop def="#part-<name>: { list: ListViewModel, editable: boolean | null }" lang="ts" />
+
+Replaces one part of the layout. A name in `layout` that isn't a built-in part renders only its slot, which is how an app adds its own controls.
+
+``` vue-html
+<c-admin-table-toolbar
+  :list="personList"
+  :layout="[['title', 'search', 'import', 'spacer', 'reload', 'create']]"
+>
+  <template #part-import>
+    <v-btn prepend-icon="fa fa-file-import">Import</v-btn>
+  </template>
+</c-admin-table-toolbar>
+```
 
 <Prop def="#toolbar-actions" lang="ts" />
 
@@ -48,5 +91,36 @@ Slot for injecting custom content after the built-in toolbar buttons (Create, Re
 </c-admin-table-toolbar>
 ```
 
+## Layouts
 
+`layout` is a named arrangement, or an array of rows, each an array of part names:
 
+| Part | Control |
+|-|-|
+| `title` | The model name |
+| `create` | The Create button |
+| `reload` | Reload |
+| `editable` | The Edit toggle, when `editable` is bound |
+| `actions` | The `#toolbar-actions` slot or `tableToolbarActions` extension |
+| `methods` | The Actions menu, when `methods` is `menu` |
+| `search` | The search field |
+| `facets` | [c-list-filter-facets](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-facets.md), when `filters` is `facets` |
+| `filters` | [c-list-filters](/stacks/vue/coalesce-vue-vuetify/components/c-list-filters.md) with column selection |
+| `range` | [c-list-range-display](/stacks/vue/coalesce-vue-vuetify/components/c-list-range-display.md) |
+| `page` | [c-list-page](/stacks/vue/coalesce-vue-vuetify/components/c-list-page.md) |
+| `page-size` | [c-list-page-size](/stacks/vue/coalesce-vue-vuetify/components/c-list-page-size.md) |
+| `spacer` | Pushes what follows to the right |
+| `divider` | A vertical divider |
+
+In each row, everything after the last `spacer` stays right-aligned when the row wraps.
+
+``` ts
+// "one-row"
+[["title", "divider", "search", "facets", "filters", "spacer",
+  "range", "page", "page-size", "editable", "reload", "actions", "methods", "create"]]
+
+// "two-row", the arrangement of Coalesce 6
+[["title", "divider", "create", "reload", "editable", "actions", "methods",
+  "spacer", "range", "spacer", "page"],
+ ["search", "divider", "facets", "filters", "spacer", "page-size"]]
+```

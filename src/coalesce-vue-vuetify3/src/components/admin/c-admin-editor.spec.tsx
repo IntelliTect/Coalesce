@@ -401,4 +401,54 @@ describe("CAdminEditor", () => {
       expect(typeof receivedEditable).toBe("boolean");
     });
   });
+
+  describe("layout props", () => {
+    test("titlePlacement none drops the titles but keeps the actions", () => {
+      const vm = new PersonViewModel({ personId: 1, firstName: "Bob" });
+      const wrapper = mount(() => (
+        <CAdminEditor model={vm} titlePlacement="none" />
+      ));
+
+      const toolbar = wrapper.find(".c-admin-editor--toolbar");
+      expect(toolbar.find(".v-toolbar-title").exists()).toBe(false);
+      expect(toolbar.text()).toContain("Reload");
+    });
+
+    test("toolbar false removes the toolbar", () => {
+      const vm = new PersonViewModel({ personId: 1 });
+      const wrapper = mount(() => <CAdminEditor model={vm} toolbar={false} />);
+      expect(wrapper.find(".c-admin-editor--toolbar").exists()).toBe(false);
+    });
+
+    test("methods menu sits beside the toolbar-actions extension", () => {
+      const ToolbarExt = defineComponent({
+        props: { model: Object, editable: Boolean },
+        setup: () => () => h("span", { class: "toolbar-ext" }),
+      });
+      const vm = new PersonViewModel({ personId: 1 });
+      const wrapper = mountWithCoalesceOptions(
+        () => <CAdminEditor model={vm} methods="menu" />,
+        undefined,
+        {
+          adminExtensions: [
+            [$metadata.types.Person, { editorToolbarActions: ToolbarExt }],
+          ],
+        },
+      );
+
+      const toolbar = wrapper.find(".c-admin-editor--toolbar");
+      expect(toolbar.find(".toolbar-ext").exists()).toBe(true);
+      expect(toolbar.find(".c-admin-methods--menu-button").exists()).toBe(true);
+    });
+
+    test("rows keep their prop classes as form rows", () => {
+      const vm = new PersonViewModel({ personId: 1, firstName: "Bob" });
+      const wrapper = mount(() => <CAdminEditor model={vm} />);
+
+      const row = wrapper.find(".c-admin-editor--row.prop-firstName");
+      expect(row.find(".c-admin-editor--label-col").text()).toBe("First Name");
+      expect(row.find("input").element.value).toBe("Bob");
+      expect(wrapper.find(".c-admin-form").exists()).toBe(true);
+    });
+  });
 });

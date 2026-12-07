@@ -13,14 +13,12 @@ import { aliases, fa } from "vuetify/iconsets/fa";
 
 import { createRouter, createWebHistory } from "vue-router";
 import { AxiosClient } from "coalesce-vue";
-import {
-  createCoalesceVuetify,
-  CAdminEditorPage,
-  CAdminTablePage,
-  CAdminAuditLogPage,
-} from "coalesce-vue-vuetify3";
+import { createCoalesceVuetify } from "coalesce-vue-vuetify3";
 
 import App from "./App.vue";
+import LabTablePage from "./proposals/LabTablePage.vue";
+import LabEditorPage from "./proposals/LabEditorPage.vue";
+import LabAuditPage from "./proposals/LabAuditPage.vue";
 
 // viewmodels.g has sideeffects - it populates the global lookup on ViewModel and ListViewModel.
 import "@/viewmodels.g";
@@ -55,8 +53,7 @@ const router = createRouter({
     },
     {
       path: "/audit-logs",
-      component: CAdminAuditLogPage,
-      props: { type: "AuditLog" },
+      component: LabAuditPage,
     },
     {
       path: "/examples",
@@ -70,18 +67,14 @@ const router = createRouter({
     {
       path: "/admin/:type",
       name: "coalesce-admin-list",
-      component: CAdminTablePage,
-      props: (route) => ({ ...route.params, color: "primary" }),
+      component: LabTablePage,
+      props: true,
     },
     {
       path: "/admin/:type/item/:id?",
       name: "coalesce-admin-item",
-      component: CAdminEditorPage,
-      props: (route) => ({
-        ...route.params,
-        color: "primary",
-        // autoSave: false,
-      }),
+      component: LabEditorPage,
+      props: true,
     },
   ],
 });
@@ -93,7 +86,11 @@ const vuetify = createVuetify({
     sets: { fa },
   },
   theme: {
-    defaultTheme: localStorage.getItem("dark") == "true" ? "dark" : "light",
+    defaultTheme:
+      (new URLSearchParams(location.search).get("dark") ??
+        localStorage.getItem("dark")) == "true"
+        ? "dark"
+        : "light",
     themes: {
       light: {
         dark: false,

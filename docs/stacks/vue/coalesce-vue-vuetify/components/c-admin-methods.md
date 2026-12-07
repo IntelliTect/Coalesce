@@ -30,6 +30,22 @@ An [ViewModel](/stacks/vue/layers/viewmodels.md) or [ListViewModel](/stacks/vue/
 
 True if the `model` should have its `$load` invoked after a successful invocation of any method.
 
+<Prop def="area?: HiddenAreas" lang="ts" />
 
+Leaves out methods [hidden](/modeling/model-components/attributes/hidden.md) from this area.
 
+<Prop def="layout?: 'panels' | 'menu' = 'panels'" lang="ts" />
 
+`panels` lists each method in an expansion panel inside a card. `menu` renders an Actions button whose menu lists the methods; choosing one opens it in a dialog.
+
+<Prop def="color?: string = 'primary'" lang="ts" />
+
+The [color](https://vuetifyjs.com/en/styles/colors/) of the card's toolbar. `""` gives an uncolored toolbar.
+
+<Prop def="variant?: 'elevated' | 'outlined' | 'tonal' | 'flat' = 'outlined'" lang="ts" />
+
+The card's surface.
+
+<Prop def="toolbarVariant?: 'flat' | 'tonal' = 'flat'" lang="ts" />
+
+A solid toolbar in `color`, or a tint of it.

@@ -1,25 +1,64 @@
 <template>
-  <v-card class="c-admin-table" :class="'type-' + metadata.name">
+  <v-card
+    class="c-admin-table"
+    :class="[
+      'type-' + metadata.name,
+      surface.class,
+      'c-admin-table--frame-' + props.frame,
+      'c-admin-table--row-actions-' + props.rowActions,
+      { 'c-admin-table--fill': props.fillHeight },
+    ]"
+    :variant="surface.variant"
+  >
     <c-admin-table-toolbar
+      v-model:editable="toolbarEditable"
       :list="viewModel"
       :page-sizes="pageSizes"
-      :editable="canEdit ? editable : undefined"
-      :color="color"
+      :color="props.color"
+      :toolbar-variant="props.toolbarVariant"
+      :density="props.density"
+      :layout="props.toolbarLayout"
+      :pagination="props.pagination"
+      :filters="props.filters"
+      :title-placement="props.titlePlacement"
+      :methods="effectiveMethods"
       :selected-columns="effectiveColumns"
-      @update:editable="editable = !!$event"
       @update:selected-columns="onColumnsUpdated"
-    />
+    >
+      <template v-for="name in forwardedSlots" :key="name" #[name]="slotProps">
+        <slot :name="name" v-bind="slotProps" />
+      </template>
+    </c-admin-table-toolbar>
 
-    <div v-if="metadata.description" class="c-admin-page--description">
-      <i class="fa fa-info-circle"></i>
-      {{ metadata.displayName }}: {{ metadata.description }}
+    <div
+      v-if="metadata.description && props.titlePlacement == 'toolbar'"
+      class="c-admin-page--description"
+    >
+      <slot name="description" :metadata="metadata">
+        <i class="fa fa-info-circle"></i>
+        {{ metadata.displayName }}: {{ metadata.description }}
+      </slot>
     </div>
 
-    <v-card-text>
+    <c-list-filter-chips
+      v-if="props.filters != 'menu'"
+      class="c-admin-table--chips"
+      :list="viewModel"
+      :exclude="props.filters == 'facets' ? facetKeys : undefined"
+    />
+
+    <v-card-text class="c-admin-table--body">
       <c-table
         admin
+        class="c-admin-table--grid"
         :editable="editable"
         :list="viewModel"
+        :header-style="props.headerStyle"
+        :lines="props.lines"
+        :fill="props.fillHeight"
+        :table-props="
+          props.density == 'compact' ? { density: 'compact' } : undefined
+        "
         :props="effectiveColumns"
         :extra-headers="[{ header: 'Actions', isFixed: true }]"
         :loaders="{
@@ -118,13 +157,14 @@
         class="my-2"
         @add="addItem"
       ></c-admin-create-btn>
-
-      <c-list-pagination
-        :list="list"
-        :page-sizes="pageSizes"
-        class="mt-4"
-      ></c-list-pagination>
     </v-card-text>
+
+    <c-list-pagination
+      v-if="props.pagination != 'toolbar'"
+      :list="list"
+      :page-sizes="pageSizes"
+      class="c-admin-table--footer"
+    ></c-list-pagination>
   </v-card>
 </template>
 
@@ -141,16 +181,32 @@ import {
 import {
   computed,
   customRef,
-  ref,
   toRef,
   watch,
   getCurrentInstance,
   onMounted,
+  useSlots,
 } from "vue";
 import { useRoute } from "vue-router";
 import { useAdminTable } from "./useAdminTable";
 import { useAdminExtensions } from "../../composables/useAdminExtensions";
 import { copyParamsToNewViewModel } from "./util";
+import {
+  adminSurface,
+  useAdminDefaults,
+  type AdminDensity,
+  type AdminFilters,
+  type AdminFrame,
+  type AdminHeaderStyle,
+  type AdminLines,
+  type AdminMethods,
+  type AdminPagination,
+  type AdminRowActions,
+  type AdminTableToolbarLayout,
+  type AdminTitlePlacement,
+  type AdminToolbarVariant,
+  type AdminVariant,
+} from "../../composables/useAdminDefaults";
 
 import CAdminCreateBtn from "./c-admin-create-btn.vue";
 
@@ -158,7 +214,7 @@ defineOptions({
   name: "c-admin-table",
 });
 
-const props = withDefaults(
+const rawProps = withDefaults(
   defineProps<{
     list: ListViewModel;
     pageSizes?: number[];
@@ -167,19 +223,94 @@ const props = withDefaults(
     autoSave?: "auto" | boolean;
     columns?: string[];
     columnSelectionKey?: string;
+
+    /** The card's surface. */
+    variant?: AdminVariant;
+    /** A solid toolbar in `color`, or a tint of it. */
+    toolbarVariant?: AdminToolbarVariant;
+    density?: AdminDensity;
+    /** `none` leaves the model name out of the toolbar. `page` also leaves out the parts a page header shows. */
+    titlePlacement?: AdminTitlePlacement;
+    /** The look of the column headings. */
+    headerStyle?: AdminHeaderStyle;
+    /** How rows are separated. */
+    lines?: AdminLines;
+    /** Show row actions always, or only while the pointer is over the row (touch screens always show them). */
+    rowActions?: AdminRowActions;
+    /** Which controls the toolbar shows, in which order: a named layout, or rows of part names. */
+    toolbarLayout?: AdminTableToolbarLayout;
+    /** Columns & Filters only, plus chips for active filters, or plus quick-filter buttons for enum and boolean properties. */
+    filters?: AdminFilters;
+    /** Where page controls appear. */
+    pagination?: AdminPagination;
+    /** `table` draws a box around the table itself. */
+    frame?: AdminFrame;
+    /** Fill the height given by the parent, scrolling the rows inside with the column headings pinned. */
+    fillHeight?: boolean;
+    /** `menu` puts an Actions menu for the list's static methods in the toolbar. */
+    methods?: AdminMethods;
   }>(),
   {
     autoSave: "auto",
+    color: "primary",
+    variant: "outlined",
+    toolbarVariant: "flat",
+    density: "default",
+    titlePlacement: "toolbar",
+    headerStyle: "tinted",
+    lines: "rows",
+    rowActions: "always",
+    toolbarLayout: "one-row",
+    filters: "chips",
+    pagination: "footer",
+    frame: "none",
+    fillHeight: false,
+    methods: "below",
   },
 );
+const props = useAdminDefaults(rawProps, "CAdminTable");
 
 const route = useRoute();
 const instance = getCurrentInstance()!;
 const { metadata, canEdit, canDelete, hasInstanceMethods, getItemRoute } =
-  useAdminTable(toRef(props, "list"));
+  useAdminTable(toRef(rawProps, "list"));
 const { resolve } = useAdminExtensions();
 
-const editable = ref(false);
+const editable = defineModel<boolean>("editable", { default: false });
+
+// The toolbar's edit toggle only appears when the type can be edited.
+const toolbarEditable = computed({
+  get: () => (canEdit.value ? editable.value : null),
+  set: (v) => (editable.value = !!v),
+});
+
+const surface = computed(() => adminSurface(props.variant));
+
+// A filled-height table has no room for methods below it.
+const effectiveMethods = computed(() =>
+  props.fillHeight ? "menu" : props.methods,
+);
+
+const slots = useSlots();
+const forwardedSlots = computed(
+  () =>
+    Object.keys(slots).filter(
+      (name) => name == "toolbar-actions" || name.startsWith("part-"),
+    ) as any[],
+);
+
+// Properties that c-list-filter-facets offers, so their filters aren't repeated as chips.
+const facetKeys = computed(() =>
+  Object.values(metadata.value.props)
+    .filter(
+      (p) =>
+        p.role == "value" &&
+        (p.type == "enum" || p.type == "boolean") &&
+        !p.noFilter &&
+        ((p.hidden ?? 0) & HiddenAreas.List) == 0,
+    )
+    .map((p) => p.name),
+);
 
 const tableRowActionsExtension = computed(() =>
   resolve(metadata.value, "tableRowActions"),
@@ -366,7 +497,132 @@ onMounted(() => {
 </script>
 
 <style lang="scss">
+$border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+
 .c-admin-table {
+  > .c-admin-table--body {
+    padding: 0;
+  }
+  > .c-admin-page--description {
+    margin: 0;
+    padding: 10px 16px;
+    border-bottom: $border;
+  }
+  > .c-admin-table--chips {
+    padding: 8px 12px;
+  }
+  > .c-admin-table--footer {
+    padding: 6px 8px 6px 16px;
+    border-top: $border;
+  }
+  .c-admin-table-toolbar--button-create {
+    margin: 8px 16px;
+  }
+  .c-admin-table-toolbar .c-admin-table-toolbar--button-create {
+    margin: 0;
+  }
+
+  // ---- Box around the table itself ----
+  &.c-admin-table--frame-table {
+    > .c-admin-table--body {
+      padding: 0 12px 12px;
+    }
+    .c-admin-table--grid {
+      border: $border;
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgb(var(--v-theme-surface));
+    }
+    > .c-admin-table-toolbar.c-admin-toolbar--plain {
+      border-bottom: none;
+    }
+    > .c-admin-table--footer {
+      border-top: none;
+    }
+  }
+  &.c-admin-surface--tonal {
+    padding: 4px 8px;
+    .c-admin-table-toolbar--layout {
+      border-radius: 14px;
+      margin: 4px 0;
+    }
+    .c-admin-toolbar--plain {
+      border-bottom: none;
+    }
+    .c-admin-table--footer {
+      border-top: none;
+    }
+    .c-table .v-table {
+      background: transparent;
+    }
+    &.c-admin-table--frame-table .c-admin-table--grid {
+      border-color: transparent;
+      border-radius: 14px;
+    }
+  }
+  &.c-admin-surface--flat {
+    .c-admin-table--grid {
+      border-top: $border;
+      border-bottom: $border;
+    }
+    &.c-admin-table--frame-table .c-admin-table--grid {
+      border: $border;
+    }
+    .c-admin-toolbar--plain {
+      border-bottom: none;
+    }
+    .c-admin-table--footer {
+      border-top: none;
+    }
+  }
+
+  // ---- Row actions shown only on hover, where the device has hover ----
+  @media (hover: hover) {
+    &.c-admin-table--row-actions-hover {
+      .c-admin-table--actions .v-btn {
+        opacity: 0;
+        transition: opacity 0.1s;
+      }
+      tbody tr:hover .c-admin-table--actions .v-btn,
+      .c-admin-table--actions .v-btn:focus-visible {
+        opacity: 1;
+      }
+      .fixed-column-right {
+        background: transparent;
+        backdrop-filter: none;
+        box-shadow: none;
+      }
+      // The heading would sit over the columns scrolled beneath it.
+      thead th.fixed-column-right {
+        color: transparent;
+      }
+      tbody tr:hover .fixed-column-right {
+        background: color-mix(
+          in srgb,
+          rgb(var(--v-theme-surface)) 80%,
+          transparent
+        );
+        backdrop-filter: blur(12px);
+      }
+    }
+  }
+
+  // ---- Fill height: the rows scroll inside, under pinned column headings ----
+  &.c-admin-table--fill {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+
+    > .c-admin-table--body,
+    .c-admin-table--grid {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-height: 0;
+    }
+  }
+
   .c-table:not(.c-table--editable) tbody tr {
     &:hover {
       cursor: pointer;

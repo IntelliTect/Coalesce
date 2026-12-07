@@ -78,3 +78,118 @@
     max-height: calc(100% - 9px);
   }
 }
+
+// ---- Admin surfaces (`variant` on the admin components) ----
+$admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+
+.c-admin-surface--outlined {
+  box-shadow: none !important;
+  border: $admin-border;
+  border-radius: 12px !important;
+}
+.c-admin-surface--tonal {
+  box-shadow: none !important;
+  background: rgba(var(--v-theme-primary), 0.07) !important;
+  border-radius: 20px !important;
+
+  .v-theme--dark & {
+    background: rgba(var(--v-theme-primary), 0.22) !important;
+  }
+  .v-expansion-panel {
+    background: transparent;
+  }
+}
+.c-admin-surface--flat {
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+
+  .v-expansion-panel {
+    background: transparent;
+  }
+}
+.c-admin-surface:not(.c-admin-surface--elevated) {
+  .v-toolbar {
+    box-shadow: none !important;
+  }
+  // Panel shadows read as heavy dividers once the card behind them is gone.
+  .v-expansion-panel__shadow {
+    display: none;
+  }
+}
+
+// ---- Admin toolbars (`color` and `toolbarVariant`) ----
+.c-admin-toolbar--plain {
+  background: transparent !important;
+  color: inherit !important;
+  border-bottom: $admin-border;
+}
+.c-admin-toolbar--tonal {
+  background: color-mix(
+    in srgb,
+    var(--c-admin-toolbar-color) 10%,
+    transparent
+  ) !important;
+  color: inherit !important;
+
+  .v-toolbar-title,
+  .c-admin-table-toolbar--model-name {
+    color: var(--c-admin-toolbar-color);
+  }
+}
+.c-admin-toolbar--solid {
+  // Buttons take the toolbar's text color rather than keeping their own.
+  :is(.v-btn--variant-text, .v-btn--variant-outlined, .v-btn--variant-plain) {
+    color: inherit !important;
+  }
+  // Fields sit on the color as translucent boxes.
+  .v-field {
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: inherit !important;
+  }
+  .v-field__outline {
+    --v-field-border-opacity: 0;
+  }
+}
+
+// ---- Admin form rows (c-admin-editor, c-admin-method) ----
+// Sized by the container rather than the window, so the same rows fit a full page,
+// a dialog or a drawer: labels beside the inputs when there's room, above them when not.
+.c-admin-form {
+  container-type: inline-size;
+  // Containment gives no intrinsic width, which would collapse a shrink-to-fit parent.
+  min-width: min(100%, 280px);
+}
+.c-admin-form--row,
+.c-admin-editor--row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 4px;
+  align-items: start;
+  padding: 6px 0;
+}
+.c-admin-form--label,
+.c-admin-editor--label-col {
+  font-weight: bold;
+  font-size: 14px;
+  line-height: 20px;
+}
+.c-admin-form--value:only-child {
+  grid-column: 1 / -1;
+}
+@container (min-width: 560px) {
+  .c-admin-form--row,
+  .c-admin-editor--row {
+    grid-template-columns: 180px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .c-admin-form--label,
+  .c-admin-editor--label-col {
+    text-align: right;
+    // Centres one line of label text against a 40px compact input.
+    padding-top: 10px;
+  }
+}
+.c-admin-surface--tonal .c-admin-form .v-field--variant-outlined {
+  background: rgb(var(--v-theme-surface));
+}

@@ -123,6 +123,22 @@ If for whatever reason you find yourself adding Coalesce to an existing project,
 </td></tr>
 <tr><td>
 
+[c-list-filter-chips](./components/c-list-filter-chips.md)
+</td>
+<td> 
+
+@[import-md "after":"MARKER:summary", "before":"MARKER:summary-end"](./components/c-list-filter-chips.md) 
+</td></tr>
+<tr><td>
+
+[c-list-filter-facets](./components/c-list-filter-facets.md)
+</td>
+<td> 
+
+@[import-md "after":"MARKER:summary", "before":"MARKER:summary-end"](./components/c-list-filter-facets.md) 
+</td></tr>
+<tr><td>
+
 [c-list-pagination](./components/c-list-pagination.md)
 </td>
 <td> 

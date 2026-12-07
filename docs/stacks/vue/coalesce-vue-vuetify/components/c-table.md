@@ -60,6 +60,24 @@ If true, properties in each table cell will be rendered with [c-input](/stacks/v
 
 If true, properties in each table cell will be rendered with [c-admin-display](/stacks/vue/coalesce-vue-vuetify/components/c-admin-display.md) instead of [c-display](/stacks/vue/coalesce-vue-vuetify/components/c-display.md).
 
+<Prop def="headerStyle?: 'plain' | 'tinted' | 'caps' = 'plain'" lang="ts" />
+
+The look of the column headings.
+
+<Prop def="lines?: 'rows' | 'grid' | 'zebra' = 'rows'" lang="ts" />
+
+How rows are separated: lines between rows, a full grid, or alternating shading.
+
+<Prop def="fill?: boolean" lang="ts" />
+
+Fill the height given by the parent. Rows scroll inside, under pinned column headings. The parent must give the table a bounded height, for example as a flex item in a column of fixed height.
+
+<Prop def="tableProps?: VTable['$props']" lang="ts" />
+
+Props passed to the [v-table](https://vuetifyjs.com/en/components/tables/), e.g. `{ density: 'compact' }`.
+
+Long text in a cell is clamped to three lines (one in a compact table), at most 48 characters wide, so one long value can't widen its column without limit. The full text shows as a tooltip.
+
 ## Slots
 
 `item-append` - A slot rendered after the `td` elements on each row that render the properties of each item in the table. Should be provided zero or more additional `td` elements. The number should match the number of additional headers provided to the `extraHeaders` prop.

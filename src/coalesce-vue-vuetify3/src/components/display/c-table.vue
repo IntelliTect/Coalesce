@@ -1,9 +1,24 @@
 <template>
-  <div ref="cTable" class="c-table" :class="{ 'c-table--editable': editable }">
+  <div
+    ref="cTable"
+    class="c-table"
+    :class="{
+      'c-table--editable': editable,
+      'c-table--fill': fill,
+      ['c-table--header-' + headerStyle]: headerStyle != 'plain',
+      ['c-table--lines-' + lines]: lines != 'rows',
+    }"
+  >
     <c-loader-status
       :loaders="{ 'no-initial-content': [listVm.$load], ...loaders }"
+      progress-absolute
+      :fill="fill"
     >
-      <v-table style="--v-table-header-height: 40px" v-bind="tableProps">
+      <v-table
+        style="--v-table-header-height: 40px"
+        :fixed-header="fill || undefined"
+        v-bind="tableProps"
+      >
         <thead>
           <tr>
             <th
@@ -73,11 +88,17 @@
               <component
                 :is="resolveAdminDisplayComponent(prop)"
                 v-else-if="admin"
+                class="c-table--clamp"
                 :model="item"
                 :for="prop"
                 :model-value="(item as any)[prop.name]"
               />
-              <c-display v-else :model="item" :for="prop" />
+              <c-display
+                v-else
+                class="c-table--clamp"
+                :model="item"
+                :for="prop"
+              />
             </td>
             <slot
               name="item-append"
@@ -92,7 +113,15 @@
 </template>
 
 <script setup lang="ts" generic="TList extends ListViewModel = ListViewModel">
-import { computed, onMounted, onUnmounted, ref, useTemplateRef } from "vue";
+import {
+  computed,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { ListViewModel, ModelType, HiddenAreas } from "coalesce-vue";
 import { VTable } from "vuetify/components";
 import { isPropReadOnly } from "../../util";
@@ -100,19 +129,34 @@ import { useAdminOverrides } from "../../composables/useAdminOverrides";
 import CInput from "../input/c-input.vue";
 import CDisplay from "./c-display.vue";
 
-const props = defineProps<{
-  list: TList;
+const props = withDefaults(
+  defineProps<{
+    list: TList;
 
-  /** The names of properties on the listed items to be shown as columns. */
-  props?: string[];
-  admin?: boolean;
-  editable?: boolean;
-  extraHeaders?: Array<{ header: string; isFixed: boolean }> | Array<string>;
-  loaders?: any;
+    /** The names of properties on the listed items to be shown as columns. */
+    props?: string[];
+    admin?: boolean;
+    editable?: boolean;
+    extraHeaders?: Array<{ header: string; isFixed: boolean }> | Array<string>;
+    loaders?: any;
 
-  /** Additional props to pass to VTable */
-  tableProps?: VTable["$props"];
-}>();
+    /** Additional props to pass to VTable */
+    tableProps?: VTable["$props"];
+
+    /** The look of the column headings. */
+    headerStyle?: "plain" | "tinted" | "caps";
+
+    /** How rows are separated: lines between rows, a full grid, or alternating shading. */
+    lines?: "rows" | "grid" | "zebra";
+
+    /** Fill the height given by the parent, scrolling the rows inside with the column headings pinned. */
+    fill?: boolean;
+  }>(),
+  {
+    headerStyle: "plain",
+    lines: "rows",
+  },
+);
 
 type ViewModelType =
   TList extends ListViewModel<any, any, infer TViewModel> ? TViewModel : never;
@@ -145,9 +189,35 @@ function checkHorizontalScrollbar() {
   }
 }
 
+// Clamped cells get their full text as a tooltip. Only titles set here are
+// removed again, so a title from a display component is left alone.
+function updateClampTitles() {
+  cTable.value
+    ?.querySelectorAll<HTMLElement>(".c-table--clamp")
+    .forEach((el) => {
+      const clamped =
+        el.scrollHeight > el.clientHeight + 1 ||
+        el.scrollWidth > el.clientWidth + 1;
+      if (clamped && !el.title) {
+        el.title = el.textContent?.trim() ?? "";
+        el.dataset.clampTitle = "";
+      } else if (!clamped && "clampTitle" in el.dataset) {
+        el.removeAttribute("title");
+        delete el.dataset.clampTitle;
+      }
+    });
+}
+
 const resizeObserver = new ResizeObserver(() => {
   checkHorizontalScrollbar();
+  updateClampTitles();
 });
+
+watch(
+  () => props.list.$items,
+  () => nextTick(updateClampTitles),
+  { flush: "post" },
+);
 
 onMounted(() => {
   if (cTable.value) {
@@ -271,6 +341,90 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     vertical-align: bottom;
     .v-icon {
       font-size: 16px;
+    }
+  }
+
+  // A cell's min-content width is its longest unbreakable run, so one long value
+  // would otherwise widen its column without limit. max-width caps that, and
+  // break-word (unlike anywhere) still leaves ordinary words whole.
+  .c-table--clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    max-width: 48ch;
+    overflow-wrap: break-word;
+  }
+
+  &.c-table--header-tinted,
+  &.c-table--header-caps {
+    thead th {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+  }
+  // Compact rows stay one line high.
+  .v-table--density-compact {
+    th,
+    td {
+      white-space: nowrap;
+    }
+    .c-table--clamp {
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+    }
+  }
+  &.c-table--header-tinted thead th {
+    background-color: rgba(var(--v-theme-on-surface), 0.045);
+  }
+  &.c-table--header-caps thead th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  &.c-table--lines-grid {
+    th,
+    td {
+      border-right: thin solid
+        rgba(var(--v-border-color), var(--v-border-opacity));
+    }
+  }
+  &.c-table--lines-zebra tbody {
+    td {
+      border-bottom: none !important;
+    }
+    tr:nth-child(even) td {
+      background-color: rgba(var(--v-theme-on-surface), 0.035);
+    }
+  }
+
+  &.c-table--fill {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+
+    .v-table {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .v-table__wrapper {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+    // Sticky headings must be opaque, or rows show through as they scroll under.
+    &.c-table--header-tinted thead th {
+      background-color: rgb(var(--v-theme-surface));
+      background-image: linear-gradient(
+        rgba(var(--v-theme-on-surface), 0.045),
+        rgba(var(--v-theme-on-surface), 0.045)
+      );
+    }
+    thead th.fixed-column-right {
+      z-index: 3;
     }
   }
 

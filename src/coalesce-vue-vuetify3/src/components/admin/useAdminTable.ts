@@ -8,6 +8,7 @@ import {
 } from "coalesce-vue";
 import { MaybeRef, unref, computed } from "vue";
 import { useRouter } from "vue-router";
+import { getAdminListRoute } from "./util";
 
 export function useAdminTable(list: MaybeRef<ListViewModel>) {
   const metadata = computed((): ModelType => unref(list).$metadata);
@@ -87,8 +88,14 @@ export function useAdminTable(list: MaybeRef<ListViewModel>) {
     }
   }
 
+  /** The admin list route for the type, or `undefined` if the app hasn't registered one. */
+  function getListRoute(meta?: ModelType) {
+    return getAdminListRoute(router, meta ?? metadata.value);
+  }
+
   return {
     metadata,
+    getListRoute,
     creatableTypes,
     canCreate,
     canEdit,

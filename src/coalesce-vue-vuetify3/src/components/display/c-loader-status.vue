@@ -6,6 +6,7 @@
     tag="div"
     :class="{
       'has-progress-placeholder': usePlaceholder,
+      'c-loader-status--fill': fill,
     }"
   >
     <!-- Outer div is needed because a transition can't be a child of another transition  -->
@@ -173,6 +174,10 @@ const props = withDefaults(
        * where extra space for the progress bar is undesirable, allowing the
        * progress bar to potentially overlap content while active. */
       progressAbsolute?: boolean;
+
+      /** Fills the space the parent gives it, as a flex column, and hands that space
+       * down to the slot content so that content can scroll inside a bounded box. */
+      fill?: boolean;
 
       /** The height of the progress bar in pixels */
       height?: number;
@@ -430,6 +435,8 @@ defineExpose({ loaderFlags });
       // so it doesn't add extra whitespace to the top of the row.
       position: absolute !important;
       width: 100%;
+      // Above sticky table headers (z-index 2 in Vuetify).
+      z-index: 4;
     }
   }
 
@@ -445,6 +452,26 @@ defineExpose({ loaderFlags });
     // My removal of this maybe? broke something somewhere that needs this.
 
     // overflow: hidden;
+  }
+
+  &.c-loader-status--fill {
+    flex: 1 1 0;
+    min-height: 0;
+
+    > :not(.c-loader-status--content) {
+      flex: none;
+    }
+    > .c-loader-status--content {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-height: 0;
+
+      > * {
+        flex: 1 1 0;
+        min-height: 0;
+      }
+    }
   }
 
   .c-loader-status--messages {

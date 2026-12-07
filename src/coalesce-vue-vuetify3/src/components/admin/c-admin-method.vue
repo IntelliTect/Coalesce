@@ -1,76 +1,80 @@
 <template>
-  <div class="c-method">
-    <v-row
+  <div class="c-method c-admin-form">
+    <div
       v-if="filteredParams.length"
-      class="my-0 c-method--section c-method--params"
+      class="c-method--section c-method--params"
     >
-      <v-col
+      <div
         v-for="param in filteredParams"
         :key="param.name"
-        cols="12"
-        sm="6"
-        md="4"
-        lg="3"
+        class="c-admin-form--row"
+        :class="'param-' + param.name"
       >
-        <component
-          :is="resolveAdminInputComponent(param)"
-          :model="caller"
-          :for="param"
-          hide-details="auto"
-          density="compact"
-          variant="outlined"
-        >
-          <v-text-field
+        <div class="c-admin-form--label">{{ param.displayName }}</div>
+        <div class="c-admin-form--value">
+          <component
+            :is="resolveAdminInputComponent(param)"
+            :model="caller"
+            :for="param"
+            label=""
+            :aria-label="param.displayName"
+            hide-details="auto"
             density="compact"
             variant="outlined"
-            disabled
-            readonly
-            :label="param.displayName"
-            error-messages="Data type not supported for admin page input."
-          ></v-text-field>
-        </component>
-      </v-col>
-    </v-row>
+          >
+            <v-text-field
+              density="compact"
+              variant="outlined"
+              disabled
+              readonly
+              :aria-label="param.displayName"
+              error-messages="Data type not supported for admin page input."
+            ></v-text-field>
+          </component>
+        </div>
+      </div>
+    </div>
 
-    <v-row class="my-0 c-method--section c-method--results">
-      <v-col>
-        <template
-          v-if="methodMeta.return.type == 'file' && !filteredParams.length"
-        >
-          <v-btn color="primary" :loading="caller.isLoading" @click="invoke">
-            <template v-if="filteredParams.length">Execute</template>
-            <template v-else>
-              <v-icon start>fa fa-fw fa-search</v-icon>
-              Preview
-            </template>
-          </v-btn>
+    <div class="c-method--section c-method--results c-admin-form--row">
+      <div v-if="filteredParams.length" class="c-admin-form--label"></div>
+      <div class="c-admin-form--value c-method--run">
+        <div class="c-method--buttons">
+          <template
+            v-if="methodMeta.return.type == 'file' && !filteredParams.length"
+          >
+            <v-btn color="primary" :loading="caller.isLoading" @click="invoke">
+              <template v-if="filteredParams.length">Execute</template>
+              <template v-else>
+                <v-icon start>fa fa-fw fa-search</v-icon>
+                Preview
+              </template>
+            </v-btn>
+            <v-btn
+              class="mt-1"
+              color="primary"
+              :loading="caller.isLoading"
+              @click="invokeAndDownload"
+            >
+              <v-icon start>fa fa-fw fa-download</v-icon>
+              Download
+            </v-btn>
+          </template>
           <v-btn
-            class="mt-1"
+            v-else
             color="primary"
             :loading="caller.isLoading"
-            @click="invokeAndDownload"
+            sm
+            @click="invoke"
           >
-            <v-icon start>fa fa-fw fa-download</v-icon>
-            Download
+            Execute
           </v-btn>
-        </template>
-        <v-btn
-          v-else
-          color="primary"
-          :loading="caller.isLoading"
-          sm
-          @click="invoke"
-        >
-          Execute
-        </v-btn>
-      </v-col>
-      <v-col>
+        </div>
         <c-loader-status
           :loaders="{
             'no-initial-content no-error-content no-loading-content': [caller],
           }"
           :show-success="methodMeta.return.type == 'void' || !!caller.message"
-          style="min-height: 55px"
+          class="c-method--result-status"
         >
           <template v-if="methodMeta.return.type !== 'void'">
             <h3 class="my-0">
@@ -140,8 +144,8 @@
             </span>
           </template>
         </c-loader-status>
-      </v-col>
-    </v-row>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -268,16 +272,19 @@ function downloadFileResult() {
 // so there's no implicit spacing between adjacent rows.
 // Use padding (not margin) so it collapses with v-col's
 // existing padding in Vuetify 3.
-.c-method--params + .c-method--results > .v-col {
-  padding-top: 12px;
+.c-method--run {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
 }
-.c-method--section {
-  > .v-col:first-child {
-    font-size: 18px;
-    flex-grow: 0;
-    // min-width: 170px;
-    //text-align: right;
-  }
+.c-method--buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.c-method--result-status {
+  width: 100%;
 }
 .c-method--result {
   margin-top: 10px;

@@ -76,3 +76,16 @@ export function copyParamsToNewViewModel(
     }
   }
 }
+
+/** The admin list route for a type, or `undefined` if the app hasn't registered one. */
+export function getAdminListRoute(router: Router, meta: ModelType) {
+  try {
+    // Throws if coalesce-admin-list is not a mapped route.
+    return router.resolve({
+      name: "coalesce-admin-list",
+      params: { type: meta.name },
+    }).fullPath;
+  } catch {
+    return undefined;
+  }
+}

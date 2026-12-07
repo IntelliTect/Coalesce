@@ -1,17 +1,19 @@
 <template>
-  <v-card v-if="methods.length" class="c-admin-methods">
+  <!-- Panels: each method in an expansion panel inside a card. -->
+  <v-card
+    v-if="methods.length && props.layout != 'menu'"
+    class="c-admin-methods"
+    :class="surface.class"
+    :variant="surface.variant"
+  >
     <v-toolbar
       class="c-admin-methods--toolbar"
+      :class="toolbar.class"
+      :style="toolbar.style"
       density="compact"
-      :color="color"
+      :color="toolbar.color"
     >
       <v-toolbar-title style="flex: 0 1 auto"> Actions </v-toolbar-title>
-
-      <v-divider class="mx-4 my-0" vertical></v-divider>
-
-      <v-toolbar-title v-if="'$primaryKey' in viewModel">
-        <c-display :model="viewModel"></c-display>
-      </v-toolbar-title>
     </v-toolbar>
     <v-expansion-panels class="c-methods" variant="accordion">
       <v-expansion-panel
@@ -39,17 +41,86 @@
       </v-expansion-panel>
     </v-expansion-panels>
   </v-card>
+  <!-- Menu: an Actions button listing the methods, each opening in a dialog. -->
+  <div
+    v-else-if="methods.length"
+    class="c-admin-methods c-admin-methods--menu-root"
+  >
+    <v-menu>
+      <template #activator="{ props: menuProps }">
+        <v-btn
+          v-bind="menuProps"
+          class="c-admin-methods c-admin-methods--menu-button"
+          variant="text"
+          prepend-icon="fa fa-bolt"
+          append-icon="fa fa-caret-down"
+        >
+          Actions
+        </v-btn>
+      </template>
+      <v-list density="compact" max-width="380" class="c-admin-methods--menu">
+        <v-list-item
+          v-for="method in methods"
+          :key="method.name"
+          :class="'method-' + method.name"
+          :title="method.displayName"
+          :subtitle="method.description"
+          @click="active = method"
+        />
+      </v-list>
+    </v-menu>
+
+    <v-dialog
+      :model-value="!!active"
+      max-width="640"
+      scrollable
+      @update:model-value="(v: boolean) => !v && (active = null)"
+    >
+      <v-card v-if="active" class="c-admin-methods--dialog">
+        <v-card-title class="c-admin-methods--dialog-title">
+          {{ active.displayName }}
+          <v-spacer />
+          <v-btn
+            icon="fa fa-xmark"
+            variant="text"
+            size="small"
+            aria-label="Close"
+            @click="active = null"
+          />
+        </v-card-title>
+        <v-card-subtitle v-if="active.description" class="pb-2">
+          {{ active.description }}
+        </v-card-subtitle>
+        <v-divider />
+        <v-card-text>
+          <c-admin-method
+            :model="model"
+            :for="active"
+            :autoReloadModel="autoReloadModel"
+          />
+        </v-card-text>
+      </v-card>
+    </v-dialog>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import {
   ViewModel,
   ModelType,
   ListViewModel,
   HiddenAreas,
   ServiceViewModel,
+  Method,
 } from "coalesce-vue";
+import {
+  adminSurface,
+  adminToolbarColor,
+  useAdminDefaults,
+  type AdminToolbarVariant,
+  type AdminVariant,
+} from "../../composables/useAdminDefaults";
 
 type AnyViewModel = ViewModel | ListViewModel | ServiceViewModel;
 
@@ -57,12 +128,35 @@ defineOptions({
   name: "c-admin-methods",
 });
 
-const props = defineProps<{
-  model: AnyViewModel;
-  area?: HiddenAreas;
-  color?: string;
-  autoReloadModel?: boolean;
-}>();
+const rawProps = withDefaults(
+  defineProps<{
+    model: AnyViewModel;
+    area?: HiddenAreas;
+    color?: string;
+    autoReloadModel?: boolean;
+
+    /** Panels in a card, or an Actions button whose menu opens each method in a dialog. */
+    layout?: "panels" | "menu";
+
+    /** The card's surface. */
+    variant?: AdminVariant;
+
+    /** A solid toolbar in `color`, or a tint of it. */
+    toolbarVariant?: AdminToolbarVariant;
+  }>(),
+  {
+    color: "primary",
+    layout: "panels",
+    variant: "outlined",
+    toolbarVariant: "flat",
+  },
+);
+const props = useAdminDefaults(rawProps, "CAdminMethods");
+
+const surface = computed(() => adminSurface(props.variant));
+const toolbar = computed(() =>
+  adminToolbarColor(props.color, props.toolbarVariant),
+);
 
 const viewModel = computed((): AnyViewModel => {
   const model = props.model;
@@ -91,6 +185,8 @@ const methods = computed(() => {
       (!props.area || ((m.hidden || 0) & props.area) == 0),
   );
 });
+
+const active = ref<Method | null>(null);
 </script>
 
 <style lang="scss">
@@ -98,5 +194,17 @@ const methods = computed(() => {
   font-size: 12px;
   opacity: 0.7;
   padding-top: 4px;
+}
+.c-admin-methods--menu-root {
+  display: contents;
+}
+.c-admin-methods--dialog-title {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+}
+.c-admin-methods--menu .v-list-item-subtitle {
+  white-space: normal;
+  -webkit-line-clamp: 2;
 }
 </style>

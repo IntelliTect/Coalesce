@@ -90,6 +90,89 @@ You can customize the paths any way you like, as long as the routes retain these
 - **Edit View**: `/admin/Person/edit/123` - Form to edit Person with ID 123
 
 
+## Appearance and Layout
+
+The admin pages take props that set their look and structure, so they can fit an app's own design. Pass them on the routes, or set them for the whole app with [Vuetify's `defaults`](https://vuetifyjs.com/en/features/global-configuration/).
+
+### Shared props
+
+These apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md), [c-admin-editor-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor-page.md) and [c-admin-audit-log-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-audit-log-page.md):
+
+| Prop | Values | Default |
+|-|-|-|
+| `variant` | `elevated`, `outlined`, `tonal`, `flat` | `outlined` |
+| `color` | Any [color](https://vuetifyjs.com/en/styles/colors/), or `""` for an uncolored toolbar | `primary` |
+| `toolbarVariant` | `flat` (a solid toolbar), `tonal` (a tint of `color`) | `flat` |
+| `density` | `default`, `compact` | `default` |
+| `titlePlacement` | `toolbar`, `page` (a header above the content), `none` | `toolbar` |
+| `methods` | `below` (a card of expansion panels), `menu` (an Actions menu whose items open in a dialog) | `below` |
+
+### Table props
+
+These apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md) and [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md):
+
+| Prop | Values | Default |
+|-|-|-|
+| `headerStyle` | `plain`, `tinted`, `caps` | `tinted` |
+| `lines` | `rows`, `grid`, `zebra` | `rows` |
+| `rowActions` | `always`, `hover` (shown while the pointer is over the row; devices without hover always show them) | `always` |
+| `toolbarLayout` | `one-row`, `two-row`, or rows of part names. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts) | `one-row` |
+| `filters` | `menu` (Columns & Filters), `chips` (plus chips for active filters), `facets` (plus quick-filter buttons for enum and boolean properties) | `chips` |
+| `pagination` | `toolbar`, `footer`, `both` | `footer` |
+| `frame` | `none`, `table` (a box around the table itself) | `none` |
+| `fillHeight` | Fills the window below the app bar. Rows scroll inside, under pinned column headings, and methods move to a menu. | `false` |
+
+Long text in table cells is clamped to three lines. The full text shows as a tooltip.
+
+### App-wide defaults
+
+Set defaults on the page components. They pass their values to the components inside them, so defaults set on `CAdminTable` or `CTable` don't apply within a page.
+
+``` ts
+import { createVuetify } from "vuetify";
+
+const vuetify = createVuetify({
+  defaults: {
+    CAdminTablePage: { variant: "flat", filters: "facets", titlePlacement: "page" },
+    CAdminEditorPage: { variant: "flat", titlePlacement: "page" },
+    CAdminAuditLogPage: { variant: "flat" },
+  },
+});
+```
+
+A `<v-defaults-provider>` sets them for part of the app instead.
+
+To restore the look of Coalesce 6:
+
+``` ts
+const legacy = {
+  variant: "elevated",
+  headerStyle: "plain",
+  toolbarLayout: "two-row",
+  filters: "menu",
+  pagination: "both",
+};
+
+createVuetify({
+  defaults: {
+    CAdminTablePage: legacy,
+    CAdminEditorPage: { variant: "elevated" },
+    CAdminAuditLogPage: { variant: "elevated", headerStyle: "plain" },
+  },
+});
+```
+
+### Fitting into a page
+
+The page components render a `v-container`. Pass `class="pa-0"` to remove its padding where the app's layout already provides it. Their slots add content around the admin content:
+
+- `#title` replaces the model or record name, wherever `titlePlacement` puts it.
+- `#description` replaces the type's description.
+- `#page-header` (and the `tablePageHeader`/`editorPageHeader` [extensions](#extending-admin-pages)) render above the table or editor.
+- `#append` renders after it.
+
+They also expose `metadata` and `listRoute`, and the editor page `recordDisplayName`, for an app that builds its own header or breadcrumbs.
+
 ## Customizing Admin Components
 
 You can replace the default input and display components used by admin pages for specific model properties or method parameters. This allows you to provide richer, domain-specific UI — such as custom editors, formatted displays, or icon-based status indicators — while keeping the standard admin pages for everything else.

@@ -1,19 +1,35 @@
 <template>
-  <v-container fluid class="c-admin-audit-log-page">
-    <v-card class="c-admin-audit-log-page">
+  <v-container
+    fluid
+    class="c-admin-audit-log-page"
+    :class="{ 'c-admin-audit-log-page--fill': props.fillHeight }"
+  >
+    <c-admin-page-header
+      v-if="props.titlePlacement == 'page'"
+      :title="listVm.$metadata.displayName"
+    />
+    <v-card
+      class="c-admin-audit-log-page--card"
+      :class="surface.class"
+      :variant="surface.variant"
+    >
       <v-toolbar
         extended
         class="c-admin-table-toolbar"
-        density="comfortable"
-        :color="color"
+        :class="toolbar.class"
+        :style="toolbar.style"
+        :density="props.density == 'compact' ? 'compact' : 'comfortable'"
+        :color="toolbar.color"
       >
-        <v-toolbar-title
-          class="c-admin-table-toolbar--model-name hidden-xs-only"
-        >
-          {{ listVm.$metadata.displayName }}
-        </v-toolbar-title>
+        <template v-if="props.titlePlacement == 'toolbar'">
+          <v-toolbar-title
+            class="c-admin-table-toolbar--model-name hidden-xs-only"
+          >
+            {{ listVm.$metadata.displayName }}
+          </v-toolbar-title>
 
-        <v-divider class="hidden-xs-only mx-4" vertical></v-divider>
+          <v-divider class="hidden-xs-only mx-4" vertical></v-divider>
+        </template>
 
         <v-btn
           class="c-admin-table-toolbar--button-reload"
@@ -95,13 +111,20 @@
         </template>
       </v-toolbar>
 
-      <v-card-text>
+      <v-card-text class="c-admin-audit-log-page--body">
         <c-loader-status
           :loaders="{
             'no-initial-content no-error-content': [listVm.$load],
           }"
+          progress-absolute
+          :fill="props.fillHeight"
         >
-          <v-table class="c-audit-logs--table">
+          <v-table
+            class="c-audit-logs--table"
+            :class="'c-audit-logs--header-' + props.headerStyle"
+            :fixed-header="props.fillHeight || undefined"
+            :density="props.density == 'compact' ? 'compact' : undefined"
+          >
             <thead>
               <tr>
                 <th class="c-audit-logs--column-user-date">By/Date</th>
@@ -257,6 +280,17 @@
 
 <script setup lang="ts">
 import { computed, reactive, toRaw } from "vue";
+import {
+  adminSurface,
+  adminToolbarColor,
+  useAdminDefaults,
+  type AdminDensity,
+  type AdminHeaderStyle,
+  type AdminTitlePlacement,
+  type AdminToolbarVariant,
+  type AdminVariant,
+} from "../../composables/useAdminDefaults";
+import CAdminPageHeader from "./c-admin-page-header.vue";
 import { differenceInMilliseconds } from "date-fns";
 import {
   HiddenAreas,
@@ -296,14 +330,39 @@ type AuditLogListViewModel = ListViewModel<
   AuditLogViewModel
 >;
 
-const props = withDefaults(
+const rawProps = withDefaults(
   defineProps<{
     type?: string;
     color?: string;
     list?: AuditLogListViewModel;
     userProp?: string;
+
+    /** The card's surface. */
+    variant?: AdminVariant;
+    /** A solid toolbar in `color`, or a tint of it. */
+    toolbarVariant?: AdminToolbarVariant;
+    density?: AdminDensity;
+    /** Where the title goes: the toolbar, a header above the card, or nowhere. */
+    titlePlacement?: AdminTitlePlacement;
+    /** The look of the column headings. */
+    headerStyle?: AdminHeaderStyle;
+    /** Fill the window below the app bar, scrolling the entries inside with the column headings pinned. */
+    fillHeight?: boolean;
   }>(),
-  { color: "primary" },
+  {
+    color: "primary",
+    variant: "outlined",
+    toolbarVariant: "flat",
+    density: "default",
+    titlePlacement: "toolbar",
+    headerStyle: "tinted",
+    fillHeight: false,
+  },
+);
+const props = useAdminDefaults(rawProps, "CAdminAuditLogPage");
+const surface = computed(() => adminSurface(props.variant));
+const toolbar = computed(() =>
+  adminToolbarColor(props.color, props.toolbarVariant),
 );
 
 let listVm: AuditLogListViewModel;
@@ -428,6 +487,62 @@ defineExpose({
   font-weight: 400;
   letter-spacing: 0.0333333333em !important;
   line-height: 1rem;
+}
+
+.c-admin-audit-log-page {
+  .c-admin-audit-log-page--body {
+    padding: 0;
+  }
+  .c-audit-logs--header-tinted thead th,
+  .c-audit-logs--header-caps thead th {
+    font-weight: 600 !important;
+  }
+  .c-audit-logs--header-tinted thead th {
+    background-color: rgba(var(--v-theme-on-surface), 0.045);
+  }
+  .c-audit-logs--header-caps thead th {
+    font-size: 11px !important;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  &.c-admin-audit-log-page--fill {
+    display: flex;
+    flex-direction: column;
+    height: calc(
+      100dvh - var(--v-layout-top, 0px) - var(--v-layout-bottom, 0px)
+    );
+
+    > * {
+      flex: none;
+    }
+    > .c-admin-audit-log-page--card,
+    .c-admin-audit-log-page--body {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-height: 0;
+    }
+    .c-audit-logs--table {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .c-audit-logs--table > .v-table__wrapper {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+    .c-loader-status--content > :not(.c-audit-logs--table) {
+      flex: none;
+    }
+    .c-audit-logs--header-tinted thead th {
+      background-color: rgb(var(--v-theme-surface));
+      background-image: linear-gradient(
+        rgba(var(--v-theme-on-surface), 0.045),
+        rgba(var(--v-theme-on-surface), 0.045)
+      );
+    }
+  }
 }
 
 .c-audit-logs--filters {

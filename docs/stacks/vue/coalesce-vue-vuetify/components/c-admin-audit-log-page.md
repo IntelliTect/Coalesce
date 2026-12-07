@@ -35,7 +35,7 @@ The PascalCase name of your `IAuditLog` implementation.
 
 An optional [ListViewModel](/stacks/vue/layers/viewmodels.md) that will be used if provided instead of the one the component will create automatically from the provided `type` prop.
 
-<Prop def="color: string = 'primary'" lang="ts" />
+<Prop def="color?: string = 'primary'" lang="ts" />
 
 A Vuetify color name to be applied to the toolbar at the top of the page.
 
@@ -43,6 +43,32 @@ A Vuetify color name to be applied to the toolbar at the top of the page.
 
 The name of a specific property to use for user identification in the audit logs. When provided, this property will be used for the user filter and display instead of the automatic detection which looks for properties containing "user", "createdBy", or "changedBy" in their names. User filtering is only enabled if the property is a reference navigation property.
 
+
+<Prop def="variant?: 'elevated' | 'outlined' | 'tonal' | 'flat' = 'outlined'" lang="ts" />
+
+The card's surface.
+
+<Prop def="toolbarVariant?: 'flat' | 'tonal' = 'flat'" lang="ts" />
+
+A solid toolbar in `color`, or a tint of it.
+
+<Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
+
+A shorter toolbar and tighter rows.
+
+<Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
+
+Where the title goes: the toolbar, a header above the card, or nowhere.
+
+<Prop def="headerStyle?: 'plain' | 'tinted' | 'caps' = 'tinted'" lang="ts" />
+
+The look of the column headings.
+
+<Prop def="fillHeight?: boolean = false" lang="ts" />
+
+Fill the window below the app bar. Entries scroll inside, under pinned column headings.
+
+See [Appearance and Layout](/stacks/vue/admin-pages.md#appearance-and-layout) for the values and how to set them app-wide.
 
 ## Slots
 

@@ -1,25 +1,34 @@
 <template>
-  <v-card class="c-admin-editor" :class="'type-' + metadata.name">
+  <v-card
+    class="c-admin-editor"
+    :class="['type-' + metadata.name, surface.class]"
+    :variant="surface.variant"
+  >
     <v-toolbar
+      v-if="props.toolbar"
       class="c-admin-editor--toolbar"
-      density="compact"
-      :color="color"
+      :class="toolbarColor.class"
+      :style="toolbarColor.style"
+      :density="props.density == 'compact' ? 'compact' : 'comfortable'"
+      :color="toolbarColor.color"
       elevation="4"
     >
-      <v-toolbar-title style="flex: 0 1 auto">
-        <template v-if="showContent">
-          <span v-if="!canEdit">View</span>
-          <span v-else-if="!hasPk">Create</span>
-          <span v-else>Edit</span>
-        </template>
-        {{ metadata.displayName }}
-      </v-toolbar-title>
+      <template v-if="props.titlePlacement != 'none'">
+        <v-toolbar-title style="flex: 0 1 auto">
+          <template v-if="showContent">
+            <span v-if="!canEdit">View</span>
+            <span v-else-if="!hasPk">Create</span>
+            <span v-else>Edit</span>
+          </template>
+          {{ metadata.displayName }}
+        </v-toolbar-title>
 
-      <v-divider class="ml-4 my-0" vertical></v-divider>
+        <v-divider class="ml-4 my-0" vertical></v-divider>
 
-      <v-toolbar-title v-if="hasPk" class="hidden-xs">
-        <c-display :model="model"></c-display>
-      </v-toolbar-title>
+        <v-toolbar-title v-if="hasPk" class="hidden-xs">
+          <c-display :model="model"></c-display>
+        </v-toolbar-title>
+      </template>
 
       <v-spacer></v-spacer>
       <slot name="toolbar-actions" :model="model" :editable="canEdit">
@@ -30,44 +39,31 @@
           :editable="canEdit"
         />
       </slot>
-      <v-btn
-        v-if="!model.$isAutoSaveEnabled && showContent && canEdit"
-        title="Save"
-        :color="isBulkSaveDirty ? 'success' : undefined"
-        :variant="isBulkSaveDirty ? 'elevated' : 'text'"
-        :loading="model.$bulkSave.isLoading"
-        prepend-icon="fa fa-save"
-        @click="model.$bulkSave()"
-      >
-        <span class="hidden-sm-and-down">Save</span>
-      </v-btn>
-      <v-btn
-        v-if="canDelete"
-        variant="text"
-        :disabled="!hasPk"
-        title="Delete"
-        prepend-icon="fa fa-trash-alt"
-        @click="deleteItemWithConfirmation()"
-      >
-        <span class="hidden-sm-and-down">Delete</span>
-      </v-btn>
-      <v-btn
-        variant="text"
-        :disabled="!hasPk"
-        title="Reload"
-        prepend-icon="$loading"
-        @click="reload"
-      >
-        <span class="hidden-sm-and-down">Reload</span>
-      </v-btn>
+      <c-admin-methods
+        v-if="props.methods == 'menu'"
+        :model="model"
+        :area="HiddenAreas.Edit"
+        layout="menu"
+        auto-reload-model
+      />
+      <c-admin-editor-actions
+        :model="model"
+        :deletable="deletable"
+        @deleted="emit('deleted')"
+      />
     </v-toolbar>
 
-    <div v-if="metadata.description" class="c-admin-page--description">
-      <i class="fa fa-info-circle"></i>
-      {{ metadata.displayName }}: {{ metadata.description }}
+    <div
+      v-if="metadata.description && props.toolbar"
+      class="c-admin-page--description"
+    >
+      <slot name="description" :metadata="metadata">
+        <i class="fa fa-info-circle"></i>
+        {{ metadata.displayName }}: {{ metadata.description }}
+      </slot>
     </div>
 
-    <v-card-text class="pt-2">
+    <v-card-text class="pt-2 c-admin-form">
       <c-loader-status
         :loaders="{
           [!showContent ? 'no-initial-content' : 'no-error-content']: [
@@ -77,22 +73,21 @@
         }"
       >
         <v-form ref="form">
-          <v-row
+          <div
             v-for="prop in showProps"
             :key="prop.name"
             class="c-admin-editor--row"
             :class="'prop-' + prop.name"
-            no-gutters
           >
-            <v-col cols="12" md="2" class="c-admin-editor--label-col">
+            <div class="c-admin-editor--label-col">
               <i
                 v-if="prop.createOnly && !isPropReadOnly(prop, model)"
                 class="fa fa-asterisk pr-1"
                 title="Field cannot be changed after save"
               ></i>
               {{ prop.displayName }}
-            </v-col>
-            <v-col class="py-0 align-self-start" style="flex-basis: 1px">
+            </div>
+            <div class="c-admin-editor--value-col">
               <div class="c-admin-editor--input-row">
                 <div class="c-admin-editor--input-col">
                   <component
@@ -174,8 +169,8 @@
                   </v-card>
                 </div>
               </div>
-            </v-col>
-          </v-row>
+            </div>
+          </div>
         </v-form>
       </c-loader-status>
     </v-card-text>
@@ -233,25 +228,30 @@
 </template>
 
 <script setup lang="ts">
-import {
-  ViewModel,
-  Property,
-  ModelType,
-  BehaviorFlags,
-  HiddenAreas,
-} from "coalesce-vue";
+import { ViewModel, Property, HiddenAreas } from "coalesce-vue";
 
 import { getRefNavRoute } from "./util";
 import { isPropReadOnly } from "../../util";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
 import { useAdminExtensions } from "../../composables/useAdminExtensions";
 import { watch, computed, useTemplateRef, ref } from "vue";
+import { useAdminEditor } from "./useAdminEditor";
+import CAdminEditorActions from "./c-admin-editor-actions.vue";
+import {
+  adminSurface,
+  adminToolbarColor,
+  useAdminDefaults,
+  type AdminDensity,
+  type AdminMethods,
+  type AdminToolbarVariant,
+  type AdminVariant,
+} from "../../composables/useAdminDefaults";
 
 defineOptions({
   name: "c-admin-editor",
 });
 
-const props = withDefaults(
+const rawProps = withDefaults(
   defineProps<{
     model: ViewModel;
     color?: string;
@@ -259,10 +259,35 @@ const props = withDefaults(
     deletable?: boolean;
     /** An array of property names to display. If provided, only these properties will be shown. If omitted, all non-hidden properties will be shown. */
     props?: string[];
+
+    /** The card's surface. */
+    variant?: AdminVariant;
+    /** A solid toolbar in `color`, or a tint of it. */
+    toolbarVariant?: AdminToolbarVariant;
+    density?: AdminDensity;
+    /** `none` leaves the model and record names out of the toolbar, keeping its actions. */
+    titlePlacement?: "toolbar" | "none";
+    /** Show the toolbar. A page that shows its own header and actions turns it off. */
+    toolbar?: boolean;
+    /** `menu` puts an Actions menu for the model's instance methods in the toolbar. */
+    methods?: AdminMethods;
   }>(),
   {
     deletable: true,
+    color: "primary",
+    variant: "outlined",
+    toolbarVariant: "flat",
+    density: "default",
+    titlePlacement: "toolbar",
+    toolbar: true,
+    methods: "below",
   },
+);
+const props = useAdminDefaults(rawProps, "CAdminEditor");
+
+const surface = computed(() => adminSurface(props.variant));
+const toolbarColor = computed(() =>
+  adminToolbarColor(props.color, props.toolbarVariant),
 );
 
 const emit = defineEmits<{
@@ -299,25 +324,11 @@ function propInputBinds(p: Property) {
   };
 }
 
-async function deleteItemWithConfirmation() {
-  if (confirm("Are you sure you wish to delete this item?")) {
-    await props.model.$delete();
-    emit("deleted");
-  }
-}
-
-async function reload() {
-  props.model.$save.wasSuccessful = null;
-  props.model.$delete.wasSuccessful = null;
-  props.model.$bulkSave.wasSuccessful = null;
-  props.model.$load();
-}
-const metadata = computed((): ModelType => {
-  if (props.model) {
-    return props.model.$metadata;
-  }
-  throw `No metadata available.`;
-});
+const { metadata, showContent, hasPk, canEdit, isBulkSaveDirty } =
+  useAdminEditor(
+    () => props.model,
+    () => props.deletable,
+  );
 
 const editorToolbarActionsExtension = computed(() =>
   resolve(metadata.value, "editorToolbarActions"),
@@ -325,38 +336,6 @@ const editorToolbarActionsExtension = computed(() =>
 const editorActionsExtension = computed(() =>
   resolve(metadata.value, "editorActions"),
 );
-
-const showContent = computed(() => {
-  const model = props.model;
-  return (
-    // If we have loaded at least once, we're in an edit scenario and the object is loaded.
-    model.$load.wasSuccessful ||
-    // If we're not loading now, we're in a create scenario.
-    !model.$load.isLoading
-  );
-});
-
-const hasPk = computed(() => {
-  return props.model.$primaryKey != null;
-});
-
-const canEdit = computed(() => {
-  const metadataValue = metadata.value;
-  if (!metadataValue) return false;
-
-  return (
-    (metadataValue.behaviorFlags &
-      (hasPk.value ? BehaviorFlags.Edit : BehaviorFlags.Create)) !=
-    0
-  );
-});
-
-const canDelete = computed(() => {
-  return (
-    props.deletable &&
-    (metadata.value?.behaviorFlags & BehaviorFlags.Delete) != 0
-  );
-});
 
 const showProps = computed(() => {
   if (!props.model) return [];
@@ -373,20 +352,11 @@ const showProps = computed(() => {
 
   return filtered;
 });
-
-const isBulkSaveDirty = computed(() => {
-  return props.model.$bulkSavePreview().isDirty;
-});
 </script>
 
 <style lang="scss">
-@use "sass:math";
+// Row layout comes from the shared `.c-admin-form` rules in shared.scss.
 .c-admin-editor--row {
-  // Center each row so that things are nicely aligned,
-  // especially in the case where labels are long enough to have to wrap.
-  align-items: center;
-  padding: 6px 0;
-
   // Remove extra padding on the top of v-switch components
   // so they align nicely with other components.
   .v-input--switch,
@@ -399,32 +369,21 @@ const isBulkSaveDirty = computed(() => {
   }
 }
 
-$row-height: 40px;
-$text-height: 10px;
-.c-admin-editor--label-col {
-  padding: 0 12px 0 0 !important;
-  font-weight: bold;
-  align-self: start;
-  @media (min-width: 960px) {
-    min-height: $row-height;
-    padding-top: (math.div($row-height, 2) - $text-height) !important;
-    text-align: right;
-  }
-}
-
 .c-admin-editor--input-row {
   display: flex;
-  min-height: $row-height;
+  min-height: 40px;
   width: 100%;
 }
 .c-admin-editor--input-col {
   flex-grow: 1;
-
-  @media (min-width: 960px) {
+}
+@container (min-width: 560px) {
+  // Plain values (links, text) line up with the label beside them.
+  .c-admin-editor--input-col {
     > a,
     > span {
       display: inline-block;
-      padding-top: (math.div($row-height, 2) - $text-height) !important;
+      padding-top: 10px !important;
     }
   }
 }

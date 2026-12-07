@@ -6,7 +6,7 @@ import {
   WeatherServiceViewModel,
 } from "@test-targets/viewmodels.g";
 import { defineComponent, h, nextTick } from "vue";
-import { mockEndpoint, mountWithCoalesceOptions } from "@test/util";
+import { mockEndpoint, mount, mountWithCoalesceOptions } from "@test/util";
 
 describe("CAdminMethod", () => {
   mockEndpoint("/Person/rename", () => ({
@@ -43,6 +43,41 @@ describe("CAdminMethod", () => {
     () => <CAdminMethod model={serviceVm} for="invalid" />;
     //@ts-expect-error method from wrong type
     () => <CAdminMethod model={serviceVm} for={rename} />;
+  });
+
+  test("renders a value result", async () => {
+    mockEndpoint("/Person/add", () => ({ wasSuccessful: true, object: 4 }));
+    const listVm = new PersonListViewModel();
+
+    const wrapper = mount(() => <CAdminMethod model={listVm} for="add" />);
+
+    listVm.add.args.numberOne = 1;
+    listVm.add.args.numberTwo = 3;
+    await listVm.add.invokeWithArgs();
+    await nextTick();
+
+    const result = wrapper.find(".c-method--result-value");
+    expect(result.element.tagName).toBe("PRE");
+    expect(result.text()).toBe("4");
+  });
+
+  test("renders a collection result one item per line", async () => {
+    mockEndpoint("/Person/namesStartingWith", () => ({
+      wasSuccessful: true,
+      object: ["Ann", "Andy"],
+    }));
+    const listVm = new PersonListViewModel();
+
+    const wrapper = mount(() => (
+      <CAdminMethod model={listVm} for="namesStartingWith" />
+    ));
+
+    await listVm.namesStartingWith.invokeWithArgs({ characters: "An" });
+    await nextTick();
+
+    expect(wrapper.find(".c-method--result-value").element.textContent).toBe(
+      "Ann\nAndy",
+    );
   });
 
   test("renders registered admin input/display overrides for params and return", async () => {

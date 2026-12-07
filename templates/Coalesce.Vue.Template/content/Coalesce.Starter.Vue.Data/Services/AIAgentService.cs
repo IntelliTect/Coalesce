@@ -3,10 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.Agents;
 using Microsoft.SemanticKernel.ChatCompletion;
+using Microsoft.SemanticKernel.Connectors.OpenAI;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
-#pragma warning disable SKEXP0110 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+#pragma warning disable SKEXP0110, OPENAI001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
 namespace Coalesce.Starter.Vue.Data.Services;
 
@@ -46,9 +47,11 @@ public class AIAgentService(
             """,
             Kernel = kernel,
             HistoryReducer = new ChatHistorySummarizationReducer(ccs, targetCount: 4, thresholdCount: 8),
-            Arguments = new KernelArguments(new PromptExecutionSettings
+            Arguments = new KernelArguments(new OpenAIPromptExecutionSettings
             {
-                FunctionChoiceBehavior = FunctionChoiceBehavior.Auto()
+                FunctionChoiceBehavior = FunctionChoiceBehavior.Auto(),
+                // gpt-6 models only allow function calling on Chat Completions with reasoning off.
+                ReasoningEffort = OpenAI.Chat.ChatReasoningEffortLevel.None,
             })
         };
 

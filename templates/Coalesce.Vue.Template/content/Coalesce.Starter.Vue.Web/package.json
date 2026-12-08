@@ -22,13 +22,13 @@
     "coalesce-vue-vuetify3": "6.5.1",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.0.0",
-    "vue": "^3.5.44",
-    "vue-router": "^5.4.0",
-    "vuetify": "^4.3.1"
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1",
+    "vuetify": "^4.3.6"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "@vitejs/plugin-vue": "^6.0.10",
+    "@vitejs/plugin-vue": "^6.1.1",
     "@vitest/coverage-v8": "^5.0.5",
     "@vitest/eslint-plugin": "1.6.28",
     "@vue/eslint-config-typescript": "14.9.0",
@@ -37,16 +37,16 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-coalesce": "^6.5.1",
     "eslint-plugin-prettier": "^5.5.7",
-    "eslint-plugin-vue": "^10.12.0",
+    "eslint-plugin-vue": "^10.13.0",
     "jsdom": "^31.0.1",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.2",
     "sass": "^1.107.0",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "unplugin-auto-import": "^21.1.0",
     "unplugin-vue-components": "^32.1.0",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vite-plugin-vuetify": "^2.1.3",
     "vitest": "^5.0.5",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.4.0"
   }
 }

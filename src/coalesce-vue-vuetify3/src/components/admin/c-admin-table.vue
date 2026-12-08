@@ -16,11 +16,11 @@
       :density="props.density"
       :layout="props.toolbarLayout"
       :pagination="props.pagination"
-      :filters="props.filters"
       :title-placement="props.titlePlacement"
       :methods="effectiveMethods"
       :selected-columns="effectiveColumns"
       @update:selected-columns="onColumnsUpdated"
+      @add-row="addItem"
     >
       <template v-for="name in forwardedSlots" :key="name" #[name]="slotProps">
         <slot :name="name" v-bind="slotProps" />
@@ -38,10 +38,10 @@
     </div>
 
     <c-list-filter-chips
-      v-if="props.filters != 'menu'"
       class="c-admin-table--chips"
       :list="viewModel"
-      :exclude="props.filters == 'facets' ? facetKeys : undefined"
+      :pinned="props.quickFilters ? facetKeys : undefined"
+      :add-button="false"
     />
 
     <v-card-text class="c-admin-table--body">
@@ -66,6 +66,7 @@
                   : viewModel.$items.flatMap((i) => [i.$save, i.$bulkSave])),
               ],
         }"
+        @contextmenu:header="openHeaderMenu"
         @click:item="
           (item) =>
             $router.push(
@@ -76,6 +77,63 @@
             )
         "
       >
+        <template #header-append="{ header }">
+          <v-menu
+            v-if="header.prop"
+            :model-value="headerMenu == header.prop"
+            location="bottom end"
+            @update:model-value="
+              (open: boolean) => (headerMenu = open ? header.prop! : null)
+            "
+          >
+            <template #activator="{ props: menuProps }">
+              <v-btn
+                v-bind="menuProps"
+                class="c-admin-table--header-menu"
+                icon="fa fa-ellipsis-vertical"
+                size="x-small"
+                variant="text"
+                density="comfortable"
+                :aria-label="`${header.text} options`"
+                @click.stop
+              />
+            </template>
+            <v-list density="compact" class="c-admin-table--header-menu-list">
+              <template v-if="header.sortable">
+                <v-list-item
+                  title="Sort ascending"
+                  prepend-icon="fa fa-arrow-up"
+                  @click="sort(header.prop!, false)"
+                />
+                <v-list-item
+                  title="Sort descending"
+                  prepend-icon="fa fa-arrow-down"
+                  @click="sort(header.prop!, true)"
+                />
+                <v-list-item
+                  v-if="isSorted(header.prop!)"
+                  title="Clear sort"
+                  prepend-icon="fa fa-xmark"
+                  @click="clearSort"
+                />
+                <v-divider />
+              </template>
+              <v-list-item
+                v-if="columnFilter(header.prop!)"
+                title="Filter…"
+                prepend-icon="fa fa-filter"
+                @click="filterColumn(header.prop!)"
+              />
+              <v-list-item
+                v-if="effectiveColumns.length > 1"
+                title="Hide column"
+                prepend-icon="fa fa-eye-slash"
+                @click="hideColumn(header.prop!)"
+              />
+            </v-list>
+          </v-menu>
+        </template>
+
         <template #item-append="{ item, isHorizontalScrollbarVisible }">
           <td
             width="1%"
@@ -143,15 +201,6 @@
           </td>
         </template>
       </c-table>
-
-      <c-admin-create-btn
-        v-if="editable"
-        :list
-        label="Add Item"
-        :color
-        class="my-2"
-        @add="addItem"
-      ></c-admin-create-btn>
     </v-card-text>
 
     <c-list-pagination
@@ -176,6 +225,8 @@ import {
 import {
   computed,
   customRef,
+  nextTick,
+  ref,
   toRef,
   watch,
   getCurrentInstance,
@@ -190,7 +241,6 @@ import {
   adminSurface,
   useAdminDefaults,
   type AdminDensity,
-  type AdminFilters,
   type AdminMethods,
   type AdminPagination,
   type AdminTableToolbarLayout,
@@ -198,7 +248,9 @@ import {
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
 
-import CAdminCreateBtn from "./c-admin-create-btn.vue";
+import type { TableHeader } from "../display/c-table-header";
+import { useListFilters } from "../input/use-list-filters";
+import { useFilterBarState } from "../input/use-filter-bar";
 
 defineOptions({
   name: "c-admin-table",
@@ -221,8 +273,8 @@ const rawProps = withDefaults(
     titlePlacement?: AdminTitlePlacement;
     /** Which controls the toolbar shows, in which order: a named layout, or rows of part names. */
     toolbarLayout?: AdminTableToolbarLayout;
-    /** Columns & Filters only, plus chips for active filters, or plus quick-filter buttons for enum and boolean properties. */
-    filters?: AdminFilters;
+    /** Always show chips for enum and boolean properties, ready to set. */
+    quickFilters?: boolean;
     /** Where page controls appear. */
     pagination?: AdminPagination;
     /** Fill the height given by the parent, scrolling the rows inside with the column headings pinned. */
@@ -237,7 +289,7 @@ const rawProps = withDefaults(
     density: "default",
     titlePlacement: "toolbar",
     toolbarLayout: "one-row",
-    filters: "chips",
+    quickFilters: false,
     pagination: "footer",
     fillHeight: false,
     methods: "below",
@@ -274,7 +326,7 @@ const forwardedSlots = computed(
     ) as any[],
 );
 
-// Properties that c-list-filter-facets offers, so their filters aren't repeated as chips.
+// Enum and boolean properties, always shown in the filter bar with `quickFilters`.
 const facetKeys = computed(() =>
   Object.values(metadata.value.props)
     .filter(
@@ -286,6 +338,55 @@ const facetKeys = computed(() =>
     )
     .map((p) => p.name),
 );
+
+// ---- Column heading menus
+
+const headerMenu = ref<string | null>(null);
+const { getFilterInfo } = useListFilters(computed(() => viewModel.value));
+
+function openHeaderMenu(event: MouseEvent, header: TableHeader) {
+  if (!header.prop) return;
+  event.preventDefault();
+  headerMenu.value = header.prop;
+}
+
+function sort(prop: string, descending: boolean) {
+  const params = viewModel.value.$params;
+  // Clear the other direction first, so the two never name the field at the same time.
+  if (descending) {
+    params.orderBy = null;
+    params.orderByDescending = prop;
+  } else {
+    params.orderByDescending = null;
+    params.orderBy = prop;
+  }
+}
+function isSorted(prop: string) {
+  const params = viewModel.value.$params;
+  return params.orderBy == prop || params.orderByDescending == prop;
+}
+function clearSort() {
+  viewModel.value.$params.orderBy = null;
+  viewModel.value.$params.orderByDescending = null;
+}
+
+function columnFilter(prop: string) {
+  const meta = metadata.value.props[prop];
+  return meta ? getFilterInfo(meta) : undefined;
+}
+async function filterColumn(prop: string) {
+  const filter = columnFilter(prop);
+  if (!filter) return;
+  // Opens the column's chip in the filter bar, adding it if it isn't there.
+  const bar = useFilterBarState(viewModel.value);
+  bar.pendingKey = filter.key;
+  await nextTick();
+  bar.openKey = filter.key;
+}
+
+function hideColumn(prop: string) {
+  onColumnsUpdated(effectiveColumns.value.filter((c) => c != prop));
+}
 
 const tableRowActionsExtension = computed(() =>
   resolve(metadata.value, "tableRowActions"),
@@ -436,10 +537,17 @@ async function deleteItemWithConfirmation(item: ViewModel<any, any>) {
   }
 }
 
-function addItem(meta: ModelType) {
+/** Adds a new row at the top of the table, ready to fill in. */
+async function addItem(meta: ModelType) {
   const vm = new ViewModel.typeLookup![meta.name]();
   copyParamsToNewViewModel(vm, props.list.$params);
-  props.list.$items.push(vm);
+  props.list.$items.unshift(vm);
+  await nextTick();
+  (instance.proxy!.$el as HTMLElement)
+    .querySelector<HTMLElement>(
+      ".c-table tbody tr td.c-table--cell-input :is(input:not([type=hidden]), textarea)",
+    )
+    ?.focus();
 }
 
 onMounted(() => {
@@ -546,6 +654,23 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
       flex-direction: column;
       flex: 1 1 0;
       min-height: 0;
+    }
+  }
+
+  // A heading's menu button shows on hover or focus, or always where there's no hover.
+  .c-admin-table--header-menu {
+    margin-left: 2px;
+    opacity: 0;
+    vertical-align: middle;
+  }
+  th:hover .c-admin-table--header-menu,
+  th:focus-within .c-admin-table--header-menu,
+  .c-admin-table--header-menu[aria-expanded="true"] {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .c-admin-table--header-menu {
+      opacity: 1;
     }
   }
 

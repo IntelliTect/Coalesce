@@ -1,0 +1,105 @@
+<template>
+  <v-menu v-model="open" :close-on-content-click="false">
+    <template #activator="{ props: menuProps }">
+      <v-btn
+        v-bind="menuProps"
+        class="c-admin-table-columns"
+        variant="text"
+        prepend-icon="fa fa-columns"
+      >
+        <span class="hidden-sm-and-down">Columns</span>
+      </v-btn>
+    </template>
+    <v-card class="c-admin-table-columns--menu" min-width="240">
+      <v-text-field
+        v-if="availableProps.length > 10"
+        v-model="search"
+        aria-label="Find a column"
+        placeholder="Find a column…"
+        prepend-inner-icon="fa fa-search"
+        variant="solo-filled"
+        density="compact"
+        flat
+        hide-details
+        autofocus
+      />
+      <v-list density="compact" max-height="420">
+        <v-list-item
+          v-for="prop in shownProps"
+          :key="prop.name"
+          :class="'c-admin-table-columns--' + prop.name"
+          :title="prop.displayName"
+          @click="toggle(prop.name)"
+        >
+          <template #prepend>
+            <v-checkbox-btn
+              density="compact"
+              class="mr-2"
+              :aria-label="`Show ${prop.displayName}`"
+              :model-value="selectedColumns?.includes(prop.name) ?? false"
+            />
+          </template>
+        </v-list-item>
+      </v-list>
+      <v-divider />
+      <v-card-actions>
+        <v-btn
+          class="c-admin-table-columns--all"
+          size="small"
+          @click="selectedColumns = availableProps.map((p) => p.name)"
+        >
+          Show all
+        </v-btn>
+        <v-spacer />
+        <v-btn
+          class="c-admin-table-columns--reset"
+          size="small"
+          @click="selectedColumns = null"
+        >
+          Reset
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-menu>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import type { ListViewModel, ModelType } from "coalesce-vue";
+
+defineOptions({
+  name: "c-admin-table-columns",
+});
+
+const props = defineProps<{ list: ListViewModel }>();
+
+/** The shown columns. `null` restores the defaults. */
+const selectedColumns = defineModel<string[] | null>("selectedColumns", {
+  required: false,
+  default: null,
+});
+
+const open = ref(false);
+const search = ref("");
+watch(open, (o) => !o && (search.value = ""));
+
+const availableProps = computed(() =>
+  Object.values((props.list.$metadata as ModelType).props).filter(
+    (p) => !(p.role == "foreignKey" && p.navigationProp),
+  ),
+);
+
+const shownProps = computed(() => {
+  const q = search.value.toLowerCase();
+  return availableProps.value.filter((p) =>
+    p.displayName.toLowerCase().includes(q),
+  );
+});
+
+function toggle(name: string) {
+  const current = selectedColumns.value ?? [];
+  selectedColumns.value = current.includes(name)
+    ? current.filter((c) => c != name)
+    : [...current, name];
+}
+</script>

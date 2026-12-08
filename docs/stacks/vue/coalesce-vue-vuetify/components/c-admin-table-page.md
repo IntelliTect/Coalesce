@@ -65,9 +65,9 @@ Compact rows stay one line high, and the toolbar is shorter.
 
 Which controls the toolbar shows, in which order. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts).
 
-<Prop def="filters?: 'menu' | 'chips' | 'facets' = 'chips'" lang="ts" />
+<Prop def="quickFilters?: boolean = false" lang="ts" />
 
-`menu` offers filters through the Columns & Filters menu only. `chips` adds a [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md) row for active filters. `facets` also adds [c-list-filter-facets](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-facets.md) quick-filter buttons to the toolbar.
+The toolbar has a Filter button, and active filters show as [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md) under it. `quickFilters` also always shows chips for enum and boolean properties, ready to set.
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 

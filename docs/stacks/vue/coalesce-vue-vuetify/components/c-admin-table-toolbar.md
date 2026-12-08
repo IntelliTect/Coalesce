@@ -38,10 +38,6 @@ Which controls appear, in which order. See [Layouts](#layouts).
 
 The toolbar shows the `range`, `page` and `page-size` parts only for `toolbar` and `both`.
 
-<Prop def="filters?: 'menu' | 'chips' | 'facets' = 'chips'" lang="ts" />
-
-The `facets` part shows [c-list-filter-facets](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-facets.md) only for `facets`.
-
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
 `page` and `none` leave out the `title` part. `page` also leaves out `create`, `actions` and `methods`, for a page that shows them in its own header.
@@ -87,6 +83,10 @@ Slot for injecting custom content after the built-in toolbar buttons (Create, Re
 </c-admin-table-toolbar>
 ```
 
+## Events
+
+`add-row` - Add row was clicked. Add row shows next to Done while `editable` is true, only when this event has a listener. Receives the type to add, which can be a derived type of the list's.
+
 ## Layouts
 
 `layout` is a named arrangement, or an array of rows, each an array of part names:
@@ -100,8 +100,8 @@ Slot for injecting custom content after the built-in toolbar buttons (Create, Re
 | `actions` | The `#toolbar-actions` slot or `tableToolbarActions` extension |
 | `methods` | The Actions menu, when `methods` is `menu` |
 | `search` | The search field |
-| `facets` | [c-list-filter-facets](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-facets.md), when `filters` is `facets` |
-| `filters` | [c-list-filters](/stacks/vue/coalesce-vue-vuetify/components/c-list-filters.md) with column selection |
+| `add-filter` | A Filter button. The filters it adds show in a [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md), which [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md) puts under the toolbar. When using the toolbar on its own, add `<c-list-filter-chips :list="list" :add-button="false" />` near it |
+| `columns` | A menu for picking the table's columns |
 | `range` | [c-list-range-display](/stacks/vue/coalesce-vue-vuetify/components/c-list-range-display.md) |
 | `page` | [c-list-page](/stacks/vue/coalesce-vue-vuetify/components/c-list-page.md) |
 | `page-size` | [c-list-page-size](/stacks/vue/coalesce-vue-vuetify/components/c-list-page-size.md) |
@@ -112,11 +112,11 @@ In each row, everything after the last `spacer` stays right-aligned when the row
 
 ``` ts
 // "one-row"
-[["title", "divider", "search", "facets", "filters", "spacer",
+[["title", "divider", "search", "add-filter", "columns", "spacer",
   "range", "page", "page-size", "editable", "reload", "actions", "methods", "create"]]
 
 // "two-row", the arrangement of Coalesce 6
 [["title", "divider", "create", "reload", "editable", "actions", "methods",
   "spacer", "range", "spacer", "page"],
- ["search", "divider", "facets", "filters", "spacer", "page-size"]]
+ ["search", "divider", "add-filter", "columns", "spacer", "page-size"]]
 ```

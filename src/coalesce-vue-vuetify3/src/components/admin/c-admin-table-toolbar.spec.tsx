@@ -247,7 +247,7 @@ describe("CAdminTableToolbar", () => {
         [
           [".c-admin-table-toolbar--model-name", "title"],
           [".c-admin-table-toolbar--search", "search"],
-          [".c-list-filters", "filters"],
+          [".c-admin-table-columns", "columns"],
           [".c-admin-table-toolbar--range", "range"],
           [".c-admin-table-toolbar--page", "page"],
           [".c-list-page-size", "page-size"],
@@ -263,7 +263,7 @@ describe("CAdminTableToolbar", () => {
       const wrapper = mount(() => <CAdminTableToolbar list={list} />);
 
       expect(rowParts(wrapper)).toEqual([
-        ["title", "search", "filters", "reload"],
+        ["title", "search", "columns", "reload"],
       ]);
     });
 
@@ -275,7 +275,7 @@ describe("CAdminTableToolbar", () => {
 
       expect(rowParts(wrapper)).toEqual([
         ["title", "range", "page", "reload"],
-        ["search", "filters", "page-size"],
+        ["search", "columns", "page-size"],
       ]);
     });
 
@@ -290,7 +290,7 @@ describe("CAdminTableToolbar", () => {
         />
       ));
 
-      expect(rowParts(wrapper)).toEqual([["reload"], ["search", "filters"]]);
+      expect(rowParts(wrapper)).toEqual([["reload"], ["search", "columns"]]);
     });
 
     test("custom layout renders parts in order, with custom parts from slots", async () => {

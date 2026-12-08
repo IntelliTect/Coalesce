@@ -39,7 +39,7 @@
               </div>
 
               <c-admin-create-btn
-                v-else-if="part == 'create'"
+                v-else-if="part == 'create' && !editable"
                 :list
                 label="Create"
                 :color="toolbar.color ? undefined : 'primary'"
@@ -57,16 +57,27 @@
                 @click="list.$load()"
               />
 
-              <v-btn
-                v-else-if="part == 'editable' && editable !== null"
-                class="c-admin-table-toolbar--button-editable"
-                :variant="editable ? 'tonal' : 'text'"
-                :prepend-icon="editable ? 'fa fa-check' : '$edit'"
-                :title="editable ? 'Make Read-only' : 'Make Editable'"
-                @click="editable = !editable"
-              >
-                {{ editable ? "Done" : "Edit" }}
-              </v-btn>
+              <template v-else-if="part == 'editable' && editable !== null">
+                <c-admin-create-btn
+                  v-if="editable && hasAddRow"
+                  :list
+                  label="Add row"
+                  variant="tonal"
+                  @add="(meta: ModelType) => emit('add-row', meta)"
+                ></c-admin-create-btn>
+                <v-btn
+                  class="c-admin-table-toolbar--button-editable"
+                  :color="editable && !toolbar.color ? 'primary' : undefined"
+                  :variant="
+                    editable ? (toolbar.color ? 'outlined' : 'flat') : 'text'
+                  "
+                  :prepend-icon="editable ? 'fa fa-check' : '$edit'"
+                  :title="editable ? 'Make Read-only' : 'Make Editable'"
+                  @click="editable = !editable"
+                >
+                  {{ editable ? "Done" : "Edit" }}
+                </v-btn>
+              </template>
 
               <slot
                 v-else-if="part == 'actions'"
@@ -105,16 +116,16 @@
                 clearable
               ></v-text-field>
 
-              <c-list-filter-facets
-                v-else-if="part == 'facets' && props.filters == 'facets'"
+              <c-list-filter-add
+                v-else-if="part == 'add-filter'"
                 :list="list"
+                class="c-admin-table-toolbar--button-filter"
               />
 
-              <c-list-filters
-                v-else-if="part == 'filters'"
+              <c-admin-table-columns
+                v-else-if="part == 'columns'"
                 v-model:selected-columns="selectedColumns"
                 :list="list"
-                column-selection
               />
 
               <span
@@ -144,7 +155,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, PropType, toRef } from "vue";
+import { computed, getCurrentInstance, PropType, toRef } from "vue";
 import { HiddenAreas, ListViewModel, ModelType } from "coalesce-vue";
 import { useAdminTable } from "./useAdminTable";
 import { useAdminExtensions } from "../../composables/useAdminExtensions";
@@ -152,7 +163,6 @@ import {
   adminToolbarColor,
   useAdminDefaults,
   type AdminDensity,
-  type AdminFilters,
   type AdminMethods,
   type AdminPagination,
   type AdminTableToolbarLayout,
@@ -160,6 +170,8 @@ import {
 } from "../../composables/useAdminDefaults";
 
 import CAdminCreateBtn from "./c-admin-create-btn.vue";
+import CAdminTableColumns from "./c-admin-table-columns.vue";
+import CListFilterAdd from "../input/c-list-filter-add.vue";
 import { useRouter } from "vue-router";
 
 defineOptions({
@@ -181,8 +193,6 @@ const rawProps = defineProps({
     type: String as PropType<AdminPagination>,
     default: "footer",
   },
-  /** `facets` adds quick-filter buttons for enum and boolean properties. */
-  filters: { type: String as PropType<AdminFilters>, default: "chips" },
   /** `page` and `none` leave the title out, and `page` also leaves out the parts a page header shows. */
   titlePlacement: {
     type: String as PropType<AdminTitlePlacement>,
@@ -202,6 +212,14 @@ const selectedColumns = defineModel<string[] | null>("selectedColumns", {
   required: false,
   default: null,
 });
+
+const emit = defineEmits<{
+  /** Add a row inline, while editing. */
+  "add-row": [metadata: ModelType];
+}>();
+
+// Add row only shows where something adds the row, as c-admin-table does.
+const hasAddRow = !!getCurrentInstance()?.vnode.props?.onAddRow;
 
 const { metadata } = useAdminTable(toRef(rawProps, "list"));
 const { resolve } = useAdminExtensions();
@@ -232,23 +250,23 @@ const namedLayouts: Record<"one-row" | "two-row", string[][]> = {
       "spacer",
       "page",
     ],
-    ["search", "divider", "facets", "filters", "spacer", "page-size"],
+    ["search", "divider", "add-filter", "columns", "spacer", "page-size"],
   ],
   "one-row": [
     [
       "title",
       "divider",
       "search",
-      "facets",
-      "filters",
+      "add-filter",
+      "columns",
       "spacer",
       "range",
       "page",
       "page-size",
-      "editable",
       "reload",
       "actions",
       "methods",
+      "editable",
       "create",
     ],
   ],

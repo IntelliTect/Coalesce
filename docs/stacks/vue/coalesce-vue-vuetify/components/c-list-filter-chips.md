@@ -2,24 +2,41 @@
 
 <!-- MARKER:summary -->
 
-Shows the active filters of a [ListViewModel](/stacks/vue/layers/viewmodels.md) as removable chips, with a button to clear them all.
+A filter bar for a [ListViewModel](/stacks/vue/layers/viewmodels.md): each active filter is a chip that opens an editor, with a button to add a filter and one to clear them all.
 
 <!-- MARKER:summary-end -->
 
-Enum and boolean values show their display names. [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md) shows it under its toolbar when `filters` is `chips` or `facets`.
+Each chip describes its filter, such as "First Name starts with “An”", "Gender is Male or Female", or "Reported By is Jane Doe". The editor fits the property's type:
+
+| Type | Editor |
+|-|-|
+| Text | Is, starts with, or is empty |
+| Boolean | Yes, no, or empty |
+| Enum | Any of several values, or empty |
+| Number | Any of several values, or empty |
+| Date | One day, or empty |
+| Key or related record | Any of several records, picked by name, or empty |
+| Collection | Has all of several values |
+
+[c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md) shows it under its toolbar.
 
 ## Examples
 
 ``` vue-html
 <c-list-filter-chips :list="personList" />
+<c-list-filter-chips :list="personList" :pinned="['gender', 'isActive']" />
 ```
 
 ## Props
 
 <Prop def="list: ListViewModel" lang="ts" />
 
-The [ListViewModel](/stacks/vue/layers/viewmodels.md) whose filters to show.
+The [ListViewModel](/stacks/vue/layers/viewmodels.md) whose filters to show and edit.
 
-<Prop def="exclude?: string[]" lang="ts" />
+<Prop def="pinned?: string[]" lang="ts" />
 
-Names of filters not to show as chips, e.g. those already shown by [c-list-filter-facets](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-facets.md).
+Names of filters to always show as chips, ready to set, even when they have no value.
+
+<Prop def="addButton?: boolean = true" lang="ts" />
+
+Show a button to add a filter. Without it, nothing shows until a filter is set or pinned. [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md) turns it off and puts the button in its toolbar instead.

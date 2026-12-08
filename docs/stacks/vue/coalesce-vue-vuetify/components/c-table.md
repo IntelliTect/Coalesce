@@ -75,3 +75,11 @@ Long text in a cell is clamped to three lines (one in a compact table), at most 
 ## Slots
 
 `item-append` - A slot rendered after the `td` elements on each row that render the properties of each item in the table. Should be provided zero or more additional `td` elements. The number should match the number of additional headers provided to the `extraHeaders` prop.
+
+`header-append` - A slot rendered at the end of each column heading, after its sort indicator. Receives the `header`, whose `prop` is the column's property name.
+
+## Events
+
+`click:item` - A row was clicked, other than on a link or button in it.
+
+`contextmenu:header` - A column heading was right-clicked. Receives the mouse event and the `header`.

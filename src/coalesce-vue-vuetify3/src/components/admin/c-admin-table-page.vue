@@ -36,6 +36,7 @@
           auto-reload-model
         />
         <c-admin-create-btn
+          v-if="!editable"
           :list="listVM"
           label="Create"
           color="primary"
@@ -65,7 +66,7 @@
       :density="props.density"
       :title-placement="props.titlePlacement"
       :toolbar-layout="props.toolbarLayout"
-      :filters="props.filters"
+      :quick-filters="props.quickFilters"
       :pagination="props.pagination"
       :fill-height="props.fillHeight"
       :methods="effectiveMethods"
@@ -104,7 +105,6 @@ import { useAdminExtensions } from "../../composables/useAdminExtensions";
 import {
   useAdminDefaults,
   type AdminDensity,
-  type AdminFilters,
   type AdminMethods,
   type AdminPagination,
   type AdminTableToolbarLayout,
@@ -145,8 +145,8 @@ const rawProps = defineProps({
     type: [String, Array] as PropType<AdminTableToolbarLayout>,
     default: "one-row",
   },
-  /** Columns & Filters only, plus chips for active filters, or plus quick-filter buttons. */
-  filters: { type: String as PropType<AdminFilters>, default: "chips" },
+  /** Always show chips for enum and boolean properties, ready to set. */
+  quickFilters: { type: Boolean, default: false },
   /** Where page controls appear. */
   pagination: {
     type: String as PropType<AdminPagination>,
@@ -237,11 +237,16 @@ defineExpose({ pageTitle, metadata, listRoute });
 
 <style lang="scss">
 .c-admin-table-page {
+  // Overscroll at the bottom, so opening or closing method panels and adding
+  // or deleting rows doesn't make the page jump.
+  margin-bottom: 50vh;
+
   .c-admin-table-page--methods {
     margin-top: 24px;
   }
 
   &.c-admin-table-page--fill {
+    margin-bottom: 0;
     display: flex;
     flex-direction: column;
     height: calc(

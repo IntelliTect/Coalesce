@@ -1,0 +1,95 @@
+<template>
+  <v-menu v-model="open" :close-on-content-click="false">
+    <template #activator="{ props: menuProps }">
+      <v-btn
+        v-bind="{ ...menuProps, ...$attrs }"
+        class="c-list-filter-add"
+        variant="text"
+      >
+        <v-badge
+          :model-value="!!activeCount"
+          :content="activeCount"
+          location="top start"
+          floating
+          color="secondary"
+        >
+          <v-icon start>fa fa-filter</v-icon>
+        </v-badge>
+        Filter
+      </v-btn>
+    </template>
+    <v-card class="c-list-filter-add--menu" min-width="260">
+      <v-text-field
+        v-model="search"
+        aria-label="Find a filter"
+        placeholder="Filter by…"
+        prepend-inner-icon="fa fa-search"
+        variant="solo-filled"
+        density="compact"
+        flat
+        hide-details
+        autofocus
+      />
+      <v-list density="compact" max-height="360">
+        <v-list-item
+          v-for="f in addable"
+          :key="f.key"
+          :class="'c-list-filter-add--' + f.key"
+          :title="f.displayName"
+          @click="add(f.key)"
+        />
+      </v-list>
+    </v-card>
+  </v-menu>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, ref, toRef } from "vue";
+import { HiddenAreas, type ListViewModel } from "coalesce-vue";
+import { useListFilters } from "./use-list-filters";
+import { useFilterBarState } from "./use-filter-bar";
+
+defineOptions({
+  name: "c-list-filter-add",
+  inheritAttrs: false,
+});
+
+const props = defineProps<{
+  list: ListViewModel;
+
+  /** Names of filters not to offer, e.g. ones already pinned as chips. */
+  exclude?: string[];
+}>();
+
+const { filters, activeCount } = useListFilters(toRef(props, "list"));
+const bar = computed(() => useFilterBarState(props.list));
+
+const open = ref(false);
+const search = ref("");
+
+const addable = computed(() => {
+  const q = search.value.toLowerCase();
+  return filters.value.filter((f) => {
+    if (f.isActive || props.exclude?.includes(f.key) || !f.propMeta) {
+      return false;
+    }
+    // A foreign key is hidden from lists; its navigation property is what's shown.
+    const p: any =
+      f.propMeta.role == "foreignKey" && f.propMeta.navigationProp
+        ? f.propMeta.navigationProp
+        : f.propMeta;
+    return (
+      ((p.hidden ?? 0) & HiddenAreas.List) == 0 &&
+      f.displayName.toLowerCase().includes(q)
+    );
+  });
+});
+
+async function add(key: string) {
+  open.value = false;
+  search.value = "";
+  bar.value.pendingKey = key;
+  await nextTick();
+  bar.value.openKey = key;
+}
+</script>

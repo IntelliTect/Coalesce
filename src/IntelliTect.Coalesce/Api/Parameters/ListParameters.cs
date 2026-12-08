@@ -69,6 +69,7 @@ public class ListParameters : FilterParameters, IListParameters
                 return _orderByList;
             }
 
+            // A field named more than once, in either list, sorts by its first appearance.
             var result = new Dictionary<string, SortDirection>();
             // Add order by
             if (OrderBy != null)
@@ -82,11 +83,11 @@ public class ListParameters : FilterParameters, IListParameters
                     }
                     else if (parts.Length == 2 && parts[1].StartsWith("D", StringComparison.OrdinalIgnoreCase))
                     {
-                        result.Add(parts[0], SortDirection.Desc);
+                        result.TryAdd(parts[0], SortDirection.Desc);
                     }
                     else
                     {
-                        result.Add(parts[0], SortDirection.Asc);
+                        result.TryAdd(parts[0], SortDirection.Asc);
                     }
                 }
             }
@@ -102,7 +103,7 @@ public class ListParameters : FilterParameters, IListParameters
                     }
                     else
                     {
-                        result.Add(parts[0], SortDirection.Desc);
+                        result.TryAdd(parts[0], SortDirection.Desc);
                     }
                 }
             }

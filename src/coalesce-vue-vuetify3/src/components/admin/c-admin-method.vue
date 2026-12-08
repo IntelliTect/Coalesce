@@ -110,7 +110,7 @@
             "" + caller.result
           }}</pre>
           <v-btn
-            v-if="caller.result != null"
+            v-if="canCopy && caller.result != null"
             :icon="copied ? 'fa fa-check' : 'fa fa-copy'"
             size="small"
             variant="text"
@@ -151,7 +151,7 @@
             Save to Disk
           </v-btn>
           <v-btn
-            v-else-if="caller.result != null"
+            v-else-if="canCopy && caller.result != null"
             :icon="copied ? 'fa fa-check' : 'fa fa-copy'"
             size="small"
             variant="text"
@@ -273,14 +273,14 @@
   setup
   generic="TModel extends ViewModel | ListViewModel | ServiceViewModel"
 >
-import { computed, ref, getCurrentInstance, useTemplateRef } from "vue";
+import { computed, ref, getCurrentInstance, inject, useTemplateRef } from "vue";
 import {
   ViewModel,
   ListViewModel,
   ServiceViewModel,
   HiddenAreas,
 } from "coalesce-vue";
-import { useRouter } from "vue-router";
+import { routerKey } from "vue-router";
 import type {
   Model,
   Property,
@@ -390,7 +390,7 @@ const resultProps = computed((): Property[] => {
   );
 });
 
-const router = useRouter();
+const router = inject(routerKey, null);
 function itemRoute(item: Model) {
   return router ? getAdminItemRoute(router, item) : undefined;
 }
@@ -410,9 +410,15 @@ const inlineResult = computed(
 const resultBody = useTemplateRef("resultBody");
 const resultInline = useTemplateRef("resultInline");
 const copied = ref(false);
+// The clipboard API only exists on secure origins.
+const canCopy = !!navigator.clipboard;
 async function copyResult(el: HTMLElement | null) {
   const pre = el?.querySelector("pre");
-  await navigator.clipboard.writeText(pre?.innerText ?? el?.innerText ?? "");
+  try {
+    await navigator.clipboard.writeText(pre?.innerText ?? el?.innerText ?? "");
+  } catch {
+    return;
+  }
   copied.value = true;
   setTimeout(() => (copied.value = false), 1500);
 }

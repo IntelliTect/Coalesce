@@ -4,7 +4,6 @@ export type AdminVariant = "elevated" | "outlined" | "tonal" | "flat";
 export type AdminDensity = "default" | "compact";
 export type AdminTitlePlacement = "toolbar" | "page" | "none";
 export type AdminMethods = "below" | "menu";
-export type AdminFilters = "menu" | "chips" | "facets";
 export type AdminPagination = "toolbar" | "footer" | "both";
 export type AdminTableToolbarLayout = "one-row" | "two-row" | string[][];
 
@@ -14,7 +13,6 @@ const allowed: Record<string, readonly unknown[]> = {
   density: ["default", "compact"],
   titlePlacement: ["toolbar", "page", "none"],
   methods: ["below", "menu"],
-  filters: ["menu", "chips", "facets"],
   pagination: ["toolbar", "footer", "both"],
 };
 

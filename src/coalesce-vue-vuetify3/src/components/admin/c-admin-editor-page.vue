@@ -277,6 +277,8 @@ defineExpose({
 <style lang="scss">
 .c-admin-editor-page {
   max-width: 1300px;
+  // Overscroll at the bottom, so opening or closing method panels doesn't make the page jump.
+  margin-bottom: 50vh;
 
   .c-admin-editor-page--methods {
     margin-top: 24px;

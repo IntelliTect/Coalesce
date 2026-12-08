@@ -113,7 +113,7 @@ These apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/
 | Prop | Values | Default |
 |-|-|-|
 | `toolbarLayout` | `one-row`, `two-row`, or rows of part names. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts) | `one-row` |
-| `filters` | `menu` (Columns & Filters), `chips` (plus chips for active filters), `facets` (plus quick-filter buttons for enum and boolean properties) | `chips` |
+| `quickFilters` | Always show chips for enum and boolean properties, ready to set | `false` |
 | `pagination` | `toolbar`, `footer`, `both` | `footer` |
 | `fillHeight` | Fills the window below the app bar. Rows scroll inside, under pinned column headings, and methods move to a menu. | `false` |
 
@@ -168,7 +168,7 @@ import { createVuetify } from "vuetify";
 
 const vuetify = createVuetify({
   defaults: {
-    CAdminTablePage: { variant: "flat", filters: "facets", titlePlacement: "page" },
+    CAdminTablePage: { variant: "flat", quickFilters: true, titlePlacement: "page" },
     CAdminEditorPage: { variant: "flat", titlePlacement: "page" },
     CAdminAuditLogPage: { variant: "flat" },
   },
@@ -183,7 +183,6 @@ To get close to the look of Coalesce 6:
 const legacy = {
   variant: "elevated",
   toolbarLayout: "two-row",
-  filters: "menu",
   pagination: "both",
 };
 

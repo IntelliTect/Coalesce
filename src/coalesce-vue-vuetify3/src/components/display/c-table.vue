@@ -31,6 +31,7 @@
                 ['th-' + header.value]: !header.prop,
               }"
               @click="header.sortable && listVm.$orderByToggle(header.value)"
+              @contextmenu="emit('contextmenu:header', $event, header)"
             >
               {{ header.text }}
               <v-icon v-if="listVm.$params.orderBy == header.value">
@@ -41,6 +42,7 @@
               >
                 fa fa-caret-down
               </v-icon>
+              <slot name="header-append" :header="header" />
             </th>
           </tr>
         </thead>
@@ -50,7 +52,7 @@
             v-for="(item, index) in listVm.$modelOnlyMode
               ? listVm.$modelItems
               : listVm.$items"
-            :key="index"
+            :key="listVm.$modelOnlyMode ? index : (item as any).$stableId"
             @click="onRowClick($event, item)"
           >
             <slot name="item-prepend" :item="item" />
@@ -59,6 +61,8 @@
               :key="prop.name"
               :class="[
                 'prop-' + prop.name,
+                'c-table--type-' + prop.type,
+                prop.type == 'date' && 'c-table--date-' + prop.dateKind,
                 editable &&
                   (isPropReadOnly(prop, item)
                     ? 'c-table--cell-readonly'
@@ -77,6 +81,7 @@
                 density="compact"
                 variant="plain"
                 rows="1"
+                max-rows="6"
                 auto-grow
                 validate-on="eager"
               >
@@ -132,6 +137,7 @@ import { isPropReadOnly } from "../../util";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
 import CInput from "../input/c-input.vue";
 import CDisplay from "./c-display.vue";
+import type { TableHeader } from "./c-table-header";
 
 const props = defineProps<{
   list: TList;
@@ -154,6 +160,7 @@ type ViewModelType =
   TList extends ListViewModel<any, any, infer TViewModel> ? TViewModel : never;
 
 defineSlots<{
+  ["header-append"]?(props: { header: TableHeader }): any;
   ["item-prepend"]?(props: { item: ViewModelType }): any;
   ["item-append"]?(props: {
     item: ViewModelType;
@@ -161,7 +168,10 @@ defineSlots<{
   }): any;
 }>();
 
-const emit = defineEmits<{ "click:item": [arg: ViewModelType] }>();
+const emit = defineEmits<{
+  "click:item": [arg: ViewModelType];
+  "contextmenu:header": [event: MouseEvent, header: TableHeader];
+}>();
 
 // Silly wrapper because using `list` directly in the template
 // has Typescript bugs right now in vue-language-tools.
@@ -241,7 +251,7 @@ const effectiveProps = computed(() => {
   );
 });
 
-const headers = computed(() => {
+const headers = computed((): TableHeader[] => {
   return [
     ...effectiveProps.value.map((o) => ({
       text: o.displayName,
@@ -319,6 +329,20 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       .v-input {
         min-width: 120px;
       }
+      // Room for the value beside the field's arrow or calendar icon.
+      &.c-table--type-date .v-input,
+      &.c-table--type-enum .v-input,
+      &.c-table--type-model .v-input {
+        min-width: 160px;
+      }
+      &.c-table--date-datetime .v-input,
+      &.c-table--type-collection .v-input,
+      .v-textarea {
+        min-width: 200px;
+      }
+      &.c-table--type-boolean .v-input {
+        min-width: 0;
+      }
       .v-switch {
         margin-left: 16px;
       }
@@ -349,6 +373,25 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
 
       textarea {
         line-height: 1.1;
+      }
+      // Vuetify fades the top of a textarea to make room for a floating label, which these cells don't have.
+      .v-textarea .v-field__input {
+        mask-image: none;
+        -webkit-mask-image: none;
+      }
+    }
+    // The field fills its cell, even one another column has made taller, so a click anywhere in the cell reaches it.
+    // A cell's own height is what lets its contents' 100% resolve to the row's height.
+    td.c-table--cell-input {
+      height: 1px;
+
+      > .v-input,
+      > .v-input > .v-input__control,
+      > .v-input > .v-input__control > .v-field {
+        height: 100%;
+      }
+      > .v-input > .v-input__control > .v-field {
+        align-items: center;
       }
     }
     td.c-table--cell-input:focus-within {
@@ -388,6 +431,21 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
   // A cell's min-content width is its longest unbreakable run, so one long value
   // would otherwise widen its column without limit. max-width caps that, and
   // break-word (unlike anywhere) still leaves ordinary words whole.
+  // Short values stay on one line; text gets enough width not to stack a word per line.
+  &:not(.c-table--editable) {
+    td.c-table--type-date,
+    td.c-table--type-number,
+    td.c-table--type-enum {
+      white-space: nowrap;
+    }
+    td.c-table--type-string,
+    td.c-table--type-model {
+      > .c-table--clamp {
+        min-width: 12ch;
+      }
+    }
+  }
+
   .c-table--clamp {
     display: -webkit-box;
     -webkit-box-orient: vertical;

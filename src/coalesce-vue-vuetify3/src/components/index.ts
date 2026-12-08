@@ -13,7 +13,6 @@ export { default as CDatetimePicker } from "./input/c-datetime-picker.vue";
 export { default as CDisplay } from "./display/c-display.vue";
 export { default as CInput } from "./input/c-input.vue";
 export { default as CListFilterChips } from "./input/c-list-filter-chips.vue";
-export { default as CListFilterFacets } from "./input/c-list-filter-facets.vue";
 export { default as CListFilters } from "./input/c-list-filters.vue";
 export { default as CListPage } from "./input/c-list-page.vue";
 export { default as CListPageSize } from "./input/c-list-page-size.vue";
@@ -43,7 +42,6 @@ declare module "vue" {
     CDisplay: (typeof import("."))["CDisplay"];
     CInput: (typeof import("."))["CInput"];
     CListFilterChips: (typeof import("."))["CListFilterChips"];
-    CListFilterFacets: (typeof import("."))["CListFilterFacets"];
     CListFilters: (typeof import("."))["CListFilters"];
     CListPage: (typeof import("."))["CListPage"];
     CListPageSize: (typeof import("."))["CListPageSize"];

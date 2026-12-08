@@ -36,7 +36,7 @@ Leaves out methods [hidden](/modeling/model-components/attributes/hidden.md) fro
 
 <Prop def="layout?: 'panels' | 'menu' = 'panels'" lang="ts" />
 
-`panels` lists each method in an expansion panel inside a card. `menu` renders an Actions button whose menu lists the methods; choosing one opens it in a dialog.
+Sets how the methods are shown. `panels` lists each one in an expansion panel inside a card. `menu` shows an Actions button whose menu lists them, and choosing one opens it in a dialog.
 
 <Prop def="color?: string = 'primary'" lang="ts" />
 

@@ -52,11 +52,11 @@ Sets how the card around the content looks. `elevated` gives it a shadow, `outli
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-`compact` makes the toolbar shorter and the rows tighter.
+Sets how much room the toolbar and the log's rows take. `compact` makes both tighter.
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Puts the title in the toolbar, in a header above the card, or nowhere.
+Sets where the page's title shows. `toolbar`, the default, puts it at the start of the card's toolbar. `page` puts it in a header above the card instead, and `none` leaves it out.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

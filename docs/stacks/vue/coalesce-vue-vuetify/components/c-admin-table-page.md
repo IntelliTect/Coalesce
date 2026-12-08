@@ -43,7 +43,7 @@ An optional [ListViewModel](/stacks/vue/layers/viewmodels.md) that will be used 
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-The model name goes in the toolbar by default. `page` shows a header above the table with the name, the row count, the description, and the Create button and toolbar actions.
+Sets where the model name shows. `toolbar`, the default, puts it in the table's toolbar. `page` shows a header above the table with the name, the row count, the description, and the Create button and toolbar actions. `none` leaves the name out.
 
 <Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
 
@@ -59,7 +59,7 @@ Sets how the card around the content looks. `elevated` gives it a shadow, `outli
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-Compact rows stay one line high, and the toolbar is shorter.
+Sets how much room the toolbar and the rows take. `compact` makes the toolbar shorter and keeps each row one line high.
 
 <Prop def="toolbarLayout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
 
@@ -67,7 +67,7 @@ Sets which controls the toolbar shows, and in which order. See [c-admin-table-to
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 
-Puts the page controls in the toolbar, the footer, or both.
+Sets where the page controls show. `footer`, the default, puts them under the table and adds previous and next page buttons to the toolbar. `toolbar` puts them in the toolbar instead, and `both` in both places.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

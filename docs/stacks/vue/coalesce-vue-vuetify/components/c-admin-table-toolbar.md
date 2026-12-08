@@ -28,7 +28,7 @@ Fills the toolbar with this [color](https://vuetifyjs.com/en/styles/colors/). `"
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-`compact` makes the toolbar shorter.
+Sets how much room the toolbar takes. `compact` makes it shorter.
 
 <Prop def="layout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
 
@@ -40,7 +40,7 @@ The toolbar shows the `range`, `page` and `page-size` parts only for `toolbar` a
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-`page` and `none` leave out the `title` part. `page` also leaves out `create`, `actions` and `methods`, for a page that shows them in its own header.
+Sets whether the toolbar shows the model name and the buttons a page header would show. `toolbar`, the default, shows the `title` part. `page` and `none` leave it out, and `page` also leaves out `create`, `actions` and `methods`, for a page that shows them in its own header.
 
 <Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
 

@@ -51,11 +51,11 @@ Turns edit mode on and off. Optional; bind it with `v-model:editable` to read or
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-`none` leaves the model name out of the toolbar. `page` also leaves out Create, the toolbar actions and the methods menu, for a page that shows them in its own header.
+Sets whether the toolbar shows the model name. `toolbar`, the default, shows it, and `none` leaves it out. `page` also leaves out Create, the toolbar actions and the methods menu, for a page that shows them in its own header.
 
 <Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
 
-`menu` adds an Actions menu for the list's static methods to the toolbar.
+Sets whether the toolbar has an Actions menu for the list's static methods. `menu` adds it. With `below`, the table shows no methods, and [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md) shows them under the table.
 
 <Prop def="color?: string = 'primary'" lang="ts" />
 
@@ -67,7 +67,7 @@ Sets how the card around the content looks. `elevated` gives it a shadow, `outli
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-Compact rows stay one line high, and the toolbar is shorter.
+Sets how much room the toolbar and the rows take. `compact` makes the toolbar shorter and keeps each row one line high.
 
 <Prop def="toolbarLayout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
 
@@ -75,7 +75,7 @@ Sets which controls the toolbar shows, and in which order. See [c-admin-table-to
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 
-Puts the page controls in the toolbar, the footer, or both.
+Sets where the page controls show. `footer`, the default, puts them under the table and adds previous and next page buttons to the toolbar. `toolbar` puts them in the toolbar instead, and `both` in both places.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

@@ -51,11 +51,11 @@ Sets how the card around the content looks. `elevated` gives it a shadow, `outli
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-`compact` makes the toolbar shorter and the rows tighter.
+Sets how much room the toolbar takes. `compact` makes it shorter.
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-The title and actions go in the editor's toolbar by default. `page` replaces the toolbar with a header above the editor: a breadcrumb to the list, the record's name, the description, and the actions. `none` keeps the toolbar's actions without its title.
+Sets where the record's title and actions show. `toolbar`, the default, puts them in the editor's toolbar. `page` replaces the toolbar with a header above the editor: a breadcrumb to the list, the record's name, the description, and the actions. `none` keeps the toolbar's actions without its title.
 
 <Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
 

@@ -39,4 +39,4 @@ Names of filters to always show as chips, ready to set, even when they have no v
 
 <Prop def="addButton?: boolean = true" lang="ts" />
 
-Show a button to add a filter. Without it, nothing shows until a filter is set or pinned. [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md) turns it off and puts the button in its toolbar instead.
+Show a button to add a filter. Without it, nothing shows until a filter is set or pinned.

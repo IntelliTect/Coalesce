@@ -42,7 +42,7 @@ Sets whether the toolbar shows the model and record names. `none` leaves them ou
 
 <Prop def="toolbar?: boolean = true" lang="ts" />
 
-Show the toolbar. A page that shows its own header and actions turns it off.
+Show the toolbar.
 
 <Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
 
@@ -51,10 +51,6 @@ Sets whether the toolbar has an Actions menu for the model's instance methods. `
 <Prop def="deletable?: boolean = true" lang="ts" />
 
 Shows the Delete button if the type allows deletes.
-
-## Layout
-
-Each property is a row with its label beside the input. The rows are sized by the editor's width rather than the window's: the label column is as wide as the longest label, up to 180px, and when the editor is narrower than 400px, labels sit above the inputs.
 
 ## Slots
 

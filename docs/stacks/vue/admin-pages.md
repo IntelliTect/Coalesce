@@ -92,7 +92,7 @@ You can customize the paths any way you like, as long as the routes retain these
 
 ## Appearance and Layout
 
-The admin pages take props that set their look and structure, so they can fit an app's own design. Pass them on the routes, or set them for the whole app with [Vuetify's `defaults`](https://vuetifyjs.com/en/features/global-configuration/).
+The admin pages take props that set their look and structure. Pass them on the routes, or set them for the whole app with [Vuetify's `defaults`](https://vuetifyjs.com/en/features/global-configuration/).
 
 ### Shared props
 
@@ -115,8 +115,6 @@ The table props apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/c
 | `toolbarLayout` | `one-row`, `two-row`, or rows of part names. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts) | `one-row` |
 | `pagination` | `toolbar`, `footer`, `both` | `footer` |
 | `fillHeight` | Fills the window below the app bar. Rows scroll inside, under pinned column headings, and methods move to a menu. `c-admin-table-page` also defaults to 25 rows per page. | `false` |
-
-Long text in table cells is clamped to three lines. The full text shows as a tooltip. Column headings stay on one line.
 
 ### Styling with CSS
 

@@ -56,8 +56,6 @@ The text contents of one or more extra `th` elements to render in the table. Eac
 
 If true, properties in each table cell will be rendered with [c-input](/stacks/vue/coalesce-vue-vuetify/components/c-input.md). Non-editable properties will be rendered in accordance with the value of the `admin` prop.
 
-The table becomes a grid: each input fills its cell, read-only cells are shaded, and the focused cell is outlined.
-
 <Prop def="admin: boolean = false" lang="ts" />
 
 If true, properties in each table cell will be rendered with [c-admin-display](/stacks/vue/coalesce-vue-vuetify/components/c-admin-display.md) instead of [c-display](/stacks/vue/coalesce-vue-vuetify/components/c-display.md).
@@ -70,7 +68,7 @@ Fill the height given by the parent. Rows scroll inside, under pinned column hea
 
 Props passed to the [v-table](https://vuetifyjs.com/en/components/tables/), e.g. `{ density: 'compact' }`.
 
-Long text in a cell is clamped to three lines (one in a compact table), at most 48 characters wide, so one long value can't widen its column without limit. The full text shows as a tooltip.
+Long text in a cell is clamped to three lines (one in a compact table) and 48 characters wide. The full text shows as a tooltip.
 
 ## Slots
 

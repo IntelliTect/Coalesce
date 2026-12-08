@@ -104,7 +104,7 @@ The shared props apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/
 | `color` | Any [color](https://vuetifyjs.com/en/styles/colors/), or `""` for an uncolored toolbar | `primary` |
 | `density` | `default`, `compact` | `default` |
 | `titlePlacement` | `toolbar`, `page` (a header above the content), `none` | `toolbar` |
-| `methods` | `below` (a card of expansion panels), `menu` (an Actions menu whose items open in a dialog) | `below` |
+| `methods` | `panels` (a card of expansion panels below the content), `menu` (an Actions menu whose items open in a dialog) | `panels` |
 
 ### Table props
 

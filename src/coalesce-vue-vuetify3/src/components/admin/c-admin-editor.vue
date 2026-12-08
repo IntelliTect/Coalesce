@@ -75,106 +75,115 @@
           '': [model.$save, model.$bulkSave, model.$delete],
         }"
       >
-        <v-form ref="form" class="c-admin-form--rows">
-          <div
-            v-for="prop in showProps"
-            :key="prop.name"
-            class="c-admin-editor--row"
-            :class="'prop-' + prop.name"
-          >
-            <div class="c-admin-editor--label-col">
-              <i
-                v-if="prop.createOnly && !isPropReadOnly(prop, model)"
-                class="fa fa-asterisk pr-1"
-                title="Field cannot be changed after save"
-              ></i>
-              {{ prop.displayName }}
-            </div>
-            <div class="c-admin-editor--value-col">
-              <div class="c-admin-editor--input-row">
-                <div class="c-admin-editor--input-col">
-                  <component
-                    :is="resolveAdminInputComponent(prop)"
-                    :model="model"
-                    :for="prop"
-                    v-bind="propInputBinds(prop)"
-                    label=""
-                    :aria-label="prop.displayName"
-                    :aria-description="prop.description"
-                    hide-details="auto"
-                    density="compact"
-                    variant="outlined"
-                    @deleted="
-                      // Reload when a c-select-many-to-many item is deleted,
-                      // since delete responses have no payloads and the delete
-                      // might have affected a computed property on the model
-                      model.$load();
-                      lastSavedAt = new Date();
-                    "
-                    @added="lastSavedAt = new Date()"
-                  >
+        <v-defaults-provider
+          :defaults="{ global: { density: 'compact' } }"
+          :disabled="props.density != 'compact'"
+        >
+          <v-form ref="form" class="c-admin-form--rows">
+            <div
+              v-for="prop in showProps"
+              :key="prop.name"
+              class="c-admin-editor--row"
+              :class="'prop-' + prop.name"
+            >
+              <div class="c-admin-editor--label-col">
+                <i
+                  v-if="prop.createOnly && !isPropReadOnly(prop, model)"
+                  class="fa fa-asterisk pr-1"
+                  title="Field cannot be changed after save"
+                ></i>
+                {{ prop.displayName }}
+              </div>
+              <div class="c-admin-editor--value-col">
+                <div class="c-admin-editor--input-row">
+                  <div class="c-admin-editor--input-col">
                     <component
-                      :is="resolveAdminDisplayComponent(prop)"
+                      :is="resolveAdminInputComponent(prop)"
                       :model="model"
                       :for="prop"
-                      :model-value="(model as any)[prop.name]"
-                    />
-                  </component>
-                </div>
-                <div
-                  v-if="prop.type == 'model'"
-                  class="c-admin-editor--aux-col"
-                >
-                  <v-btn
-                    class="c-admin-editor--ref-nav-link"
-                    variant="outlined"
-                    tabindex="-1"
-                    title="View selected item"
-                    :disabled="!getRefNavRoute($router, model, prop)"
-                    :to="getRefNavRoute($router, model, prop)"
+                      v-bind="propInputBinds(prop)"
+                      label=""
+                      :aria-label="prop.displayName"
+                      :aria-description="prop.description"
+                      hide-details="auto"
+                      density="compact"
+                      variant="outlined"
+                      @deleted="
+                        // Reload when a c-select-many-to-many item is deleted,
+                        // since delete responses have no payloads and the delete
+                        // might have affected a computed property on the model
+                        model.$load();
+                        lastSavedAt = new Date();
+                      "
+                      @added="lastSavedAt = new Date()"
+                    >
+                      <component
+                        :is="resolveAdminDisplayComponent(prop)"
+                        :model="model"
+                        :for="prop"
+                        :model-value="(model as any)[prop.name]"
+                      />
+                    </component>
+                  </div>
+                  <div
+                    v-if="prop.type == 'model'"
+                    class="c-admin-editor--aux-col"
                   >
-                    <v-icon>fa fa-ellipsis-h</v-icon>
-                  </v-btn>
-                </div>
-                <div
-                  v-if="
-                    prop.type == 'string' &&
-                    (prop.subtype == 'url' ||
-                      prop.subtype == 'email' ||
-                      prop.subtype == 'tel')
-                  "
-                  class="c-admin-editor--aux-col"
-                >
-                  <v-btn
-                    class="c-admin-editor--href-link"
-                    variant="outlined"
-                    tabindex="-1"
-                    :disabled="!(model as any)[prop.name]"
-                    :href="
-                      (prop.subtype == 'email'
-                        ? 'mailto:'
-                        : prop.subtype == 'tel'
-                          ? 'tel:'
-                          : '') + (model as any)[prop.name]
+                    <v-btn
+                      class="c-admin-editor--ref-nav-link"
+                      variant="outlined"
+                      tabindex="-1"
+                      title="View selected item"
+                      :disabled="!getRefNavRoute($router, model, prop)"
+                      :to="getRefNavRoute($router, model, prop)"
+                    >
+                      <v-icon>fa fa-ellipsis-h</v-icon>
+                    </v-btn>
+                  </div>
+                  <div
+                    v-if="
+                      prop.type == 'string' &&
+                      (prop.subtype == 'url' ||
+                        prop.subtype == 'email' ||
+                        prop.subtype == 'tel')
                     "
+                    class="c-admin-editor--aux-col"
                   >
-                    <v-icon class="black--text"
-                      >fa fa-external-link-alt
-                    </v-icon>
-                  </v-btn>
-                </div>
-                <div
-                  v-if="prop.type == 'string' && prop.subtype == 'url-image'"
-                  class="c-admin-editor--aux-col"
-                >
-                  <v-card outlined rounded class="c-admin-editor--img-preview">
-                    <c-display :model="model" :for="prop"></c-display>
-                  </v-card>
+                    <v-btn
+                      class="c-admin-editor--href-link"
+                      variant="outlined"
+                      tabindex="-1"
+                      :disabled="!(model as any)[prop.name]"
+                      :href="
+                        (prop.subtype == 'email'
+                          ? 'mailto:'
+                          : prop.subtype == 'tel'
+                            ? 'tel:'
+                            : '') + (model as any)[prop.name]
+                      "
+                    >
+                      <v-icon class="black--text"
+                        >fa fa-external-link-alt
+                      </v-icon>
+                    </v-btn>
+                  </div>
+                  <div
+                    v-if="prop.type == 'string' && prop.subtype == 'url-image'"
+                    class="c-admin-editor--aux-col"
+                  >
+                    <v-card
+                      outlined
+                      rounded
+                      class="c-admin-editor--img-preview"
+                    >
+                      <c-display :model="model" :for="prop"></c-display>
+                    </v-card>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </v-form>
+          </v-form>
+        </v-defaults-provider>
       </c-loader-status>
     </v-card-text>
 
@@ -279,7 +288,7 @@ const rawProps = withDefaults(
     density: "default",
     titlePlacement: "toolbar",
     toolbar: true,
-    methods: "below",
+    methods: "panels",
   },
 );
 const props = useAdminDefaults(rawProps, "CAdminEditor");

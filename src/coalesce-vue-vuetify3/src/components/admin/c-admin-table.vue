@@ -206,7 +206,7 @@
       v-if="props.pagination != 'toolbar'"
       :list="list"
       :page-sizes="pageSizes"
-      class="c-admin-table--footer"
+      class="c-admin-table--footer c-admin-footer"
     ></c-list-pagination>
   </v-card>
 </template>
@@ -235,8 +235,9 @@ import {
 import { useRoute } from "vue-router";
 import { useAdminTable } from "./useAdminTable";
 import { useAdminExtensions } from "../../composables/useAdminExtensions";
-import { copyParamsToNewViewModel } from "./util";
+import { copyParamsToNewViewModel, isShownAsNavigation } from "./util";
 import {
+  adminTableMethods,
   adminSurface,
   useAdminDefaults,
   type AdminDensity,
@@ -288,7 +289,7 @@ const rawProps = withDefaults(
     toolbarLayout: "one-row",
     pagination: "footer",
     fillHeight: false,
-    methods: "below",
+    methods: "panels",
   },
 );
 const props = useAdminDefaults(rawProps, "CAdminTable");
@@ -309,9 +310,8 @@ const toolbarEditable = computed({
 
 const surface = computed(() => adminSurface(props.variant));
 
-// A filled-height table has no room for methods below it.
 const effectiveMethods = computed(() =>
-  props.fillHeight ? "menu" : props.methods,
+  adminTableMethods(props.methods, props.fillHeight),
 );
 
 const slots = useSlots();
@@ -384,12 +384,9 @@ const viewModel = computed((): ListViewModel => {
 
 // Column selection logic
 const availableProps = computed(() => {
-  return Object.values(metadata.value.props).filter((p) => {
-    if (p.role == "foreignKey" && p.navigationProp) {
-      return false;
-    }
-    return true;
-  });
+  return Object.values(metadata.value.props).filter(
+    (p) => !isShownAsNavigation(p),
+  );
 });
 
 const defaultColumns = computed(() => {
@@ -577,29 +574,6 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   > .c-admin-table--chips {
     padding: 8px 12px;
   }
-  > .c-admin-table--footer {
-    padding: 6px 16px;
-    border-top: $border;
-    // The pager's outer edges line up with the cells' text.
-    .c-list-page-size > :first-child {
-      margin-inline-start: 0;
-    }
-    // Phones hide the "Page Size" label, so the select comes first.
-    @media (max-width: 599.98px) {
-      .c-list-page-size > :nth-child(2) {
-        margin-inline-start: 0;
-      }
-    }
-    .c-list-page > :last-child {
-      margin-inline-end: 0;
-    }
-  }
-  .c-admin-table-toolbar--button-create {
-    margin: 8px 16px;
-  }
-  .c-admin-table-toolbar .c-admin-table-toolbar--button-create {
-    margin: 0;
-  }
 
   .c-table thead th {
     white-space: nowrap;
@@ -619,9 +593,6 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
     .c-admin-toolbar--plain {
       border-bottom: none;
     }
-    .c-admin-table--footer {
-      border-top: none;
-    }
     .c-admin-table--grid {
       border-radius: 14px;
       overflow: hidden;
@@ -635,9 +606,6 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
     }
     .c-admin-toolbar--plain {
       border-bottom: none;
-    }
-    .c-admin-table--footer {
-      border-top: none;
     }
     // With no edge to inset from, line up with the page header.
     .c-admin-toolbar--plain .c-admin-table-toolbar--row,

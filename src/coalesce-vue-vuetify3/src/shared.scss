@@ -208,3 +208,26 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 .v-list-item.c-menu-keyboard--highlighted > .v-list-item__overlay {
   opacity: var(--v-focus-opacity);
 }
+
+// Pagination under an admin table or the audit log.
+.c-admin-footer {
+  padding: 6px 16px;
+  border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+  // The pager's outer edges line up with the cells' text.
+  .c-list-page-size > :first-child {
+    margin-inline-start: 0;
+  }
+  // Phones hide the "Page Size" label, so the select comes first.
+  @media (max-width: 599.98px) {
+    .c-list-page-size > :nth-child(2) {
+      margin-inline-start: 0;
+    }
+  }
+  .c-list-page > :last-child {
+    margin-inline-end: 0;
+  }
+}
+.c-admin-surface--tonal > .c-admin-footer,
+.c-admin-surface--flat > .c-admin-footer {
+  border-top: none;
+}

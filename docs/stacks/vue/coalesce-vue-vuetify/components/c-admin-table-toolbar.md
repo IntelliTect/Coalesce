@@ -42,7 +42,7 @@ The toolbar shows the `range`, `page` and `page-size` parts only for `toolbar` a
 
 Sets whether the toolbar shows the model name and the buttons a page header would show. `toolbar`, the default, shows the `title` part. `page` and `none` leave it out, and `page` also leaves out `create`, `actions` and `methods`, for a page that shows them in its own header.
 
-<Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
+<Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 
 The `methods` part shows an Actions menu for the list's static methods only for `menu`.
 
@@ -100,7 +100,7 @@ Slot for injecting custom content after the built-in toolbar buttons (Create, Re
 | `actions` | The `#toolbar-actions` slot or `tableToolbarActions` extension |
 | `methods` | The Actions menu, when `methods` is `menu` |
 | `search` | The search field |
-| `add-filter` | A Filter button. The filters it adds show in a [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md), which [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md) puts under the toolbar. When using the toolbar on its own, add `<c-list-filter-chips :list="list" :add-button="false" />` near it |
+| `filter` | A Filter button. The filters it adds show in a [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md), which [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md) puts under the toolbar. When using the toolbar on its own, add `<c-list-filter-chips :list="list" :add-button="false" />` near it |
 | `columns` | A menu for picking the table's columns |
 | `range` | [c-list-range-display](/stacks/vue/coalesce-vue-vuetify/components/c-list-range-display.md) |
 | `page` | [c-list-page](/stacks/vue/coalesce-vue-vuetify/components/c-list-page.md) |
@@ -119,11 +119,11 @@ Buttons show only their icons below Vuetify's `md` breakpoint. On phones (`xs`):
 
 ``` ts
 // "one-row"
-[["title", "divider", "search", "add-filter", "columns", "reload", "page-arrows", "spacer",
+[["title", "divider", "search", "filter", "columns", "reload", "page-arrows", "spacer",
   "range", "page", "page-size", "actions", "methods", "editable", "create"]]
 
 // "two-row", the arrangement of Coalesce 6
 [["title", "divider", "create", "reload", "editable", "actions", "methods",
   "spacer", "range", "spacer", "page"],
- ["search", "divider", "add-filter", "columns", "spacer", "page-size"]]
+ ["search", "divider", "filter", "columns", "spacer", "page-size"]]
 ```

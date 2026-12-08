@@ -57,8 +57,7 @@
           aria-label="Actions"
           append-icon="fa fa-caret-down"
         >
-          <v-icon :start="$vuetify.display.mdAndUp">fa fa-bolt</v-icon>
-          <span class="hidden-sm-and-down">Actions</span>
+          <c-admin-icon-label icon="fa fa-bolt" label="Actions" />
         </v-btn>
       </template>
       <v-list density="compact" max-width="380" class="c-admin-methods--menu">
@@ -106,6 +105,7 @@
 </template>
 
 <script setup lang="ts">
+import CAdminIconLabel from "./c-admin-icon-label.vue";
 import { computed, ref } from "vue";
 import {
   ViewModel,

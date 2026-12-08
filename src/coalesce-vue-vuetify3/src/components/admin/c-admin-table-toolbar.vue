@@ -70,12 +70,10 @@
                   :title="editable ? 'Make Read-only' : 'Make Editable'"
                   @click="editable = !editable"
                 >
-                  <v-icon :start="$vuetify.display.mdAndUp">
-                    {{ editable ? "fa fa-check" : "$edit" }}
-                  </v-icon>
-                  <span class="hidden-sm-and-down">
-                    {{ editable ? "Done" : "Edit" }}
-                  </span>
+                  <c-admin-icon-label
+                    :icon="editable ? 'fa fa-check' : '$edit'"
+                    :label="editable ? 'Done' : 'Edit'"
+                  />
                 </v-btn>
                 <c-admin-create-btn
                   v-if="editable && hasAddRow"
@@ -124,7 +122,7 @@
               ></v-text-field>
 
               <c-list-filter-add
-                v-else-if="part == 'add-filter'"
+                v-else-if="part == 'filter'"
                 :list="list"
                 class="c-admin-table-toolbar--button-filter"
               />
@@ -213,6 +211,7 @@ import {
 } from "../../composables/useAdminDefaults";
 
 import CAdminCreateBtn from "./c-admin-create-btn.vue";
+import CAdminIconLabel from "./c-admin-icon-label.vue";
 import CAdminTableColumns from "./c-admin-table-columns.vue";
 import CListFilterAdd from "../input/c-list-filter-add.vue";
 import { useRouter } from "vue-router";
@@ -242,7 +241,7 @@ const rawProps = defineProps({
     default: "toolbar",
   },
   /** `menu` adds an Actions menu for the list's static methods. */
-  methods: { type: String as PropType<AdminMethods>, default: "below" },
+  methods: { type: String as PropType<AdminMethods>, default: "panels" },
 });
 const props = useAdminDefaults(rawProps, "CAdminTableToolbar");
 
@@ -293,14 +292,14 @@ const namedLayouts: Record<"one-row" | "two-row", string[][]> = {
       "spacer",
       "page",
     ],
-    ["search", "divider", "add-filter", "columns", "spacer", "page-size"],
+    ["search", "divider", "filter", "columns", "spacer", "page-size"],
   ],
   "one-row": [
     [
       "title",
       "divider",
       "search",
-      "add-filter",
+      "filter",
       "columns",
       "reload",
       "page-arrows",

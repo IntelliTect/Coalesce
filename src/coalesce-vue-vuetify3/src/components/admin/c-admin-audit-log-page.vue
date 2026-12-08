@@ -13,44 +13,18 @@
       :class="surface.class"
       :variant="surface.variant"
     >
-      <v-toolbar
-        extended
-        class="c-admin-table-toolbar"
-        :class="toolbar.class"
-        :style="toolbar.style"
-        :density="props.density == 'compact' ? 'compact' : 'comfortable'"
-        :color="toolbar.color"
+      <c-admin-table-toolbar
+        :list="listVm"
+        :color="props.color"
+        :density="props.density"
+        :title-placement="props.titlePlacement"
+        pagination="footer"
+        :layout="[
+          ['title', 'divider', 'reload', 'spacer', 'page-arrows'],
+          ['filters'],
+        ]"
       >
-        <template v-if="props.titlePlacement == 'toolbar'">
-          <v-toolbar-title
-            class="c-admin-table-toolbar--model-name c-admin-card-title hidden-xs-only"
-          >
-            {{ listVm.$metadata.displayName }}
-          </v-toolbar-title>
-
-          <v-divider class="hidden-xs-only mx-4" vertical></v-divider>
-        </template>
-
-        <v-btn
-          class="c-admin-table-toolbar--button-reload"
-          variant="text"
-          @click="listVm.$load()"
-        >
-          <v-icon start>$loading</v-icon>
-          <span class="hidden-sm-and-down">Reload</span>
-        </v-btn>
-
-        <v-spacer></v-spacer>
-
-        <span class="c-admin-table-toolbar--range hidden-sm-and-down">
-          Showing <c-list-range-display :list="listVm" />
-        </span>
-
-        <v-spacer></v-spacer>
-
-        <c-list-page class="c-admin-table-toolbar--page" :list="listVm" />
-
-        <template #extension>
+        <template #part-filters>
           <v-defaults-provider
             :defaults="{
               global: {
@@ -105,11 +79,8 @@
               />
             </div>
           </v-defaults-provider>
-
-          <v-spacer></v-spacer>
-          <c-list-page-size :list="listVm" />
         </template>
-      </v-toolbar>
+      </c-admin-table-toolbar>
 
       <v-card-text class="c-admin-audit-log-page--body">
         <c-loader-status
@@ -301,7 +272,7 @@
 
       <c-list-pagination
         :list="listVm"
-        class="c-admin-audit-log-page--footer"
+        class="c-admin-audit-log-page--footer c-admin-footer"
       />
     </v-card>
 
@@ -362,13 +333,13 @@ import {
 } from "vue";
 import {
   adminSurface,
-  adminToolbarColor,
   useAdminDefaults,
   type AdminDensity,
   type AdminTitlePlacement,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
 import CAdminPageHeader from "./c-admin-page-header.vue";
+import CAdminTableToolbar from "./c-admin-table-toolbar.vue";
 import { differenceInMilliseconds } from "date-fns";
 import {
   HiddenAreas,
@@ -433,7 +404,6 @@ const rawProps = withDefaults(
 );
 const props = useAdminDefaults(rawProps, "CAdminAuditLogPage");
 const surface = computed(() => adminSurface(props.variant));
-const toolbar = computed(() => adminToolbarColor(props.color));
 
 let listVm: AuditLogListViewModel;
 if (props.list) {
@@ -597,28 +567,8 @@ defineExpose({
   .c-admin-audit-log-page--body {
     padding: 0;
   }
-  // Matches c-admin-table's footer.
   .c-admin-audit-log-page--footer {
     flex: none;
-    padding: 6px 16px;
-    border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
-    // The pager's outer edges line up with the cells' text.
-    .c-list-page-size > :first-child {
-      margin-inline-start: 0;
-    }
-    // Phones hide the "Page Size" label, so the select comes first.
-    @media (max-width: 599.98px) {
-      .c-list-page-size > :nth-child(2) {
-        margin-inline-start: 0;
-      }
-    }
-    .c-list-page > :last-child {
-      margin-inline-end: 0;
-    }
-  }
-  .c-admin-surface--tonal > .c-admin-audit-log-page--footer,
-  .c-admin-surface--flat > .c-admin-audit-log-page--footer {
-    border-top: none;
   }
 
   &.c-admin-audit-log-page--fill {
@@ -655,10 +605,9 @@ defineExpose({
 
 .c-audit-logs--filters {
   display: flex;
-  flex-wrap: nowrap;
-  flex-grow: 1;
-  column-gap: 16px;
-  margin: 0 16px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  gap: 8px 16px;
 }
 
 .c-audit-logs--table {

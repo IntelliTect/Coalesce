@@ -7,8 +7,7 @@
         variant="text"
         aria-label="Columns"
       >
-        <v-icon :start="$vuetify.display.mdAndUp">fa fa-columns</v-icon>
-        <span class="hidden-sm-and-down">Columns</span>
+        <c-admin-icon-label icon="fa fa-columns" label="Columns" />
       </v-btn>
     </template>
     <v-card
@@ -81,6 +80,8 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import type { ListViewModel, ModelType } from "coalesce-vue";
 import { useMenuKeyboard } from "../input/use-menu-keyboard";
+import { isShownAsNavigation } from "./util";
+import CAdminIconLabel from "./c-admin-icon-label.vue";
 
 defineOptions({
   name: "c-admin-table-columns",
@@ -100,7 +101,7 @@ watch(open, (o) => !o && (search.value = ""));
 
 const availableProps = computed(() =>
   Object.values((props.list.$metadata as ModelType).props).filter(
-    (p) => !(p.role == "foreignKey" && p.navigationProp),
+    (p) => !isShownAsNavigation(p),
   ),
 );
 

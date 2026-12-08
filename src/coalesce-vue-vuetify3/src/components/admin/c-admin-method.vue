@@ -293,7 +293,7 @@ import type {
 import { MethodForSpec } from "../c-metadata-component";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
 import CAdminDisplay from "./c-admin-display.vue";
-import { getAdminItemRoute } from "./util";
+import { getAdminItemRoute, isShownAsNavigation } from "./util";
 
 defineOptions({
   name: "c-admin-method",
@@ -386,7 +386,7 @@ const resultProps = computed((): Property[] => {
     (p) =>
       ((p.hidden ?? 0) & area) == 0 &&
       p.role != "collectionNavigation" &&
-      !(p.role == "foreignKey" && p.navigationProp),
+      !isShownAsNavigation(p),
   );
 });
 

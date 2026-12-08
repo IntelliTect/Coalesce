@@ -45,9 +45,9 @@ An optional [ListViewModel](/stacks/vue/layers/viewmodels.md) that will be used 
 
 Sets where the model name and the page's main buttons go. `toolbar`, the default, puts them all in the table's toolbar. `page` moves them into a header above the table: the model name with the row count and the type's description, then the toolbar actions, the Actions menu (when `methods` is `menu`) and Create. The toolbar keeps search, filters, columns, Reload and Edit. `none` leaves the model name out and keeps every button in the toolbar.
 
-<Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
+<Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 
-Shows the list's static methods in a [c-admin-methods](/stacks/vue/coalesce-vue-vuetify/components/c-admin-methods.md) card below the table (`below`), or in an Actions menu in the toolbar (`menu`). `fillHeight` always uses the menu.
+Shows the list's static methods in a [c-admin-methods](/stacks/vue/coalesce-vue-vuetify/components/c-admin-methods.md) card of expansion panels below the table (`panels`), or in an Actions menu in the toolbar (`menu`). `fillHeight` always uses the menu.
 
 <Prop def="color?: string = 'primary'" lang="ts" />
 

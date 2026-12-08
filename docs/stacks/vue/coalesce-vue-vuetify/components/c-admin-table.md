@@ -53,9 +53,9 @@ Turns edit mode on and off. Optional; bind it with `v-model:editable` to read or
 
 Sets whether the toolbar shows the model name and the buttons a page header would otherwise show. `toolbar`, the default, shows them all. `none` leaves the model name out. `page` also leaves out Create, the toolbar actions and the Actions menu, for a page that shows them in its own header.
 
-<Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
+<Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 
-Sets whether the toolbar has an Actions menu for the list's static methods. `menu` adds it. With `below`, the table shows no methods, and [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md) shows them under the table.
+Sets whether the toolbar has an Actions menu for the list's static methods. `menu` adds it. With `panels`, the table shows no methods, and [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md) shows them under the table.
 
 <Prop def="color?: string = 'primary'" lang="ts" />
 

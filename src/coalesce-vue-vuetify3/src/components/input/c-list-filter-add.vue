@@ -7,16 +7,11 @@
         variant="text"
         aria-label="Filter"
       >
-        <v-badge
-          :model-value="!!activeCount"
-          :content="activeCount"
-          location="top start"
-          floating
-          color="secondary"
-        >
-          <v-icon :start="$vuetify.display.mdAndUp">fa fa-filter</v-icon>
-        </v-badge>
-        <span class="hidden-sm-and-down">Filter</span>
+        <c-admin-icon-label
+          icon="fa fa-filter"
+          label="Filter"
+          :badge="activeCount"
+        />
       </v-btn>
     </template>
     <v-card
@@ -57,6 +52,8 @@ import { HiddenAreas, type ListViewModel } from "coalesce-vue";
 import { useListFilters, type FilterInfo } from "./use-list-filters";
 import { useFilterBarState } from "./use-filter-bar";
 import { useMenuKeyboard } from "./use-menu-keyboard";
+import { shownProperty } from "../admin/util";
+import CAdminIconLabel from "../admin/c-admin-icon-label.vue";
 
 defineOptions({
   name: "c-list-filter-add",
@@ -76,11 +73,7 @@ const bar = computed(() => useFilterBarState(props.list));
 const open = ref(false);
 const search = ref("");
 
-// A foreign key is hidden from lists; its navigation property is what's shown.
-const shownProp = (f: FilterInfo): any =>
-  f.propMeta!.role == "foreignKey" && f.propMeta!.navigationProp
-    ? f.propMeta!.navigationProp
-    : f.propMeta;
+const shownProp = (f: FilterInfo): any => shownProperty(f.propMeta!);
 
 const addable = computed(() => {
   const q = search.value.toLowerCase();

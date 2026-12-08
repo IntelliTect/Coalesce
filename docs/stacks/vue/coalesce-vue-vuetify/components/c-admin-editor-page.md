@@ -51,15 +51,15 @@ Sets how the card around the content looks. `elevated` gives it a shadow, `outli
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-Sets how much room the toolbar takes. `compact` makes it shorter.
+Sets how much room the toolbar and the fields take. `compact` makes the toolbar shorter and the fields tighter.
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
 Sets where the record's title and the editor's buttons go. `toolbar`, the default, puts them all in the editor's toolbar. `page` replaces the toolbar with a header above the editor: a breadcrumb to the list, the record's name and the type's description, then the toolbar actions, the Actions menu (when `methods` is `menu`), and Save, Delete and Reload. `none` keeps the toolbar and its buttons without the title.
 
-<Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
+<Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 
-Shows the model's instance methods in a [c-admin-methods](/stacks/vue/coalesce-vue-vuetify/components/c-admin-methods.md) card below the editor (`below`), or in an Actions menu with the other actions (`menu`).
+Shows the model's instance methods in a [c-admin-methods](/stacks/vue/coalesce-vue-vuetify/components/c-admin-methods.md) card of expansion panels below the editor (`panels`), or in an Actions menu with the other actions (`menu`).
 
 See [Appearance and Layout](/stacks/vue/admin-pages.md#appearance-and-layout) for the values and how to set them app-wide.
 

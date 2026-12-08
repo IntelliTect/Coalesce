@@ -68,7 +68,7 @@
     </c-admin-editor>
 
     <c-admin-methods
-      v-if="props.methods == 'below'"
+      v-if="props.methods == 'panels'"
       class="c-admin-editor-page--methods"
       tag="section"
       :model="viewModel"
@@ -125,7 +125,7 @@ const rawProps = withDefaults(
     density?: AdminDensity;
     /** Where the title and actions go: the editor's toolbar, a header above the editor, or the toolbar without the title. */
     titlePlacement?: AdminTitlePlacement;
-    /** The model's instance methods: in a card below the editor, or in an Actions menu. */
+    /** The model's instance methods: expansion panels in a card below the editor, or an Actions menu. */
     methods?: AdminMethods;
   }>(),
   {
@@ -134,7 +134,7 @@ const rawProps = withDefaults(
     variant: "outlined",
     density: "default",
     titlePlacement: "toolbar",
-    methods: "below",
+    methods: "panels",
   },
 );
 const props = useAdminDefaults(rawProps, "CAdminEditorPage");

@@ -3,7 +3,7 @@ import { useDefaults } from "vuetify";
 export type AdminVariant = "elevated" | "outlined" | "tonal" | "flat";
 export type AdminDensity = "default" | "compact";
 export type AdminTitlePlacement = "toolbar" | "page" | "none";
-export type AdminMethods = "below" | "menu";
+export type AdminMethods = "panels" | "menu";
 export type AdminPagination = "toolbar" | "footer" | "both";
 export type AdminTableToolbarLayout = "one-row" | "two-row" | string[][];
 
@@ -12,7 +12,7 @@ const allowed: Record<string, readonly unknown[]> = {
   variant: ["elevated", "outlined", "tonal", "flat"],
   density: ["default", "compact"],
   titlePlacement: ["toolbar", "page", "none"],
-  methods: ["below", "menu"],
+  methods: ["panels", "menu"],
   pagination: ["toolbar", "footer", "both"],
 };
 
@@ -45,6 +45,11 @@ export function adminToolbarColor(color: string | null | undefined) {
     return { color: undefined, class: "c-admin-toolbar--plain", style: {} };
   }
   return { color, class: "c-admin-toolbar--solid", style: {} };
+}
+
+/** Where a table's methods go. A filled-height table has no room for them below it. */
+export function adminTableMethods(methods: AdminMethods, fillHeight: boolean) {
+  return fillHeight ? "menu" : methods;
 }
 
 /** The props and classes that give an admin card its surface. */

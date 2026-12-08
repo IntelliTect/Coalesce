@@ -82,7 +82,7 @@
     </c-admin-table>
 
     <c-admin-methods
-      v-if="effectiveMethods == 'below'"
+      v-if="effectiveMethods == 'panels'"
       class="c-admin-table-page--methods"
       tag="section"
       :model="listVM"
@@ -102,6 +102,7 @@ import { useRouter } from "vue-router";
 import { HiddenAreas, ListViewModel, ModelType } from "coalesce-vue";
 import { useAdminExtensions } from "../../composables/useAdminExtensions";
 import {
+  adminTableMethods,
   useAdminDefaults,
   type AdminDensity,
   type AdminMethods,
@@ -151,8 +152,8 @@ const rawProps = defineProps({
   },
   /** Fill the window below the app bar, scrolling the rows inside with the column headings pinned. */
   fillHeight: { type: Boolean, default: false },
-  /** The list's static methods: in a card below the table, or in an Actions menu. */
-  methods: { type: String as PropType<AdminMethods>, default: "below" },
+  /** The list's static methods: expansion panels in a card below the table, or an Actions menu. */
+  methods: { type: String as PropType<AdminMethods>, default: "panels" },
 });
 const props = useAdminDefaults(rawProps, "CAdminTablePage");
 
@@ -206,9 +207,8 @@ const toolbarActionsExtension = computed(() =>
   resolve(metadata.value, "tableToolbarActions"),
 );
 
-// A filled-height page has no room for methods below the table.
 const effectiveMethods = computed(() =>
-  props.fillHeight ? "menu" : props.methods,
+  adminTableMethods(props.methods, props.fillHeight),
 );
 
 const slots = useSlots();

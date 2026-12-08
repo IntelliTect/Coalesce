@@ -34,7 +34,7 @@ Sets how the card around the content looks. `elevated` gives it a shadow, `outli
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-Sets how much room the toolbar takes. `compact` makes it shorter.
+Sets how much room the toolbar and the fields take. `compact` makes the toolbar shorter and the fields tighter.
 
 <Prop def="titlePlacement?: 'toolbar' | 'none' = 'toolbar'" lang="ts" />
 
@@ -44,9 +44,9 @@ Sets whether the toolbar shows the model and record names. `none` leaves them ou
 
 Show the toolbar.
 
-<Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
+<Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 
-Sets whether the toolbar has an Actions menu for the model's instance methods. `menu` adds it. With `below`, the editor shows no methods, and [c-admin-editor-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor-page.md) shows them under the editor.
+Sets whether the toolbar has an Actions menu for the model's instance methods. `menu` adds it. With `panels`, the editor shows no methods, and [c-admin-editor-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor-page.md) shows them under the editor.
 
 <Prop def="deletable?: boolean = true" lang="ts" />
 

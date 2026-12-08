@@ -83,7 +83,7 @@ type Props = {
   toolbarLayout: "one-row" | "two-row";
   pagination: "toolbar" | "footer" | "both";
   fillHeight: boolean;
-  methods: "below" | "menu";
+  methods: "panels" | "menu";
 };
 
 // c-admin-table-page's own defaults.
@@ -95,7 +95,7 @@ const defaults: Props = {
   toolbarLayout: "one-row",
   pagination: "footer",
   fillHeight: false,
-  methods: "below",
+  methods: "panels",
 };
 
 const presets: { key: string; title: string; props: Props }[] = [
@@ -158,7 +158,7 @@ const knobs: { prop: keyof Props; options: any[] }[] = [
   { prop: "toolbarLayout", options: ["one-row", "two-row"] },
   { prop: "pagination", options: ["footer", "toolbar", "both"] },
   { prop: "fillHeight", options: [false, true] },
-  { prop: "methods", options: ["below", "menu"] },
+  { prop: "methods", options: ["panels", "menu"] },
 ];
 
 const optionTitle = (o: unknown) =>

@@ -1,0 +1,260 @@
+<template>
+  <div class="admin-look" :class="{ 'admin-look--fill': look.fillHeight }">
+    <v-defaults-provider
+      :defaults="{
+        VSelect: { density: 'compact', variant: 'outlined', hideDetails: true },
+      }"
+    >
+      <div class="admin-look__controls">
+        <v-btn-toggle
+          v-model="page"
+          mandatory
+          divided
+          density="compact"
+          variant="outlined"
+        >
+          <v-btn value="table" size="small">Table</v-btn>
+          <v-btn value="editor" size="small">Editor</v-btn>
+          <v-btn value="audit" size="small">Audit log</v-btn>
+        </v-btn-toggle>
+        <v-select
+          v-if="page != 'audit'"
+          v-model="type"
+          :items="types"
+          label="Type"
+          class="admin-look__type"
+        />
+        <v-select
+          :model-value="activePreset"
+          :items="presets"
+          item-value="key"
+          label="Preset"
+          placeholder="Custom"
+          persistent-placeholder
+          @update:model-value="
+            (key: string) =>
+              Object.assign(look, presets.find((p) => p.key == key)!.props)
+          "
+        />
+        <v-select
+          v-for="k in knobs"
+          :key="k.prop"
+          v-model="look[k.prop]"
+          :items="k.options.map((o) => ({ value: o, title: optionTitle(o) }))"
+          :label="k.prop"
+        />
+      </div>
+    </v-defaults-provider>
+
+    <c-admin-table-page
+      v-if="page == 'table'"
+      :key="type + look.fillHeight"
+      :type="type"
+      class="pa-0"
+      v-bind="look"
+    />
+    <c-admin-editor-page
+      v-else-if="page == 'editor' && editorId != null"
+      :id="editorId"
+      :key="type + editorId"
+      :type="type"
+      class="pa-0"
+      v-bind="pick(editorProps)"
+    />
+    <c-admin-audit-log-page
+      v-else-if="page == 'audit'"
+      type="AuditLog"
+      class="pa-0"
+      v-bind="pick(auditProps)"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from "vue";
+import { ListViewModel } from "coalesce-vue";
+import $metadata from "@/metadata.g";
+
+type Props = {
+  variant: "elevated" | "outlined" | "tonal" | "flat";
+  color: "" | "primary";
+  density: "default" | "compact";
+  titlePlacement: "toolbar" | "page" | "none";
+  toolbarLayout: "one-row" | "two-row";
+  pagination: "toolbar" | "footer" | "both";
+  fillHeight: boolean;
+  methods: "below" | "menu";
+};
+
+// c-admin-table-page's own defaults.
+const defaults: Props = {
+  variant: "outlined",
+  color: "primary",
+  density: "default",
+  titlePlacement: "toolbar",
+  toolbarLayout: "one-row",
+  pagination: "footer",
+  fillHeight: false,
+  methods: "below",
+};
+
+const presets: { key: string; title: string; props: Props }[] = [
+  {
+    key: "classic",
+    title: "Classic (6.x)",
+    props: {
+      ...defaults,
+      variant: "elevated",
+      toolbarLayout: "two-row",
+      pagination: "both",
+    },
+  },
+  { key: "refresh", title: "Refresh (7.0 defaults)", props: defaults },
+  {
+    key: "datatable",
+    title: "Data table",
+    props: {
+      ...defaults,
+      variant: "flat",
+      color: "",
+      titlePlacement: "page",
+      methods: "menu",
+    },
+  },
+  {
+    key: "quiet",
+    title: "Quiet",
+    props: {
+      ...defaults,
+      variant: "flat",
+      color: "",
+      density: "compact",
+      titlePlacement: "page",
+      methods: "menu",
+    },
+  },
+  {
+    key: "grid",
+    title: "Grid",
+    props: {
+      ...defaults,
+      density: "compact",
+      fillHeight: true,
+      methods: "menu",
+    },
+  },
+  {
+    key: "tonal",
+    title: "Tonal",
+    props: { ...defaults, variant: "tonal", titlePlacement: "page" },
+  },
+];
+
+const knobs: { prop: keyof Props; options: any[] }[] = [
+  { prop: "variant", options: ["elevated", "outlined", "tonal", "flat"] },
+  { prop: "color", options: ["primary", ""] },
+  { prop: "density", options: ["default", "compact"] },
+  { prop: "titlePlacement", options: ["toolbar", "page", "none"] },
+  { prop: "toolbarLayout", options: ["one-row", "two-row"] },
+  { prop: "pagination", options: ["footer", "toolbar", "both"] },
+  { prop: "fillHeight", options: [false, true] },
+  { prop: "methods", options: ["below", "menu"] },
+];
+
+const optionTitle = (o: unknown) =>
+  o === true ? "on" : o === false ? "off" : o === "" ? '""' : String(o);
+
+const look = reactive<Props>({ ...defaults });
+
+const activePreset = computed(
+  () =>
+    presets.find((p) =>
+      (Object.keys(defaults) as (keyof Props)[]).every(
+        (k) => p.props[k] == look[k],
+      ),
+    )?.key ?? null,
+);
+
+// A filled page has no room for methods below the table.
+watch(
+  () => look.fillHeight,
+  (fill) => {
+    if (fill) look.methods = "menu";
+  },
+);
+
+const editorProps = [
+  "variant",
+  "color",
+  "density",
+  "titlePlacement",
+  "methods",
+] as const;
+const auditProps = [
+  "variant",
+  "color",
+  "density",
+  "titlePlacement",
+  "fillHeight",
+] as const;
+const pick = (names: readonly (keyof Props)[]) =>
+  Object.fromEntries(names.map((k) => [k, look[k]]));
+
+const page = ref<"table" | "editor" | "audit">("table");
+
+// Metadata has a `props` key, which v-select would read as item props.
+const types = Object.values($metadata.types)
+  .filter((t) => t.type == "model")
+  .map((t) => ({ value: t.name, title: t.displayName }))
+  .sort((a, b) => a.title.localeCompare(b.title));
+const type = ref("Person");
+
+// The editor shows the type's first record.
+const editorId = ref<string | number | null>(null);
+watch(
+  [page, type],
+  async () => {
+    if (page.value != "editor") return;
+    editorId.value = null;
+    const list = new ListViewModel.typeLookup![type.value]();
+    list.$pageSize = 1;
+    await list.$load();
+    editorId.value = (list.$items[0] as any)?.$primaryKey ?? null;
+  },
+  { immediate: true },
+);
+</script>
+
+<style lang="scss">
+.admin-look {
+  .admin-look__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+
+    .v-select {
+      flex: 0 0 auto;
+      width: 132px;
+    }
+    .admin-look__type {
+      width: 170px;
+    }
+  }
+
+  // A filled page takes the room under the controls rather than the window's height.
+  &.admin-look--fill {
+    height: calc(100vh - var(--v-layout-top) - 24px);
+    display: flex;
+    flex-direction: column;
+
+    .c-admin-table-page--fill,
+    .c-admin-audit-log-page--fill {
+      height: auto;
+      flex: 1 1 0;
+      min-height: 0;
+    }
+  }
+}
+</style>

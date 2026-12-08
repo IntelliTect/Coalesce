@@ -7,16 +7,6 @@
         </router-link>
       </v-toolbar-title>
 
-      <v-btn
-        :variant="panelOpen ? 'flat' : 'tonal'"
-        color="primary"
-        class="ml-2"
-        prepend-icon="fa fa-sliders"
-        @click="panelOpen = !panelOpen"
-      >
-        Admin lab
-      </v-btn>
-
       <!-- <div class="nav-items"> -->
       <v-switch
         v-model="darkMode"
@@ -53,27 +43,13 @@
       <!-- </div> -->
     </v-app-bar>
 
-    <v-navigation-drawer
-      v-model="panelOpen"
-      location="right"
-      width="340"
-      :scrim="false"
-    >
-      <LabPanel />
-    </v-navigation-drawer>
-
     <v-main>
       <router-view v-slot="{ Component }">
         <!-- https://stackoverflow.com/questions/52847979/what-is-router-view-key-route-fullpath -->
         <component :is="Component" ref="routerView" :key="$route.path" />
       </router-view>
 
-      <AIChat
-        v-if="!hideChat"
-        title="OmniTool"
-        endpoint="chatAgent"
-        class="right-0"
-      />
+      <AIChat title="OmniTool" endpoint="chatAgent" class="right-0" />
     </v-main>
 
     <CAppUpdateAlert />
@@ -85,8 +61,6 @@ import { computed } from "vue";
 import { useTheme } from "vuetify";
 import $metadata from "@/metadata.g";
 import AIChat from "@/components/AIChat.vue";
-import LabPanel from "@/proposals/LabPanel.vue";
-import { panelOpen, hideChat } from "@/proposals/state";
 
 const theme = useTheme();
 const darkMode = computed({

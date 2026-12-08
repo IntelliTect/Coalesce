@@ -49,7 +49,7 @@
         class="c-admin-table--grid"
         :editable="editable"
         :list="viewModel"
-        :fill="props.fillHeight"
+        :fill-height="props.fillHeight"
         :table-props="
           props.density == 'compact' ? { density: 'compact' } : undefined
         "

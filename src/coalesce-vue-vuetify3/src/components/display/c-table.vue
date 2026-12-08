@@ -4,17 +4,17 @@
     class="c-table"
     :class="{
       'c-table--editable': editable,
-      'c-table--fill': fill,
+      'c-table--fill': fillHeight,
     }"
   >
     <c-loader-status
       :loaders="{ 'no-initial-content': [listVm.$load], ...loaders }"
       progress-absolute
-      :fill="fill"
+      :fill-height="fillHeight"
     >
       <v-table
         style="--v-table-header-height: 40px"
-        :fixed-header="fill || undefined"
+        :fixed-header="fillHeight || undefined"
         v-bind="tableProps"
       >
         <thead>
@@ -153,7 +153,7 @@ const props = defineProps<{
   tableProps?: VTable["$props"];
 
   /** Fill the height given by the parent, scrolling the rows inside with the column headings pinned. */
-  fill?: boolean;
+  fillHeight?: boolean;
 }>();
 
 type ViewModelType =

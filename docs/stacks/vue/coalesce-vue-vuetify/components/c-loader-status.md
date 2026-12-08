@@ -143,7 +143,7 @@ Specify if space should be reserved for the progress indicator. If set to false,
 
 Positions the progress bar absolutely. This can be useful in compact interfaces where extra space for the progress bar is undesirable, allowing the progress bar to potentially overlap content while active.
 
-<Prop def="fill?: boolean" lang="ts" />
+<Prop def="fillHeight?: boolean" lang="ts" />
 
 Takes the height its parent gives it and passes that height to its content.
 

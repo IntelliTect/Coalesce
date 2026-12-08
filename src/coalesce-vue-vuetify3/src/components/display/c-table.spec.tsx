@@ -14,11 +14,11 @@ describe("CTable", () => {
     }));
   });
 
-  test("fill pins the headings and fills the loader", async () => {
+  test("fillHeight pins the headings and fills the loader", async () => {
     const list = new PersonListViewModel();
     await list.$load();
 
-    const wrapper = mountApp(() => <CTable list={list} fill />);
+    const wrapper = mountApp(() => <CTable list={list} fillHeight />);
     await flushPromises();
 
     expect(wrapper.find(".c-table").classes()).toContain("c-table--fill");

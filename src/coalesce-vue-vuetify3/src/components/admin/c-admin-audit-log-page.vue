@@ -117,7 +117,7 @@
             'no-initial-content no-error-content': [listVm.$load],
           }"
           progress-absolute
-          :fill="props.fillHeight"
+          :fill-height="props.fillHeight"
         >
           <v-table
             class="c-audit-logs--table"

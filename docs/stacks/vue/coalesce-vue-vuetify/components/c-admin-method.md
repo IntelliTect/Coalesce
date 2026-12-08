@@ -32,7 +32,7 @@ An [ViewModel](/stacks/vue/layers/viewmodels.md) or [ListViewModel](/stacks/vue/
 
 True if the `model` should have its `$load` invoked after a successful invocation of the method.
 
-<Prop def="fill?: boolean = false" lang="ts" />
+<Prop def="fillHeight?: boolean = false" lang="ts" />
 
 Fill the height given by the parent, such as a dialog with a maximum height. The inputs stay in place and the result scrolls under them.
 

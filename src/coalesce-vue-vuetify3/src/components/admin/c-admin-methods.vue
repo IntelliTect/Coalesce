@@ -98,7 +98,7 @@
           :model="model"
           :for="active"
           :autoReloadModel="autoReloadModel"
-          fill
+          fill-height
         />
       </v-card>
     </v-dialog>

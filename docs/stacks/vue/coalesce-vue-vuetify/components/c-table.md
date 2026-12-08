@@ -60,7 +60,7 @@ If true, properties in each table cell will be rendered with [c-input](/stacks/v
 
 If true, properties in each table cell will be rendered with [c-admin-display](/stacks/vue/coalesce-vue-vuetify/components/c-admin-display.md) instead of [c-display](/stacks/vue/coalesce-vue-vuetify/components/c-display.md).
 
-<Prop def="fill?: boolean" lang="ts" />
+<Prop def="fillHeight?: boolean" lang="ts" />
 
 Fill the height given by the parent. Rows scroll inside, under pinned column headings. The parent must give the table a bounded height, for example as a flex item in a column of fixed height.
 

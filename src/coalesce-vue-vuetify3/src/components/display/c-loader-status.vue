@@ -6,7 +6,7 @@
     tag="div"
     :class="{
       'has-progress-placeholder': usePlaceholder,
-      'c-loader-status--fill': fill,
+      'c-loader-status--fill': fillHeight,
     }"
   >
     <!-- Outer div is needed because a transition can't be a child of another transition  -->
@@ -175,9 +175,8 @@ const props = withDefaults(
        * progress bar to potentially overlap content while active. */
       progressAbsolute?: boolean;
 
-      /** Fills the space the parent gives it, as a flex column, and hands that space
-       * down to the slot content so that content can scroll inside a bounded box. */
-      fill?: boolean;
+      /** Takes the height the parent gives it and passes that height to the slot content. */
+      fillHeight?: boolean;
 
       /** The height of the progress bar in pixels */
       height?: number;

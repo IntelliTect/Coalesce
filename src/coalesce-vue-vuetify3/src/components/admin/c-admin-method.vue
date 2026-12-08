@@ -1,5 +1,5 @@
 <template>
-  <div class="c-method c-admin-form" :class="{ 'c-method--fill': fill }">
+  <div class="c-method c-admin-form" :class="{ 'c-method--fill': fillHeight }">
     <div
       class="c-method--section c-method--form c-admin-form--rows"
       :class="{ 'c-method--params': filteredParams.length }"
@@ -319,7 +319,7 @@ const props = defineProps<{
   autoReloadModel?: boolean;
 
   /** Fill the height given by the parent, scrolling the result under the inputs. */
-  fill?: boolean;
+  fillHeight?: boolean;
 }>();
 
 const fileDownloadKind = ref<"preview" | "download">("preview");
@@ -542,7 +542,7 @@ function downloadFileResult() {
   }
 }
 
-// ---- The result scrolls inside a maximum height, or inside the parent with `fill` ----
+// ---- The result scrolls inside a maximum height, or inside the parent with `fillHeight` ----
 // Scroll shadows: the shadows stay at the box's edges while the surface-colored covers
 // move with the content and hide them at either end.
 @mixin scroll-shadows {

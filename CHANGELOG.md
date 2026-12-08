@@ -14,7 +14,7 @@
 - Admin pages: added props for their look and layout: `variant`, `density`, `titlePlacement` (including a page header), `methods` (an Actions menu with dialogs), and for tables `toolbarLayout`, `pagination` and `fillHeight`. Apps can set them for every page with Vuetify's `defaults`. Page components gained `#title`, `#description` and `#append` slots and expose `metadata` and `listRoute`.
 - `c-admin-table-toolbar`: added `layout`, which arranges the toolbar from named parts, with a `#part-<name>` slot for each part and for app-defined parts.
 - Added `c-list-filter-chips`, a filter bar with an editor for each filter that fits its type.
-- `c-table` and `c-loader-status`: added `fill`. `c-table`: added the `#header-append` slot and the `contextmenu:header` event.
+- `c-table`, `c-loader-status` and `c-admin-method`: added `fillHeight`. `c-table`: added the `#header-append` slot and the `contextmenu:header` event.
 - `c-admin-table` column headings have a menu to sort, filter or hide the column.
 - `c-display` shows booleans as "Yes" and "No".
 - `c-admin-audit-log-page`: long property values are collapsed to two lines, with a link that opens the full old and new values in a dialog.

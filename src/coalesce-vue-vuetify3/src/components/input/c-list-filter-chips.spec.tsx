@@ -152,4 +152,28 @@ describe("CListFilterChips", () => {
       false,
     );
   });
+
+  test("adds a filter from the keyboard", async () => {
+    const list = new PersonListViewModel();
+
+    const wrapper = mountApp(() => <CListFilterChips list={list} />);
+    await wrapper.find(".c-list-filter-add").trigger("click");
+    await delay(1);
+
+    const input = document.querySelector<HTMLInputElement>(
+      ".c-list-filter-add--menu input",
+    )!;
+    input.value = "first";
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    await delay(1);
+    await flushPromises();
+
+    expect(
+      document.querySelector(".c-list-filter-chips--editor-title")?.textContent,
+    ).toBe("First Name");
+  });
 });

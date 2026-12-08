@@ -11,9 +11,15 @@
         <span class="hidden-sm-and-down">Columns</span>
       </v-btn>
     </template>
-    <v-card class="c-admin-table-columns--menu" min-width="240">
+    <v-card
+      ref="card"
+      class="c-admin-table-columns--menu"
+      min-width="240"
+      tabindex="-1"
+      @keydown.capture="onKeydown"
+    >
       <v-text-field
-        v-if="availableProps.length > 10"
+        v-if="hasSearch"
         v-model="search"
         aria-label="Find a column"
         placeholder="Find a column…"
@@ -24,10 +30,16 @@
         hide-details
         autofocus
       />
-      <v-list density="compact" max-height="420">
+      <v-list
+        v-model:navigation-index="navIndex"
+        navigation-strategy="track"
+        density="compact"
+        max-height="420"
+      >
         <v-list-item
-          v-for="prop in shownProps"
+          v-for="(prop, i) in shownProps"
           :key="prop.name"
+          :index="i"
           :class="'c-admin-table-columns--' + prop.name"
           :title="prop.displayName"
           @click="toggle(prop.name)"
@@ -69,8 +81,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import type { ListViewModel, ModelType } from "coalesce-vue";
+import { useMenuKeyboard } from "../input/use-menu-keyboard";
 
 defineOptions({
   name: "c-admin-table-columns",
@@ -107,4 +120,28 @@ function toggle(name: string) {
     ? current.filter((c) => c != name)
     : [...current, name];
 }
+
+const hasSearch = computed(() => availableProps.value.length > 10);
+const { navIndex, onKeydown } = useMenuKeyboard(
+  shownProps,
+  (p) => toggle(p.name),
+  search,
+);
+
+// Without a search field to focus, the menu takes focus so the arrow keys work.
+const card = useTemplateRef<{ $el: HTMLElement }>("card");
+watch(open, async (o) => {
+  navIndex.value = -1;
+  if (o && !hasSearch.value) {
+    await nextTick();
+    card.value?.$el.focus();
+  }
+});
 </script>
+
+<style lang="scss">
+// Focused only to take the arrow keys; the highlighted item shows where they are.
+.c-admin-table-columns--menu:focus {
+  outline: none;
+}
+</style>

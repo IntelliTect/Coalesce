@@ -19,7 +19,11 @@
         <span class="hidden-sm-and-down">Filter</span>
       </v-btn>
     </template>
-    <v-card class="c-list-filter-add--menu" min-width="260">
+    <v-card
+      class="c-list-filter-add--menu"
+      min-width="260"
+      @keydown.capture="onKeydown"
+    >
       <v-text-field
         v-model="search"
         aria-label="Find a filter"
@@ -31,10 +35,16 @@
         hide-details
         autofocus
       />
-      <v-list density="compact" max-height="360">
+      <v-list
+        v-model:navigation-index="navIndex"
+        navigation-strategy="track"
+        density="compact"
+        max-height="360"
+      >
         <v-list-item
-          v-for="f in addable"
+          v-for="(f, i) in addable"
           :key="f.key"
+          :index="i"
           :class="'c-list-filter-add--' + f.key"
           :title="f.displayName"
           @click="add(f.key)"
@@ -45,10 +55,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, toRef } from "vue";
+import { computed, nextTick, ref, toRef, watch } from "vue";
 import { HiddenAreas, type ListViewModel } from "coalesce-vue";
 import { useListFilters, type FilterInfo } from "./use-list-filters";
 import { useFilterBarState } from "./use-filter-bar";
+import { useMenuKeyboard } from "./use-menu-keyboard";
 
 defineOptions({
   name: "c-list-filter-add",
@@ -100,4 +111,11 @@ async function add(key: string) {
   await nextTick();
   bar.value.openKey = key;
 }
+
+const { navIndex, onKeydown } = useMenuKeyboard(
+  addable,
+  (f) => add(f.key),
+  search,
+);
+watch(open, () => (navIndex.value = -1));
 </script>

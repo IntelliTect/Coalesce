@@ -1,7 +1,7 @@
-import { ref, watch, type Ref } from "vue";
+import { nextTick, ref, watch, type Ref } from "vue";
 
 /** Arrow keys, Home and End move a highlight through a menu's list, and Enter or Space picks the highlighted item.
- * Bind `navIndex` to a `v-list` with `navigation-strategy="track"`, and `onKeydown` to the menu's content in the capture phase. */
+ * Give the item at `navIndex` the class `c-menu-keyboard--highlighted`, and bind `onKeydown` to the menu's content in the capture phase. */
 export function useMenuKeyboard<T>(
   items: Ref<readonly T[]>,
   pick: (item: T) => void,
@@ -45,8 +45,15 @@ export function useMenuKeyboard<T>(
         return;
     }
     e.preventDefault();
-    // The list would otherwise move its highlight a second time.
+    // The list would otherwise move focus a second time.
     e.stopPropagation();
+
+    const menu = e.currentTarget as HTMLElement | null;
+    nextTick(() =>
+      menu
+        ?.querySelector(".c-menu-keyboard--highlighted")
+        ?.scrollIntoView({ block: "nearest" }),
+    );
   }
 
   return { navIndex, onKeydown };

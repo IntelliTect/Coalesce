@@ -51,7 +51,7 @@
       />
       <c-admin-editor-actions
         :model="model"
-        :deletable="deletable"
+        :deletable="props.deletable"
         @deleted="emit('deleted')"
       />
     </v-toolbar>

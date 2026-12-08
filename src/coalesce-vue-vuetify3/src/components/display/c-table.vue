@@ -215,12 +215,19 @@ const resizeObserver = new ResizeObserver(() => {
   updateClampTitles();
 });
 
-// A filled table keeps its size as rows load, so the ResizeObserver alone misses new rows.
+// A filled table keeps its size as rows load or columns change, so the ResizeObserver alone misses them.
 watch(
   () => {
     const list = props.list;
     const rows = list.$modelOnlyMode ? list.$modelItems : list.$items;
-    return [list.$load.result, rows, rows?.length];
+    return [
+      list.$load.result,
+      rows,
+      rows?.length,
+      props.props,
+      props.editable,
+      props.tableProps,
+    ];
   },
   () =>
     nextTick(() => {

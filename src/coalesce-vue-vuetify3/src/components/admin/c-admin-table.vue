@@ -124,7 +124,7 @@
                 @click="filterColumn(header.prop!)"
               />
               <v-list-item
-                v-if="effectiveColumns.length > 1"
+                v-if="effectiveColumns.length > 1 && !$vuetify.display.xs"
                 title="Hide column"
                 prepend-icon="fa fa-eye-slash"
                 @click="hideColumn(header.prop!)"

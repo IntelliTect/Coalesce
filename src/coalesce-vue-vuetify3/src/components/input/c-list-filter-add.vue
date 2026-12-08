@@ -35,17 +35,14 @@
         hide-details
         autofocus
       />
-      <v-list
-        v-model:navigation-index="navIndex"
-        navigation-strategy="track"
-        density="compact"
-        max-height="360"
-      >
+      <v-list density="compact" max-height="360">
         <v-list-item
           v-for="(f, i) in addable"
           :key="f.key"
-          :index="i"
-          :class="'c-list-filter-add--' + f.key"
+          :class="[
+            'c-list-filter-add--' + f.key,
+            { 'c-menu-keyboard--highlighted': i == navIndex },
+          ]"
           :title="f.displayName"
           @click="add(f.key)"
         />

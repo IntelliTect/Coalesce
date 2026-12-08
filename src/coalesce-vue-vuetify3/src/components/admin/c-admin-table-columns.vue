@@ -30,17 +30,14 @@
         hide-details
         autofocus
       />
-      <v-list
-        v-model:navigation-index="navIndex"
-        navigation-strategy="track"
-        density="compact"
-        max-height="420"
-      >
+      <v-list density="compact" max-height="420">
         <v-list-item
           v-for="(prop, i) in shownProps"
           :key="prop.name"
-          :index="i"
-          :class="'c-admin-table-columns--' + prop.name"
+          :class="[
+            'c-admin-table-columns--' + prop.name,
+            { 'c-menu-keyboard--highlighted': i == navIndex },
+          ]"
           :title="prop.displayName"
           @click="toggle(prop.name)"
         >

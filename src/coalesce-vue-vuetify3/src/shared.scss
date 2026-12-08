@@ -203,3 +203,8 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 .c-admin-surface--tonal .c-admin-form .v-field--variant-outlined {
   background: rgb(var(--v-theme-surface));
 }
+
+// A menu item highlighted from the keyboard; see use-menu-keyboard.ts.
+.v-list-item.c-menu-keyboard--highlighted > .v-list-item__overlay {
+  opacity: var(--v-focus-opacity);
+}

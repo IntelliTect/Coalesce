@@ -113,7 +113,7 @@ In each row, everything after the last `spacer` stays right-aligned when the row
 
 Buttons show only their icons below Vuetify's `md` breakpoint. On phones (`xs`):
 
-- The `columns`, `editable` (except while editing), `page-arrows`, `range`, `page-size` and `divider` parts are hidden.
+- The `columns`, `editable` (except while editing), `page-arrows`, `range`, `page-size` and `divider` parts are hidden, and [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md)'s column heading menus don't offer Hide column.
 - `page` shows as previous and next buttons.
 - In a row with both `title` and `search`, the right-aligned parts move up beside the title, and the search starts the next line.
 

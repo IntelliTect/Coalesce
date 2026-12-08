@@ -162,6 +162,7 @@
                 :variant="item.$bulkSavePreview().isDirty ? 'elevated' : 'text'"
                 :loading="item.$bulkSave.isLoading"
                 icon
+                :density="props.density"
                 @click="item.$bulkSave()"
               >
                 <!-- Using an <i> directly is more performant than v-icon. -->
@@ -172,6 +173,7 @@
                 :title="canEdit || hasInstanceMethods ? 'Edit' : 'View'"
                 variant="text"
                 icon
+                :density="props.density"
                 :to="getItemRoute(item)"
               >
                 <i
@@ -188,6 +190,7 @@
                 title="Delete"
                 variant="text"
                 icon
+                :density="props.density"
                 :loading="item.$delete.isLoading"
                 @click="deleteItemWithConfirmation(item)"
               >

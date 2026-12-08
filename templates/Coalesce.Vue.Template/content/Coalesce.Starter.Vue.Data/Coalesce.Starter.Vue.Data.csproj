@@ -31,14 +31,14 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <!--#endif -->
     <!--#if(AIChat) -->
-    <PackageReference Include="Microsoft.SemanticKernel" Version="1.82.0" />
-    <PackageReference Include="Microsoft.SemanticKernel.Agents.Core" Version="1.82.0" />
+    <PackageReference Include="Microsoft.SemanticKernel" Version="1.83.0" />
+    <PackageReference Include="Microsoft.SemanticKernel.Agents.Core" Version="1.83.0" />
     <!--#endif -->
     <!--#if(KeyVault) -->
-    <PackageReference Include="Aspire.Azure.Security.KeyVault" Version="17.0.0" />
+    <PackageReference Include="Aspire.Azure.Security.KeyVault" Version="17.0.1" />
     <!--#endif -->
     <!--#if(BlobStorage) -->
-    <PackageReference Include="Aspire.Azure.Storage.Blobs" Version="17.0.0" />
+    <PackageReference Include="Aspire.Azure.Storage.Blobs" Version="17.0.1" />
     <!--#endif -->
   </ItemGroup>
 </Project>

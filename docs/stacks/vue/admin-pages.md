@@ -116,47 +116,6 @@ The table props apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/c
 | `pagination` | `toolbar`, `footer`, `both` | `footer` |
 | `fillHeight` | Fills the window below the app bar. Rows scroll inside, under pinned column headings, and methods move to a menu. `c-admin-table-page` also defaults to 25 rows per page. | `false` |
 
-### Styling with CSS
-
-Some looks need only CSS:
-
-``` css
-/* Striped rows */
-.c-admin-table tbody tr:nth-child(even) td {
-  background: rgba(var(--v-theme-on-surface), 0.035);
-}
-
-/* Lines between columns */
-.c-admin-table th,
-.c-admin-table td {
-  border-right: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
-}
-
-/* Uppercase column headings */
-.c-admin-table thead th {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-/* Row actions shown only while the pointer is over the row */
-@media (hover: hover) {
-  .c-admin-table--actions .v-btn {
-    opacity: 0;
-  }
-  .c-admin-table tbody tr:hover .c-admin-table--actions .v-btn,
-  .c-admin-table--actions .v-btn:focus-visible {
-    opacity: 1;
-  }
-}
-
-/* A tinted toolbar, with color="" on the page */
-.c-admin-table-toolbar.c-admin-toolbar--plain {
-  background: rgba(var(--v-theme-primary), 0.1) !important;
-  border-bottom: none;
-}
-```
-
 ### App-wide defaults
 
 Set defaults on the page components. They pass their values to the components inside them, so defaults set on `CAdminTable` or `CTable` don't apply within a page.
@@ -195,7 +154,7 @@ createVuetify({
 
 ### Fitting into a page
 
-The page components render a `v-container`. Pass `class="pa-0"` to remove its padding where the app's layout already provides it. Their slots add content around the admin content:
+The page components have slots for content around the table or editor:
 
 - `#title` replaces the model or record name, wherever `titlePlacement` puts it.
 - `#description` replaces the type's description.

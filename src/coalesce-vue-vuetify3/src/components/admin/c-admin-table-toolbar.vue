@@ -464,6 +464,7 @@ function addItem(meta: ModelType, route: string) {
     // Sized to the last page's number, so the next arrow doesn't move.
     > span {
       display: inline-block;
+      text-align: center;
     }
   }
   .c-list-page,

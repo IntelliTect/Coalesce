@@ -611,7 +611,8 @@ defineExpose({
 }
 
 .c-audit-logs--table {
-  --v-table-header-height: auto !important;
+  // The same heading height as c-table.
+  --v-table-header-height: 40px !important;
 
   &.v-table > .v-table__wrapper > table > tbody > tr > td {
     padding-top: 4px;

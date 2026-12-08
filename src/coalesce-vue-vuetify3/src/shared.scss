@@ -118,24 +118,27 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   }
 }
 
-// ---- Admin toolbars (`color` and `toolbarVariant`) ----
+// ---- Admin card titles: toolbar and dialog headings ----
+.c-admin-card-title {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  letter-spacing: normal !important;
+  line-height: 1.5 !important;
+  white-space: nowrap;
+}
+.c-admin-card-title--secondary {
+  font-weight: 400 !important;
+}
+// Level with the title of c-admin-table-toolbar, which isn't a v-toolbar.
+.v-toolbar .c-admin-card-title {
+  margin-inline-start: 16px;
+}
+
+// ---- Admin toolbars (`color`) ----
 .c-admin-toolbar--plain {
   background: transparent !important;
   color: inherit !important;
   border-bottom: $admin-border;
-}
-.c-admin-toolbar--tonal {
-  background: color-mix(
-    in srgb,
-    var(--c-admin-toolbar-color) 10%,
-    transparent
-  ) !important;
-  color: inherit !important;
-
-  .v-toolbar-title,
-  .c-admin-table-toolbar--model-name {
-    color: var(--c-admin-toolbar-color);
-  }
 }
 .c-admin-toolbar--solid {
   // Buttons take the toolbar's text color rather than keeping their own.
@@ -160,10 +163,16 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   // Containment gives no intrinsic width, which would collapse a shrink-to-fit parent.
   min-width: min(100%, 280px);
 }
+// The rows of one group share a label column, as wide as their longest label up to 180px.
+.c-admin-form--rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
 .c-admin-form--row,
 .c-admin-editor--row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   row-gap: 4px;
   align-items: start;
   padding: 6px 0;
@@ -177,14 +186,15 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 .c-admin-form--value:only-child {
   grid-column: 1 / -1;
 }
-@container (min-width: 560px) {
-  .c-admin-form--row,
-  .c-admin-editor--row {
-    grid-template-columns: 180px minmax(0, 1fr);
+@container (min-width: 400px) {
+  .c-admin-form--rows {
+    grid-template-columns: fit-content(180px) minmax(0, 1fr);
     column-gap: 12px;
   }
   .c-admin-form--label,
   .c-admin-editor--label-col {
+    // Wide enough for a method's "Result" label, so the column doesn't jump when it appears.
+    min-width: 64px;
     text-align: right;
     // Centres one line of label text against a 40px compact input.
     padding-top: 10px;

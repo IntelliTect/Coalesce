@@ -29,7 +29,7 @@
 <script setup lang="ts">
 import { computed, toRef } from "vue";
 import { ListViewModel, valueDisplay } from "coalesce-vue";
-import { useListFilters } from "./use-list-filters";
+import { useListFilters, type FilterInfo } from "./use-list-filters";
 
 defineOptions({
   name: "c-list-filter-chips",
@@ -50,14 +50,28 @@ const chips = computed(() =>
     .map((f) => ({
       key: f.key,
       displayName: f.displayName,
-      text: f.isNull
-        ? "No value"
-        : f.propMeta
-          ? (valueDisplay(f.value, f.propMeta) ?? "")
-          : String(f.value),
+      text: chipText(f),
       remove: f.remove,
     })),
 );
+
+function chipText(f: FilterInfo) {
+  if (f.isNull) return "No value";
+  try {
+    const meta = f.propMeta;
+    if (!meta) return String(f.value);
+    // Foreign key filters parse to an array of keys while their metadata stays scalar.
+    const values =
+      Array.isArray(f.value) && meta.type != "collection" ? f.value : [f.value];
+    if (meta.type == "boolean") {
+      return values.map((v) => (v ? "Yes" : "No")).join(", ");
+    }
+    return values.map((v) => valueDisplay(v, meta) ?? "").join(", ");
+  } catch {
+    // Unparsable filter value, e.g. typed into the URL by hand.
+    return String(props.list.$params.filter?.[f.key] ?? "");
+  }
+}
 
 function clear() {
   for (const chip of chips.value) chip.remove();

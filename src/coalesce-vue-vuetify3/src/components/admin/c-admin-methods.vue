@@ -13,7 +13,9 @@
       density="compact"
       :color="toolbar.color"
     >
-      <v-toolbar-title style="flex: 0 1 auto"> Actions </v-toolbar-title>
+      <v-toolbar-title class="c-admin-card-title" style="flex: 0 1 auto">
+        Actions
+      </v-toolbar-title>
     </v-toolbar>
     <v-expansion-panels class="c-methods" variant="accordion">
       <v-expansion-panel
@@ -72,12 +74,11 @@
 
     <v-dialog
       :model-value="!!active"
-      max-width="640"
-      scrollable
+      width="640"
       @update:model-value="(v: boolean) => !v && (active = null)"
     >
       <v-card v-if="active" class="c-admin-methods--dialog">
-        <v-card-title class="c-admin-methods--dialog-title">
+        <v-card-title class="c-admin-methods--dialog-title c-admin-card-title">
           {{ active.displayName }}
           <v-spacer />
           <v-btn
@@ -92,13 +93,12 @@
           {{ active.description }}
         </v-card-subtitle>
         <v-divider />
-        <v-card-text>
-          <c-admin-method
-            :model="model"
-            :for="active"
-            :autoReloadModel="autoReloadModel"
-          />
-        </v-card-text>
+        <c-admin-method
+          :model="model"
+          :for="active"
+          :autoReloadModel="autoReloadModel"
+          fill
+        />
       </v-card>
     </v-dialog>
   </div>
@@ -118,7 +118,6 @@ import {
   adminSurface,
   adminToolbarColor,
   useAdminDefaults,
-  type AdminToolbarVariant,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
 
@@ -140,23 +139,17 @@ const rawProps = withDefaults(
 
     /** The card's surface. */
     variant?: AdminVariant;
-
-    /** A solid toolbar in `color`, or a tint of it. */
-    toolbarVariant?: AdminToolbarVariant;
   }>(),
   {
     color: "primary",
     layout: "panels",
     variant: "outlined",
-    toolbarVariant: "flat",
   },
 );
 const props = useAdminDefaults(rawProps, "CAdminMethods");
 
 const surface = computed(() => adminSurface(props.variant));
-const toolbar = computed(() =>
-  adminToolbarColor(props.color, props.toolbarVariant),
-);
+const toolbar = computed(() => adminToolbarColor(props.color));
 
 const viewModel = computed((): AnyViewModel => {
   const model = props.model;
@@ -197,6 +190,38 @@ const active = ref<Method | null>(null);
 }
 .c-admin-methods--menu-root {
   display: contents;
+}
+// The method pads itself, so its divider and result table reach the dialog's or panel's edges.
+.c-admin-methods--dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+
+  > * {
+    flex: none;
+  }
+  > .c-method {
+    flex: 0 1 auto;
+  }
+
+  .c-method {
+    --c-method-inset: 24px;
+  }
+  .c-method--form {
+    padding-block: 12px;
+  }
+}
+.c-methods {
+  .v-expansion-panel-text__wrapper {
+    padding-inline: 0;
+  }
+  .c-method {
+    --c-method-inset: 24px;
+  }
+  // A full-width line here would read as the line between two methods.
+  .c-method--result {
+    border-top: none;
+  }
 }
 .c-admin-methods--dialog-title {
   display: flex;

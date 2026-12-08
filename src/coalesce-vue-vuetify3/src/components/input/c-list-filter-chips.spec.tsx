@@ -38,4 +38,15 @@ describe("CListFilterChips", () => {
     await wrapper.find(".c-list-filter-chips--clear").trigger("click");
     expect(list.$params.filter).toEqual({ gender: "1" });
   });
+
+  test("shows foreign key and unparsable filters without breaking", () => {
+    const list = new PersonListViewModel();
+    list.$params.filter = { companyId: "3,7", personId: "abc" };
+
+    const wrapper = mount(() => <CListFilterChips list={list} />);
+
+    expect(
+      wrapper.findAll(".c-list-filter-chips--chip").map((c) => c.text()),
+    ).toEqual(["Company: 3, 7", "Person Id: abc"]);
+  });
 });

@@ -62,22 +62,17 @@
       :autoSave
       :page-sizes="[10, 25, 100, 500]"
       :variant="props.variant"
-      :toolbar-variant="props.toolbarVariant"
       :density="props.density"
       :title-placement="props.titlePlacement"
-      :header-style="props.headerStyle"
-      :lines="props.lines"
-      :row-actions="props.rowActions"
       :toolbar-layout="props.toolbarLayout"
       :filters="props.filters"
       :pagination="props.pagination"
-      :frame="props.frame"
       :fill-height="props.fillHeight"
       :methods="effectiveMethods"
       query-bind
     >
       <template v-if="$slots.title" #part-title>
-        <div class="c-admin-table-toolbar--model-name">
+        <div class="c-admin-table-toolbar--model-name c-admin-card-title">
           <slot name="title" :list="listVM" />
         </div>
       </template>
@@ -94,7 +89,6 @@
       :area="HiddenAreas.List"
       :color="props.color"
       :variant="props.variant"
-      :toolbar-variant="props.toolbarVariant"
       auto-reload-model
     ></c-admin-methods>
 
@@ -111,15 +105,10 @@ import {
   useAdminDefaults,
   type AdminDensity,
   type AdminFilters,
-  type AdminFrame,
-  type AdminHeaderStyle,
-  type AdminLines,
   type AdminMethods,
   type AdminPagination,
-  type AdminRowActions,
   type AdminTableToolbarLayout,
   type AdminTitlePlacement,
-  type AdminToolbarVariant,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
 import { useAdminTable } from "./useAdminTable";
@@ -145,28 +134,11 @@ const rawProps = defineProps({
   },
   /** The card's surface. */
   variant: { type: String as PropType<AdminVariant>, default: "outlined" },
-  /** A solid toolbar in `color`, or a tint of it. */
-  toolbarVariant: {
-    type: String as PropType<AdminToolbarVariant>,
-    default: "flat",
-  },
   density: { type: String as PropType<AdminDensity>, default: "default" },
   /** Where the model name goes: the table's toolbar, a header above the table, or nowhere. */
   titlePlacement: {
     type: String as PropType<AdminTitlePlacement>,
     default: "toolbar",
-  },
-  /** The look of the column headings. */
-  headerStyle: {
-    type: String as PropType<AdminHeaderStyle>,
-    default: "tinted",
-  },
-  /** How rows are separated. */
-  lines: { type: String as PropType<AdminLines>, default: "rows" },
-  /** Show row actions always, or only while the pointer is over the row. */
-  rowActions: {
-    type: String as PropType<AdminRowActions>,
-    default: "always",
   },
   /** Which controls the toolbar shows, in which order: a named layout, or rows of part names. */
   toolbarLayout: {
@@ -180,8 +152,6 @@ const rawProps = defineProps({
     type: String as PropType<AdminPagination>,
     default: "footer",
   },
-  /** `table` draws a box around the table itself. */
-  frame: { type: String as PropType<AdminFrame>, default: "none" },
   /** Fill the window below the app bar, scrolling the rows inside with the column headings pinned. */
   fillHeight: { type: Boolean, default: false },
   /** The list's static methods: in a card below the table, or in an Actions menu. */

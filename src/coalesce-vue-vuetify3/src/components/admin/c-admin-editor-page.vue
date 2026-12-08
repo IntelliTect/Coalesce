@@ -50,7 +50,6 @@
       :model="viewModel"
       :color="props.color"
       :variant="props.variant"
-      :toolbar-variant="props.toolbarVariant"
       :density="props.density"
       :title-placement="props.titlePlacement == 'none' ? 'none' : 'toolbar'"
       :toolbar="props.titlePlacement != 'page'"
@@ -77,7 +76,6 @@
       auto-reload-model
       :color="props.color"
       :variant="props.variant"
-      :toolbar-variant="props.toolbarVariant"
     />
 
     <slot name="append" :model="viewModel" />
@@ -105,7 +103,6 @@ import {
   type AdminDensity,
   type AdminMethods,
   type AdminTitlePlacement,
-  type AdminToolbarVariant,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
 import { useAdminEditor } from "./useAdminEditor";
@@ -125,8 +122,6 @@ const rawProps = withDefaults(
 
     /** The card's surface. */
     variant?: AdminVariant;
-    /** A solid toolbar in `color`, or a tint of it. */
-    toolbarVariant?: AdminToolbarVariant;
     density?: AdminDensity;
     /** Where the title and actions go: the editor's toolbar, a header above the editor, or the toolbar without the title. */
     titlePlacement?: AdminTitlePlacement;
@@ -137,7 +132,6 @@ const rawProps = withDefaults(
     color: "primary",
     autoSave: "auto",
     variant: "outlined",
-    toolbarVariant: "flat",
     density: "default",
     titlePlacement: "toolbar",
     methods: "below",

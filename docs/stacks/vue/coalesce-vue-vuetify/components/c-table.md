@@ -56,17 +56,11 @@ The text contents of one or more extra `th` elements to render in the table. Eac
 
 If true, properties in each table cell will be rendered with [c-input](/stacks/vue/coalesce-vue-vuetify/components/c-input.md). Non-editable properties will be rendered in accordance with the value of the `admin` prop.
 
+The table becomes a grid: each input fills its cell, read-only cells are shaded, and the focused cell is outlined.
+
 <Prop def="admin: boolean = false" lang="ts" />
 
 If true, properties in each table cell will be rendered with [c-admin-display](/stacks/vue/coalesce-vue-vuetify/components/c-admin-display.md) instead of [c-display](/stacks/vue/coalesce-vue-vuetify/components/c-display.md).
-
-<Prop def="headerStyle?: 'plain' | 'tinted' | 'caps' = 'plain'" lang="ts" />
-
-The look of the column headings.
-
-<Prop def="lines?: 'rows' | 'grid' | 'zebra' = 'rows'" lang="ts" />
-
-How rows are separated: lines between rows, a full grid, or alternating shading.
 
 <Prop def="fill?: boolean" lang="ts" />
 

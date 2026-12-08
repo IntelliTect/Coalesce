@@ -83,6 +83,15 @@ function facetKind(f: FilterInfo) {
   return null;
 }
 
+/** A filter's parsed value, or undefined when it can't be parsed (e.g. typed into the URL by hand). */
+function safeValue(f: FilterInfo) {
+  try {
+    return f.value;
+  } catch {
+    return undefined;
+  }
+}
+
 interface Facet {
   key: string;
   displayName: string;
@@ -106,9 +115,10 @@ const facets = computed((): Facet[] =>
     .map((f) => {
       if (facetKind(f) == "enum") {
         const itemType = (f.propMeta as any).itemType;
-        const selected: any[] = (
-          f.isActive && Array.isArray(f.value) ? f.value : []
-        ).filter((v: any) => v != null);
+        const value = f.isActive ? safeValue(f) : undefined;
+        const selected: any[] = (Array.isArray(value) ? value : []).filter(
+          (v: any) => v != null,
+        );
         return {
           key: f.key,
           displayName: f.displayName,
@@ -127,7 +137,8 @@ const facets = computed((): Facet[] =>
         };
       }
 
-      const selected = f.isActive && !f.isNull ? [f.value] : [];
+      const value = f.isActive && !f.isNull ? safeValue(f) : undefined;
+      const selected = value === undefined ? [] : [value];
       return {
         key: f.key,
         displayName: f.displayName,

@@ -369,9 +369,9 @@ function render() {
     }
   } else if (meta.type === "boolean") {
     if (valueString === "true") {
-      valueString = "✓";
+      valueString = "Yes";
     } else if (valueString === "false") {
-      valueString = "✗";
+      valueString = "No";
     }
   }
 

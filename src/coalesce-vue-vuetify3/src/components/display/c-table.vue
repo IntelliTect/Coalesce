@@ -5,8 +5,6 @@
     :class="{
       'c-table--editable': editable,
       'c-table--fill': fill,
-      ['c-table--header-' + headerStyle]: headerStyle != 'plain',
-      ['c-table--lines-' + lines]: lines != 'rows',
     }"
   >
     <c-loader-status
@@ -59,7 +57,13 @@
             <td
               v-for="prop in effectiveProps"
               :key="prop.name"
-              :class="['prop-' + prop.name]"
+              :class="[
+                'prop-' + prop.name,
+                editable &&
+                  (isPropReadOnly(prop, item)
+                    ? 'c-table--cell-readonly'
+                    : 'c-table--cell-input'),
+              ]"
               class="text-xs-left"
             >
               <component
@@ -71,7 +75,7 @@
                 hide-details="auto"
                 hint=""
                 density="compact"
-                variant="outlined"
+                variant="plain"
                 rows="1"
                 auto-grow
                 validate-on="eager"
@@ -129,34 +133,22 @@ import { useAdminOverrides } from "../../composables/useAdminOverrides";
 import CInput from "../input/c-input.vue";
 import CDisplay from "./c-display.vue";
 
-const props = withDefaults(
-  defineProps<{
-    list: TList;
+const props = defineProps<{
+  list: TList;
 
-    /** The names of properties on the listed items to be shown as columns. */
-    props?: string[];
-    admin?: boolean;
-    editable?: boolean;
-    extraHeaders?: Array<{ header: string; isFixed: boolean }> | Array<string>;
-    loaders?: any;
+  /** The names of properties on the listed items to be shown as columns. */
+  props?: string[];
+  admin?: boolean;
+  editable?: boolean;
+  extraHeaders?: Array<{ header: string; isFixed: boolean }> | Array<string>;
+  loaders?: any;
 
-    /** Additional props to pass to VTable */
-    tableProps?: VTable["$props"];
+  /** Additional props to pass to VTable */
+  tableProps?: VTable["$props"];
 
-    /** The look of the column headings. */
-    headerStyle?: "plain" | "tinted" | "caps";
-
-    /** How rows are separated: lines between rows, a full grid, or alternating shading. */
-    lines?: "rows" | "grid" | "zebra";
-
-    /** Fill the height given by the parent, scrolling the rows inside with the column headings pinned. */
-    fill?: boolean;
-  }>(),
-  {
-    headerStyle: "plain",
-    lines: "rows",
-  },
-);
+  /** Fill the height given by the parent, scrolling the rows inside with the column headings pinned. */
+  fill?: boolean;
+}>();
 
 type ViewModelType =
   TList extends ListViewModel<any, any, infer TViewModel> ? TViewModel : never;
@@ -213,9 +205,14 @@ const resizeObserver = new ResizeObserver(() => {
   updateClampTitles();
 });
 
+// A filled table keeps its size as rows load, so the ResizeObserver alone misses new rows.
 watch(
   () => props.list.$items,
-  () => nextTick(updateClampTitles),
+  () =>
+    nextTick(() => {
+      checkHorizontalScrollbar();
+      updateClampTitles();
+    }),
   { flush: "post" },
 );
 
@@ -302,12 +299,18 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     max-height: 50px;
     max-width: 150px;
   }
+  // Edit mode is a grid: each cell is its input, outlined by the column and row lines.
   &.c-table--editable .v-table tr {
     td {
       padding: 0px 0px;
     }
     th {
       padding: 0px 8px;
+    }
+    th,
+    td {
+      border-right: thin solid
+        rgba(var(--v-border-color), var(--v-border-opacity));
     }
     td {
       .v-field {
@@ -322,18 +325,56 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       .v-input__slot {
         margin-bottom: 0px;
       }
+      // Plain fields keep top padding for a floating label; these cells have none.
+      // The append icons below get the same padding, to stay level with the text.
       .v-field__input {
-        padding-left: 6px;
+        padding: 4px 8px;
+      }
+      .v-field__append-inner {
+        padding-top: 4px;
+        padding-bottom: 4px;
         padding-right: 6px;
+      }
+      .v-select__selection {
+        min-width: 0;
+      }
+      .v-select__selection-text {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .v-input__details {
+        padding: 0 8px 4px;
       }
 
       textarea {
         line-height: 1.1;
       }
     }
+    td.c-table--cell-input:focus-within {
+      box-shadow: inset 0 0 0 2px rgb(var(--v-theme-primary));
+    }
+    td.c-table--cell-input:has(.v-input--error) {
+      box-shadow: inset 0 0 0 1px rgb(var(--v-theme-error));
+      &:focus-within {
+        box-shadow: inset 0 0 0 2px rgb(var(--v-theme-error));
+      }
+    }
+    td.c-table--cell-readonly {
+      background: rgba(var(--v-theme-on-surface), 0.04);
+    }
     td:not(.c-admin-table--actions) > *:not(.v-input) {
       display: block;
       padding: 10px 8px;
+    }
+    // Read-only values stay one line, like the inputs beside them. The full text is in the tooltip.
+    // Margin, not padding: the clamp clips at its padding edge, which would show part of the next line.
+    td.c-table--cell-readonly > .c-table--clamp {
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+      padding: 0;
+      margin: 10px 8px;
     }
   }
 
@@ -357,13 +398,6 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     overflow-wrap: break-word;
   }
 
-  &.c-table--header-tinted,
-  &.c-table--header-caps {
-    thead th {
-      font-weight: 600;
-      white-space: nowrap;
-    }
-  }
   // Compact rows stay one line high.
   .v-table--density-compact {
     th,
@@ -375,31 +409,6 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       line-clamp: 1;
     }
   }
-  &.c-table--header-tinted thead th {
-    background-color: rgba(var(--v-theme-on-surface), 0.045);
-  }
-  &.c-table--header-caps thead th {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-
-  &.c-table--lines-grid {
-    th,
-    td {
-      border-right: thin solid
-        rgba(var(--v-border-color), var(--v-border-opacity));
-    }
-  }
-  &.c-table--lines-zebra tbody {
-    td {
-      border-bottom: none !important;
-    }
-    tr:nth-child(even) td {
-      background-color: rgba(var(--v-theme-on-surface), 0.035);
-    }
-  }
-
   &.c-table--fill {
     display: flex;
     flex-direction: column;
@@ -414,14 +423,6 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     .v-table__wrapper {
       flex: 1 1 0;
       min-height: 0;
-    }
-    // Sticky headings must be opaque, or rows show through as they scroll under.
-    &.c-table--header-tinted thead th {
-      background-color: rgb(var(--v-theme-surface));
-      background-image: linear-gradient(
-        rgba(var(--v-theme-on-surface), 0.045),
-        rgba(var(--v-theme-on-surface), 0.045)
-      );
     }
     thead th.fixed-column-right {
       z-index: 3;

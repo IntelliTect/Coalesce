@@ -6,19 +6,21 @@
 - Removed the `coalesce_generate` MCP tool, which was created back when agents didn't support terminal auto-approvals. Update your projects' agent guidance to instead run `dotnet coalesce` in your `.Web` project.
 - The default `color` of `c-datetime-picker` is now `primary` instead of `secondary`. Pass `color="secondary"` to restore the previous appearance.
 - `ListViewModel.$startAutoSave`/`$useAutoSave` options are now typed against the list's item type, so `predicate` receives an item rather than the list, matching runtime behavior.
-- Admin pages have a new default look: outlined cards, a primary toolbar on every page, tinted column headings, a one-row table toolbar, chips for active filters, and page controls only under the table. The admin pages docs list the props that restore the previous look.
-- `c-admin-table-toolbar` renders a `v-sheet` instead of a `v-toolbar`, and Reload is an icon button. `c-admin-editor` property rows and `c-admin-method` parameters are no longer `v-row`/`v-col`; their labels sit beside the inputs, or above them in containers narrower than 560px.
+- Admin pages have a new default look: outlined cards, a primary toolbar on every page, one-line column headings, a one-row table toolbar, chips for active filters, and page controls only under the table. The admin pages docs list the props that get close to the previous look.
+- `c-admin-table-toolbar` renders a `v-sheet` instead of a `v-toolbar`, and Reload is an icon button. `c-admin-editor` property rows and `c-admin-method` parameters are no longer `v-row`/`v-col`; their labels sit beside the inputs in a column as wide as the longest label (up to 180px), or above them in containers narrower than 400px. `c-admin-method` shows its result under Execute instead of beside it, and shows models and objects as a table or as label and value rows instead of text.
 - `c-admin-table-page` and `c-admin-editor-page` no longer add a `50vh` bottom margin.
 - `c-admin-audit-log-page`'s card now has the class `c-admin-audit-log-page--card` instead of repeating `c-admin-audit-log-page`.
 - `c-table` clamps long cell text to three lines and 48 characters wide, and its loading bar overlays the table instead of reserving space above it.
+- `c-display` shows booleans as "Yes" and "No" instead of ✓ and ✗.
+- `c-table` with `editable` is laid out as a grid: inputs use the `plain` variant and fill their cells, columns are separated by lines, read-only cells are shaded and show one line, and the focused cell is outlined.
 
 ## Frontend
 - Added `adminExtensions` option to `createCoalesceVuetify()`, allowing per-type or global extension components to be injected into admin pages. Supported extension points: `tableToolbarActions`, `editorToolbarActions`, `editorActions`, `tableRowActions`, `tablePageHeader`, and `editorPageHeader`. Each corresponding component also exposes a slot for conventional per-instance customization.
 - Added `adminOverrides` option to `createCoalesceVuetify()`, allowing custom Vue components to replace the default input and/or display components used in admin pages (`c-admin-editor`, `c-admin-method`, `c-table`) for specific model properties, method parameters, or method return values.
-- Admin pages: added props for their look and layout: `variant`, `toolbarVariant`, `density`, `titlePlacement` (including a page header), `methods` (an Actions menu with dialogs), and for tables `headerStyle`, `lines`, `rowActions`, `toolbarLayout`, `filters`, `pagination`, `frame` and `fillHeight`. They read app-wide defaults from Vuetify's `defaults`. Page components gained `#title`, `#description` and `#append` slots and expose `metadata` and `listRoute`.
+- Admin pages: added props for their look and layout: `variant`, `density`, `titlePlacement` (including a page header), `methods` (an Actions menu with dialogs), and for tables `toolbarLayout`, `filters`, `pagination` and `fillHeight`. They read app-wide defaults from Vuetify's `defaults`. Page components gained `#title`, `#description` and `#append` slots and expose `metadata` and `listRoute`.
 - `c-admin-table-toolbar`: added `layout`, which arranges the toolbar from named parts, with a `#part-<name>` slot for each part and for app-defined parts.
 - Added `c-list-filter-chips` and `c-list-filter-facets`.
-- `c-table`: added `headerStyle`, `lines` and `fill`. `c-loader-status`: added `fill`.
+- `c-table` and `c-loader-status`: added `fill`.
 - API callers (`ItemApiState`, `ListApiState`) are now awaitable. `await caller` now resolves to `caller.result` after the current operation is complete, or resolves immediately to the previous result if no operation is in progress.
 - `useAppUpdateCheck` now also listens for Vite's `vite:preloadError` event, showing the update notification when dynamic imports fail due to stale chunks after a deployment.
 - `useAppUpdateCheck` now persists the observed build in `sessionStorage` (keyed by a fingerprint of loaded script URLs), enabling detection of server updates after a browser discards and restores a tab from cached HTML.

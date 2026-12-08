@@ -279,6 +279,20 @@ describe("CAdminTableToolbar", () => {
       ]);
     });
 
+    test("two-row keeps two rows with the title and paging elsewhere", async () => {
+      const list = await loadedList();
+      const wrapper = mount(() => (
+        <CAdminTableToolbar
+          list={list}
+          layout="two-row"
+          titlePlacement="page"
+          pagination="footer"
+        />
+      ));
+
+      expect(rowParts(wrapper)).toEqual([["reload"], ["search", "filters"]]);
+    });
+
     test("custom layout renders parts in order, with custom parts from slots", async () => {
       const list = await loadedList();
       const wrapper = mount(() => (

@@ -56,6 +56,22 @@ export function getRefNavRoute(
   }
 }
 
+/** The admin editor route for a model instance, or undefined if the admin routes aren't registered. */
+export function getAdminItemRoute(router: Router, item: Model) {
+  const meta = item.$metadata as ModelType;
+  if (meta.type != "model") return undefined;
+  const id = (item as any)[meta.keyProp.name];
+  if (id == null) return undefined;
+  try {
+    return router.resolve({
+      name: "coalesce-admin-item",
+      params: { type: meta.name, id: String(mapToDto(id, meta.keyProp)) },
+    }).fullPath;
+  } catch {
+    return undefined;
+  }
+}
+
 export function copyParamsToNewViewModel(
   vm: ViewModel,
   params: ListParameters,

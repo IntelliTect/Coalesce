@@ -4,8 +4,6 @@
     :class="[
       'type-' + metadata.name,
       surface.class,
-      'c-admin-table--frame-' + props.frame,
-      'c-admin-table--row-actions-' + props.rowActions,
       { 'c-admin-table--fill': props.fillHeight },
     ]"
     :variant="surface.variant"
@@ -15,7 +13,6 @@
       :list="viewModel"
       :page-sizes="pageSizes"
       :color="props.color"
-      :toolbar-variant="props.toolbarVariant"
       :density="props.density"
       :layout="props.toolbarLayout"
       :pagination="props.pagination"
@@ -53,8 +50,6 @@
         class="c-admin-table--grid"
         :editable="editable"
         :list="viewModel"
-        :header-style="props.headerStyle"
-        :lines="props.lines"
         :fill="props.fillHeight"
         :table-props="
           props.density == 'compact' ? { density: 'compact' } : undefined
@@ -196,15 +191,10 @@ import {
   useAdminDefaults,
   type AdminDensity,
   type AdminFilters,
-  type AdminFrame,
-  type AdminHeaderStyle,
-  type AdminLines,
   type AdminMethods,
   type AdminPagination,
-  type AdminRowActions,
   type AdminTableToolbarLayout,
   type AdminTitlePlacement,
-  type AdminToolbarVariant,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
 
@@ -226,25 +216,15 @@ const rawProps = withDefaults(
 
     /** The card's surface. */
     variant?: AdminVariant;
-    /** A solid toolbar in `color`, or a tint of it. */
-    toolbarVariant?: AdminToolbarVariant;
     density?: AdminDensity;
     /** `none` leaves the model name out of the toolbar. `page` also leaves out the parts a page header shows. */
     titlePlacement?: AdminTitlePlacement;
-    /** The look of the column headings. */
-    headerStyle?: AdminHeaderStyle;
-    /** How rows are separated. */
-    lines?: AdminLines;
-    /** Show row actions always, or only while the pointer is over the row (touch screens always show them). */
-    rowActions?: AdminRowActions;
     /** Which controls the toolbar shows, in which order: a named layout, or rows of part names. */
     toolbarLayout?: AdminTableToolbarLayout;
     /** Columns & Filters only, plus chips for active filters, or plus quick-filter buttons for enum and boolean properties. */
     filters?: AdminFilters;
     /** Where page controls appear. */
     pagination?: AdminPagination;
-    /** `table` draws a box around the table itself. */
-    frame?: AdminFrame;
     /** Fill the height given by the parent, scrolling the rows inside with the column headings pinned. */
     fillHeight?: boolean;
     /** `menu` puts an Actions menu for the list's static methods in the toolbar. */
@@ -254,16 +234,11 @@ const rawProps = withDefaults(
     autoSave: "auto",
     color: "primary",
     variant: "outlined",
-    toolbarVariant: "flat",
     density: "default",
     titlePlacement: "toolbar",
-    headerStyle: "tinted",
-    lines: "rows",
-    rowActions: "always",
     toolbarLayout: "one-row",
     filters: "chips",
     pagination: "footer",
-    frame: "none",
     fillHeight: false,
     methods: "below",
   },
@@ -522,26 +497,13 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
     margin: 0;
   }
 
-  // ---- Box around the table itself ----
-  &.c-admin-table--frame-table {
-    > .c-admin-table--body {
-      padding: 0 12px 12px;
-    }
-    .c-admin-table--grid {
-      border: $border;
-      border-radius: 10px;
-      overflow: hidden;
-      background: rgb(var(--v-theme-surface));
-    }
-    > .c-admin-table-toolbar.c-admin-toolbar--plain {
-      border-bottom: none;
-    }
-    > .c-admin-table--footer {
-      border-top: none;
-    }
+  .c-table thead th {
+    white-space: nowrap;
   }
+
+  // ---- Tonal: the table sits on its own surface inside the tint ----
   &.c-admin-surface--tonal {
-    padding: 4px 8px;
+    padding: 4px 8px 8px;
     .c-admin-table-toolbar--layout {
       border-radius: 14px;
       margin: 4px 0;
@@ -552,12 +514,10 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
     .c-admin-table--footer {
       border-top: none;
     }
-    .c-table .v-table {
-      background: transparent;
-    }
-    &.c-admin-table--frame-table .c-admin-table--grid {
-      border-color: transparent;
+    .c-admin-table--grid {
       border-radius: 14px;
+      overflow: hidden;
+      background: rgb(var(--v-theme-surface));
     }
   }
   &.c-admin-surface--flat {
@@ -565,45 +525,11 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
       border-top: $border;
       border-bottom: $border;
     }
-    &.c-admin-table--frame-table .c-admin-table--grid {
-      border: $border;
-    }
     .c-admin-toolbar--plain {
       border-bottom: none;
     }
     .c-admin-table--footer {
       border-top: none;
-    }
-  }
-
-  // ---- Row actions shown only on hover, where the device has hover ----
-  @media (hover: hover) {
-    &.c-admin-table--row-actions-hover {
-      .c-admin-table--actions .v-btn {
-        opacity: 0;
-        transition: opacity 0.1s;
-      }
-      tbody tr:hover .c-admin-table--actions .v-btn,
-      .c-admin-table--actions .v-btn:focus-visible {
-        opacity: 1;
-      }
-      .fixed-column-right {
-        background: transparent;
-        backdrop-filter: none;
-        box-shadow: none;
-      }
-      // The heading would sit over the columns scrolled beneath it.
-      thead th.fixed-column-right {
-        color: transparent;
-      }
-      tbody tr:hover .fixed-column-right {
-        background: color-mix(
-          in srgb,
-          rgb(var(--v-theme-surface)) 80%,
-          transparent
-        );
-        backdrop-filter: blur(12px);
-      }
     }
   }
 

@@ -33,7 +33,7 @@
             <slot v-else :name="`part-${part}`" v-bind="slotProps">
               <div
                 v-if="part == 'title'"
-                class="c-admin-table-toolbar--model-name"
+                class="c-admin-table-toolbar--model-name c-admin-card-title"
               >
                 {{ metadata.displayName }}
               </div>
@@ -157,7 +157,6 @@ import {
   type AdminPagination,
   type AdminTableToolbarLayout,
   type AdminTitlePlacement,
-  type AdminToolbarVariant,
 } from "../../composables/useAdminDefaults";
 
 import CAdminCreateBtn from "./c-admin-create-btn.vue";
@@ -171,11 +170,6 @@ const rawProps = defineProps({
   list: { required: true, type: Object as PropType<ListViewModel> },
   pageSizes: { required: false, type: Array as PropType<number[]> },
   color: { required: false, type: String, default: "primary" },
-  /** A solid toolbar in `color`, or a tint of it. */
-  toolbarVariant: {
-    type: String as PropType<AdminToolbarVariant>,
-    default: "flat",
-  },
   density: { type: String as PropType<AdminDensity>, default: "default" },
   /** Which controls appear, in which order: a named layout, or rows of part names. */
   layout: {
@@ -216,9 +210,7 @@ const toolbarActionsExtension = computed(() =>
   resolve(metadata.value, "tableToolbarActions"),
 );
 
-const toolbar = computed(() =>
-  adminToolbarColor(props.color, props.toolbarVariant),
-);
+const toolbar = computed(() => adminToolbarColor(props.color));
 
 const slotProps = computed(() => ({
   list: props.list,
@@ -292,21 +284,11 @@ const rows = computed(() => {
       )
       .filter((row) => row.some((p) => p != "spacer" && p != "divider"));
 
-  let result = filter(
+  const result = filter(
     typeof layout == "string"
       ? (namedLayouts[layout] ?? namedLayouts["one-row"])
       : layout,
   );
-
-  // With the title in a page header and paging in the footer,
-  // the first row of `two-row` would hold only Reload and Edit.
-  if (
-    layout == "two-row" &&
-    props.titlePlacement != "toolbar" &&
-    !pagingInToolbar
-  ) {
-    result = filter(namedLayouts["one-row"]);
-  }
 
   return result.map((row) => {
     const lastSpacer = row.lastIndexOf("spacer");
@@ -368,9 +350,6 @@ function addItem(meta: ModelType, route: string) {
     flex-wrap: wrap;
   }
   .c-admin-table-toolbar--model-name {
-    font-size: 18px;
-    font-weight: 600;
-    white-space: nowrap;
     padding-left: 4px;
   }
   .c-admin-table-toolbar--divider {

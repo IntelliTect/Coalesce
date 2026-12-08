@@ -32,6 +32,10 @@ An [ViewModel](/stacks/vue/layers/viewmodels.md) or [ListViewModel](/stacks/vue/
 
 True if the `model` should have its `$load` invoked after a successful invocation of the method.
 
+<Prop def="fill?: boolean = false" lang="ts" />
+
+Fill the height given by the parent, such as a dialog with a maximum height. The inputs stay in place and the result scrolls under them.
+
 ## Layout
 
-Parameters use the same rows as [c-admin-editor](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor.md#layout): labels beside the inputs, or above them when the method is shown somewhere narrower than 560px. Execute and the result sit under the inputs.
+Parameters use the same rows as [c-admin-editor](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor.md#layout): labels beside the inputs, or above them when the method is shown somewhere narrower than 400px. Execute sits under the inputs, and the result appears below a divider, with the item count for collections and a button to copy it or, for files, to save it. A collection of models or objects shows as a table whose first column links to each model's admin page, and a single model or object shows as label and value rows. A single value shows beside a "Result" label, lined up with the inputs. Other results, and results with a display [override](/stacks/vue/admin-pages.md#customizing-admin-components) for the return value, show as text. Without `fill`, the result scrolls inside a maximum height of 400px.

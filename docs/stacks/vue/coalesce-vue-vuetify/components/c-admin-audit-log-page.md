@@ -48,10 +48,6 @@ The name of a specific property to use for user identification in the audit logs
 
 The card's surface.
 
-<Prop def="toolbarVariant?: 'flat' | 'tonal' = 'flat'" lang="ts" />
-
-A solid toolbar in `color`, or a tint of it.
-
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
 A shorter toolbar and tighter rows.
@@ -59,10 +55,6 @@ A shorter toolbar and tighter rows.
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
 Where the title goes: the toolbar, a header above the card, or nowhere.
-
-<Prop def="headerStyle?: 'plain' | 'tinted' | 'caps' = 'tinted'" lang="ts" />
-
-The look of the column headings.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

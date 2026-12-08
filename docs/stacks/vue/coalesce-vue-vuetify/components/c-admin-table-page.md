@@ -57,25 +57,9 @@ The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar. `""` gives 
 
 The card's surface.
 
-<Prop def="toolbarVariant?: 'flat' | 'tonal' = 'flat'" lang="ts" />
-
-A solid toolbar in `color`, or a tint of it.
-
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
 Compact rows stay one line high, and the toolbar is shorter.
-
-<Prop def="headerStyle?: 'plain' | 'tinted' | 'caps' = 'tinted'" lang="ts" />
-
-The look of the column headings.
-
-<Prop def="lines?: 'rows' | 'grid' | 'zebra' = 'rows'" lang="ts" />
-
-How rows are separated: lines between rows, a full grid, or alternating shading.
-
-<Prop def="rowActions?: 'always' | 'hover' = 'always'" lang="ts" />
-
-Show the row actions always, or only while the pointer is over the row. Devices without hover always show them.
 
 <Prop def="toolbarLayout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
 
@@ -88,10 +72,6 @@ Which controls the toolbar shows, in which order. See [c-admin-table-toolbar](/s
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 
 Where the page controls appear.
-
-<Prop def="frame?: 'none' | 'table' = 'none'" lang="ts" />
-
-`table` draws a box around the table itself, inside the card.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

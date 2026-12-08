@@ -63,12 +63,12 @@
       <h3>
         {{ g.title }} <span>{{ g.sub }}</span>
       </h3>
-      <div v-for="k in g.knobs" :key="k.key" class="lab-panel__knob">
+      <div v-for="k in g.knobs" :key="k.prop" class="lab-panel__knob">
         <div class="lab-panel__knob-label">
-          {{ k.label }} <code>{{ k.prop }}</code>
+          {{ k.label }} <code>{{ attrName(k.prop) }}</code>
         </div>
         <v-chip-group
-          v-model="(config as any)[k.key]"
+          v-model="(config as any)[k.prop]"
           mandatory
           column
           color="primary"
@@ -77,16 +77,16 @@
             v-for="o in k.options"
             :key="String(o)"
             :value="o"
-            :disabled="k.key == 'methods' && o == 'below' && config.fillHeight"
+            :disabled="k.prop == 'methods' && o == 'below' && config.fillHeight"
             size="x-small"
             label
             variant="outlined"
           >
-            {{ o === true ? "on" : o === false ? "off" : o }}
+            {{ o === true ? "on" : o === false ? "off" : o === "" ? '""' : o }}
           </v-chip>
         </v-chip-group>
         <div
-          v-if="k.key == 'methods' && config.fillHeight"
+          v-if="k.prop == 'methods' && config.fillHeight"
           class="lab-panel__hint"
         >
           Fill height leaves no room below the table.
@@ -95,7 +95,7 @@
     </section>
 
     <section>
-      <h3>Usage <span>props that differ from today's defaults</span></h3>
+      <h3>Usage <span>props that differ from the defaults</span></h3>
       <pre class="lab-panel__code">{{ usage }}</pre>
       <v-btn
         size="small"
@@ -120,33 +120,59 @@ import {
   activePreset,
   applyPreset,
   panelOpen,
-  classic,
+  changedProps,
+  propNames,
+  editorPageNames,
+  type LabProps,
 } from "./state";
 
-const groups = [
+const attrName = (prop: string) =>
+  prop.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+
+const groups: {
+  title: string;
+  sub: string;
+  knobs: { prop: keyof LabProps; label: string; options: any[] }[];
+}[] = [
   {
     title: "Look",
     sub: "the refresh",
     knobs: [
-      { key: "surface", label: "Surface", prop: "variant", options: ["elevated", "outlined", "tonal", "flat"] },
-      { key: "toolbarColor", label: "Toolbar colour", prop: "color", options: ["none", "primary", "tonal"] },
-      { key: "headings", label: "Column headings", prop: "header-style", options: ["plain", "tinted", "caps"] },
-      { key: "lines", label: "Row lines", prop: "lines", options: ["rows", "grid", "zebra"] },
-      { key: "density", label: "Density", prop: "density", options: ["default", "compact"] },
-      { key: "rowActions", label: "Row actions", prop: "row-actions", options: ["always", "hover"] },
+      {
+        prop: "variant",
+        label: "Surface",
+        options: ["elevated", "outlined", "tonal", "flat"],
+      },
+      { prop: "color", label: "Color", options: ["", "primary"] },
+      { prop: "density", label: "Density", options: ["default", "compact"] },
     ],
   },
   {
     title: "Structure",
     sub: "the flexibility",
     knobs: [
-      { key: "title", label: "Title", prop: "title", options: ["toolbar", "page", "none"] },
-      { key: "toolbar", label: "Toolbar", prop: "toolbar", options: ["two-row", "one-row"] },
-      { key: "filters", label: "Filters", prop: "filters", options: ["menu", "chips", "facets"] },
-      { key: "pagination", label: "Pagination", prop: "pagination", options: ["toolbar", "footer", "both"] },
-      { key: "frame", label: "Box around table", prop: "frame", options: ["none", "table"] },
-      { key: "fillHeight", label: "Fill height", prop: "fill-height", options: [false, true] },
-      { key: "methods", label: "Methods", prop: "methods", options: ["below", "menu"] },
+      {
+        prop: "titlePlacement",
+        label: "Title",
+        options: ["toolbar", "page", "none"],
+      },
+      {
+        prop: "toolbarLayout",
+        label: "Toolbar layout",
+        options: ["two-row", "one-row"],
+      },
+      {
+        prop: "filters",
+        label: "Filters",
+        options: ["menu", "chips", "facets"],
+      },
+      {
+        prop: "pagination",
+        label: "Pagination",
+        options: ["toolbar", "footer", "both"],
+      },
+      { prop: "fillHeight", label: "Fill height", options: [false, true] },
+      { prop: "methods", label: "Methods", options: ["below", "menu"] },
     ],
   },
 ];
@@ -155,41 +181,22 @@ const route = useRoute();
 
 const usage = computed(() => {
   const type = (route.params.type as string) || "Person";
-  const shared: string[] = [];
-  if (config.surface != classic.surface) shared.push(`variant="${config.surface}"`);
-  if (config.toolbarColor == "primary") shared.push(`color="primary"`);
-  if (config.toolbarColor == "tonal") shared.push(`color="primary"`, `toolbar-variant="tonal"`);
-  if (config.title != classic.title) shared.push(`title="${config.title}"`);
-  if (config.density != classic.density) shared.push(`density="${config.density}"`);
-
-  const table = [...shared];
-  if (config.headings != classic.headings) table.push(`header-style="${config.headings}"`);
-  if (config.lines != classic.lines) table.push(`lines="${config.lines}"`);
-  if (config.rowActions != classic.rowActions) table.push(`row-actions="${config.rowActions}"`);
-  if (config.toolbar != classic.toolbar) table.push(`toolbar="${config.toolbar}"`);
-  if (config.filters != classic.filters) table.push(`filters="${config.filters}"`);
-  if (config.pagination != classic.pagination) table.push(`pagination="${config.pagination}"`);
-  if (config.frame != classic.frame) table.push(`frame="${config.frame}"`);
-  if (config.fillHeight) table.push(`fill-height`);
-  if (config.methods != classic.methods) table.push(`methods="${config.methods}"`);
-
-  const editor = [...shared];
-  if (config.methods != classic.methods) editor.push(`methods="${config.methods}"`);
-
   const tag = (name: string, props: string[]) =>
     `<${name}\n  type="${type}"` +
     props.map((p) => `\n  ${p}`).join("") +
     "\n/>";
 
   return (
-    tag("c-admin-table-page", table) + "\n\n" + tag("c-admin-editor-page", editor)
+    tag("c-admin-table-page", changedProps(propNames)) +
+    "\n\n" +
+    tag("c-admin-editor-page", changedProps(editorPageNames))
   );
 });
 
 const copied = ref(false);
 function copyLink() {
   const q = new URLSearchParams({ host: config.host });
-  for (const k of Object.keys(classic) as (keyof typeof classic)[]) {
+  for (const k of propNames) {
     q.set("lab." + k, String(config[k]));
   }
   navigator.clipboard.writeText(
@@ -261,7 +268,9 @@ function copyLink() {
   }
 
   &__code {
-    font: 12px/1.5 "Roboto Mono", monospace;
+    font:
+      12px/1.5 "Roboto Mono",
+      monospace;
     padding: 8px 10px;
     margin-bottom: 8px;
     border-radius: 6px;

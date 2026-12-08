@@ -49,10 +49,6 @@ The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar. `""` gives 
 
 The card's surface.
 
-<Prop def="toolbarVariant?: 'flat' | 'tonal' = 'flat'" lang="ts" />
-
-A solid toolbar in `color`, or a tint of it.
-
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
 A shorter toolbar and tighter rows.

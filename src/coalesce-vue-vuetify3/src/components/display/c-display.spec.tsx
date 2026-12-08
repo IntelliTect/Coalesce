@@ -187,8 +187,8 @@ describe("CDisplay", () => {
   });
 
   test.each([
-    [true, "✓"],
-    [false, "✗"],
+    [true, "Yes"],
+    [false, "No"],
   ])("boolean %s", async (value, display) => {
     model.isActive = value;
     const wrapper = mount(() => <CDisplay model={model} for="isActive" />);

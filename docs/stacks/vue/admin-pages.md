@@ -102,7 +102,6 @@ These apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/
 |-|-|-|
 | `variant` | `elevated`, `outlined`, `tonal`, `flat` | `outlined` |
 | `color` | Any [color](https://vuetifyjs.com/en/styles/colors/), or `""` for an uncolored toolbar | `primary` |
-| `toolbarVariant` | `flat` (a solid toolbar), `tonal` (a tint of `color`) | `flat` |
 | `density` | `default`, `compact` | `default` |
 | `titlePlacement` | `toolbar`, `page` (a header above the content), `none` | `toolbar` |
 | `methods` | `below` (a card of expansion panels), `menu` (an Actions menu whose items open in a dialog) | `below` |
@@ -113,16 +112,52 @@ These apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/
 
 | Prop | Values | Default |
 |-|-|-|
-| `headerStyle` | `plain`, `tinted`, `caps` | `tinted` |
-| `lines` | `rows`, `grid`, `zebra` | `rows` |
-| `rowActions` | `always`, `hover` (shown while the pointer is over the row; devices without hover always show them) | `always` |
 | `toolbarLayout` | `one-row`, `two-row`, or rows of part names. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts) | `one-row` |
 | `filters` | `menu` (Columns & Filters), `chips` (plus chips for active filters), `facets` (plus quick-filter buttons for enum and boolean properties) | `chips` |
 | `pagination` | `toolbar`, `footer`, `both` | `footer` |
-| `frame` | `none`, `table` (a box around the table itself) | `none` |
 | `fillHeight` | Fills the window below the app bar. Rows scroll inside, under pinned column headings, and methods move to a menu. | `false` |
 
-Long text in table cells is clamped to three lines. The full text shows as a tooltip.
+Long text in table cells is clamped to three lines. The full text shows as a tooltip. Column headings stay on one line.
+
+### Styling with CSS
+
+Some looks need only CSS:
+
+``` css
+/* Striped rows */
+.c-admin-table tbody tr:nth-child(even) td {
+  background: rgba(var(--v-theme-on-surface), 0.035);
+}
+
+/* Lines between columns */
+.c-admin-table th,
+.c-admin-table td {
+  border-right: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+/* Uppercase column headings */
+.c-admin-table thead th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Row actions shown only while the pointer is over the row */
+@media (hover: hover) {
+  .c-admin-table--actions .v-btn {
+    opacity: 0;
+  }
+  .c-admin-table tbody tr:hover .c-admin-table--actions .v-btn,
+  .c-admin-table--actions .v-btn:focus-visible {
+    opacity: 1;
+  }
+}
+
+/* A tinted toolbar, with color="" on the page */
+.c-admin-table-toolbar.c-admin-toolbar--plain {
+  background: rgba(var(--v-theme-primary), 0.1) !important;
+  border-bottom: none;
+}
 
 ### App-wide defaults
 
@@ -142,12 +177,11 @@ const vuetify = createVuetify({
 
 A `<v-defaults-provider>` sets them for part of the app instead.
 
-To restore the look of Coalesce 6:
+To get close to the look of Coalesce 6:
 
 ``` ts
 const legacy = {
   variant: "elevated",
-  headerStyle: "plain",
   toolbarLayout: "two-row",
   filters: "menu",
   pagination: "both",
@@ -157,7 +191,7 @@ createVuetify({
   defaults: {
     CAdminTablePage: legacy,
     CAdminEditorPage: { variant: "elevated" },
-    CAdminAuditLogPage: { variant: "elevated", headerStyle: "plain" },
+    CAdminAuditLogPage: { variant: "elevated" },
   },
 });
 ```

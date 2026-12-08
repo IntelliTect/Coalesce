@@ -45,7 +45,3 @@ The [color](https://vuetifyjs.com/en/styles/colors/) of the card's toolbar. `""`
 <Prop def="variant?: 'elevated' | 'outlined' | 'tonal' | 'flat' = 'outlined'" lang="ts" />
 
 The card's surface.
-
-<Prop def="toolbarVariant?: 'flat' | 'tonal' = 'flat'" lang="ts" />
-
-A solid toolbar in `color`, or a tint of it.

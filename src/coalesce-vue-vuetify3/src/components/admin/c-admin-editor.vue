@@ -14,7 +14,7 @@
       elevation="4"
     >
       <template v-if="props.titlePlacement != 'none'">
-        <v-toolbar-title style="flex: 0 1 auto">
+        <v-toolbar-title class="c-admin-card-title" style="flex: 0 1 auto">
           <template v-if="showContent">
             <span v-if="!canEdit">View</span>
             <span v-else-if="!hasPk">Create</span>
@@ -25,7 +25,10 @@
 
         <v-divider class="ml-4 my-0" vertical></v-divider>
 
-        <v-toolbar-title v-if="hasPk" class="hidden-xs">
+        <v-toolbar-title
+          v-if="hasPk"
+          class="c-admin-card-title c-admin-card-title--secondary hidden-xs"
+        >
           <c-display :model="model"></c-display>
         </v-toolbar-title>
       </template>
@@ -72,7 +75,7 @@
           '': [model.$save, model.$bulkSave, model.$delete],
         }"
       >
-        <v-form ref="form">
+        <v-form ref="form" class="c-admin-form--rows">
           <div
             v-for="prop in showProps"
             :key="prop.name"
@@ -243,7 +246,6 @@ import {
   useAdminDefaults,
   type AdminDensity,
   type AdminMethods,
-  type AdminToolbarVariant,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
 
@@ -262,8 +264,6 @@ const rawProps = withDefaults(
 
     /** The card's surface. */
     variant?: AdminVariant;
-    /** A solid toolbar in `color`, or a tint of it. */
-    toolbarVariant?: AdminToolbarVariant;
     density?: AdminDensity;
     /** `none` leaves the model and record names out of the toolbar, keeping its actions. */
     titlePlacement?: "toolbar" | "none";
@@ -276,7 +276,6 @@ const rawProps = withDefaults(
     deletable: true,
     color: "primary",
     variant: "outlined",
-    toolbarVariant: "flat",
     density: "default",
     titlePlacement: "toolbar",
     toolbar: true,
@@ -286,9 +285,7 @@ const rawProps = withDefaults(
 const props = useAdminDefaults(rawProps, "CAdminEditor");
 
 const surface = computed(() => adminSurface(props.variant));
-const toolbarColor = computed(() =>
-  adminToolbarColor(props.color, props.toolbarVariant),
-);
+const toolbarColor = computed(() => adminToolbarColor(props.color));
 
 const emit = defineEmits<{
   deleted: [];
@@ -377,7 +374,7 @@ const showProps = computed(() => {
 .c-admin-editor--input-col {
   flex-grow: 1;
 }
-@container (min-width: 560px) {
+@container (min-width: 400px) {
   // Plain values (links, text) line up with the label beside them.
   .c-admin-editor--input-col {
     > a,

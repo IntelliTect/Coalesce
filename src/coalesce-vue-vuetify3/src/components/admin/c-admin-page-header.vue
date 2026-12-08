@@ -78,6 +78,7 @@ defineProps<{
     min-height: 40px;
   }
   .c-admin-page-header--title {
+    margin: 0;
     flex: 1 1 auto;
     min-width: 0;
     display: flex;

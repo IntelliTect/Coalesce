@@ -32,10 +32,6 @@ The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar. `""` gives 
 
 The card's surface.
 
-<Prop def="toolbarVariant?: 'flat' | 'tonal' = 'flat'" lang="ts" />
-
-A solid toolbar in `color`, or a tint of it.
-
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
 A shorter toolbar and tighter rows.
@@ -58,7 +54,7 @@ Whether the Delete button is shown, when the type allows deletes.
 
 ## Layout
 
-Each property is a row with its label beside the input. The rows are sized by the editor's width rather than the window's: when the editor is narrower than 560px, as in a dialog or a side panel, labels sit above the inputs.
+Each property is a row with its label beside the input. The rows are sized by the editor's width rather than the window's: the label column is as wide as the longest label, up to 180px, and when the editor is narrower than 400px, labels sit above the inputs.
 
 ## Slots
 

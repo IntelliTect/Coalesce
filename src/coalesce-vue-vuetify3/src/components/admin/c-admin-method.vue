@@ -1,8 +1,8 @@
 <template>
-  <div class="c-method c-admin-form">
+  <div class="c-method c-admin-form" :class="{ 'c-method--fill': fill }">
     <div
-      v-if="filteredParams.length"
-      class="c-method--section c-method--params"
+      class="c-method--section c-method--form c-admin-form--rows"
+      :class="{ 'c-method--params': filteredParams.length }"
     >
       <div
         v-for="param in filteredParams"
@@ -33,25 +33,25 @@
           </component>
         </div>
       </div>
-    </div>
 
-    <div class="c-method--section c-method--results c-admin-form--row">
-      <div v-if="filteredParams.length" class="c-admin-form--label"></div>
-      <div class="c-admin-form--value c-method--run">
-        <div class="c-method--buttons">
+      <div class="c-admin-form--row c-method--actions">
+        <div v-if="filteredParams.length" class="c-admin-form--label"></div>
+        <div class="c-admin-form--value c-method--buttons">
           <template
             v-if="methodMeta.return.type == 'file' && !filteredParams.length"
           >
-            <v-btn color="primary" :loading="caller.isLoading" @click="invoke">
-              <template v-if="filteredParams.length">Execute</template>
-              <template v-else>
-                <v-icon start>fa fa-fw fa-search</v-icon>
-                Preview
-              </template>
+            <v-btn
+              color="primary"
+              variant="flat"
+              :loading="caller.isLoading"
+              @click="invoke"
+            >
+              <v-icon start>fa fa-fw fa-search</v-icon>
+              Preview
             </v-btn>
             <v-btn
-              class="mt-1"
               color="primary"
+              variant="flat"
               :loading="caller.isLoading"
               @click="invokeAndDownload"
             >
@@ -62,88 +62,207 @@
           <v-btn
             v-else
             color="primary"
+            variant="flat"
             :loading="caller.isLoading"
-            sm
             @click="invoke"
           >
             Execute
           </v-btn>
         </div>
+      </div>
+
+      <div class="c-admin-form--row c-method--status-row">
+        <div v-if="filteredParams.length" class="c-admin-form--label"></div>
         <c-loader-status
+          class="c-admin-form--value c-method--result-status"
           :loaders="{
             'no-initial-content no-error-content no-loading-content': [caller],
           }"
           :show-success="methodMeta.return.type == 'void' || !!caller.message"
-          class="c-method--result-status"
+        />
+      </div>
+
+      <!-- A single value sits beside its label, like the inputs above it. -->
+      <div
+        v-if="
+          methodMeta.return.type != 'void' &&
+          (inlineResult || caller.result == null) &&
+          caller.wasSuccessful &&
+          !caller.isLoading
+        "
+        class="c-admin-form--row c-method--result-row"
+      >
+        <div class="c-admin-form--label">Result</div>
+        <div
+          ref="resultInline"
+          class="c-admin-form--value c-method--result-inline"
         >
-          <template v-if="methodMeta.return.type !== 'void'">
-            <h3 class="my-0">
-              Result:
-              <v-btn
-                v-if="caller.result && methodMeta.return.type == 'file'"
-                color="primary"
-                :loading="caller.isLoading"
-                size="x-small"
-                outlined
-                @click="downloadFileResult"
-              >
-                <v-icon start small>fa fa-download</v-icon>
-                Save to Disk
-              </v-btn>
-            </h3>
+          <component
+            :is="returnDisplay"
+            v-if="caller.result != null"
+            v-model="caller.result"
+            element="pre"
+            class="c-method--result-value"
+            :for="methodMeta.return"
+            :options="resultDisplayOptions"
+          />
+          <pre v-else class="c-method--result-null">{{
+            "" + caller.result
+          }}</pre>
+          <v-btn
+            v-if="caller.result != null"
+            :icon="copied ? 'fa fa-check' : 'fa fa-copy'"
+            size="small"
+            variant="text"
+            :aria-label="copied ? 'Copied' : 'Copy result'"
+            @click="copyResult(resultInline)"
+          />
+        </div>
+      </div>
+    </div>
 
-            <div v-if="caller.result && methodMeta.return.type == 'file'">
-              <pre
-                >{{ caller.result.name }} • {{ caller.result.type }} • {{
-                  caller.result.size.toLocaleString()
-                }} bytes</pre
-              >
+    <div
+      v-if="caller.wasSuccessful && !caller.isLoading"
+      class="c-method--section c-method--results"
+    >
+      <div
+        v-if="
+          methodMeta.return.type !== 'void' &&
+          !inlineResult &&
+          caller.result != null
+        "
+        class="c-method--result"
+      >
+        <div class="c-method--result-bar">
+          <span class="c-method--result-title">Result</span>
+          <span v-if="resultCount != null" class="c-method--result-count">
+            {{ resultCount }} {{ resultCount == 1 ? "item" : "items" }}
+          </span>
+          <v-spacer />
+          <v-btn
+            v-if="caller.result && methodMeta.return.type == 'file'"
+            color="primary"
+            :loading="caller.isLoading"
+            size="small"
+            variant="text"
+            prepend-icon="fa fa-download"
+            @click="downloadFileResult"
+          >
+            Save to Disk
+          </v-btn>
+          <v-btn
+            v-else-if="caller.result != null"
+            :icon="copied ? 'fa fa-check' : 'fa fa-copy'"
+            size="small"
+            variant="text"
+            :aria-label="copied ? 'Copied' : 'Copy result'"
+            @click="copyResult(resultBody)"
+          />
+        </div>
 
-              <br />
-
-              <template
-                v-if="
-                  fileDownloadKind == 'preview' &&
-                  'getResultObjectUrl' in caller
-                "
-              >
-                <img
-                  v-if="caller.result.type.indexOf('image') >= 0"
-                  :src="caller.getResultObjectUrl(instance.proxy)"
-                  :alt="caller.result.name"
-                  class="elevation-1"
-                  style="max-width: 100%"
-                />
-                <video
-                  v-else-if="caller.result.type.indexOf('video') >= 0"
-                  :src="caller.getResultObjectUrl(instance.proxy)"
-                  :alt="caller.result.name"
-                  class="elevation-1"
-                  controls
-                  style="max-width: 100%"
-                />
-                <pre v-else>Unable to show preview.</pre>
-              </template>
-            </div>
-
-            <component
-              :is="resolveAdminDisplayComponent(methodMeta.return)"
-              v-else-if="caller.result != null"
-              v-model="caller.result"
-              element="pre"
-              class="c-method--result-value"
-              :for="methodMeta.return"
-              :options="resultDisplayOptions"
-            />
-
-            <span
-              v-else-if="caller.wasSuccessful != null && caller.result == null"
-              class="c-method--result-null"
+        <div ref="resultBody" class="c-method--result-body">
+          <div v-if="caller.result && methodMeta.return.type == 'file'">
+            <pre
+              >{{ caller.result.name }} • {{ caller.result.type }} • {{
+                caller.result.size.toLocaleString()
+              }} bytes</pre
             >
-              <pre>{{ "" + caller.result }}</pre>
-            </span>
-          </template>
-        </c-loader-status>
+
+            <template
+              v-if="
+                fileDownloadKind == 'preview' && 'getResultObjectUrl' in caller
+              "
+            >
+              <img
+                v-if="caller.result.type.indexOf('image') >= 0"
+                :src="caller.getResultObjectUrl(instance.proxy)"
+                :alt="caller.result.name"
+                class="elevation-1 mt-2"
+                style="max-width: 100%"
+              />
+              <video
+                v-else-if="caller.result.type.indexOf('video') >= 0"
+                :src="caller.getResultObjectUrl(instance.proxy)"
+                :alt="caller.result.name"
+                class="elevation-1 mt-2"
+                controls
+                style="max-width: 100%"
+              />
+              <pre v-else class="mt-2">Unable to show preview.</pre>
+            </template>
+          </div>
+
+          <v-table
+            v-else-if="caller.result != null && resultShape == 'table'"
+            density="compact"
+            class="c-method--result-table"
+          >
+            <thead>
+              <tr>
+                <th v-for="p in resultProps" :key="p.name">
+                  {{ p.displayName }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(item, i) in caller.result" :key="i">
+                <td
+                  v-for="(p, j) in resultProps"
+                  :key="p.name"
+                  :class="'prop-' + p.name"
+                >
+                  <router-link
+                    v-if="j == 0 && itemRoute(item)"
+                    :to="itemRoute(item)!"
+                  >
+                    <component
+                      :is="resolveAdminDisplayComponent(p)"
+                      :model="item"
+                      :for="p"
+                    />
+                  </router-link>
+                  <component
+                    :is="resolveAdminDisplayComponent(p)"
+                    v-else
+                    :model="item"
+                    :for="p"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </v-table>
+
+          <div
+            v-else-if="caller.result != null && resultShape == 'record'"
+            class="c-admin-form--rows c-method--result-record"
+          >
+            <div
+              v-for="p in resultProps"
+              :key="p.name"
+              class="c-admin-form--row"
+              :class="'prop-' + p.name"
+            >
+              <div class="c-admin-form--label">{{ p.displayName }}</div>
+              <div class="c-admin-form--value">
+                <component
+                  :is="resolveAdminDisplayComponent(p)"
+                  :model="caller.result"
+                  :for="p"
+                />
+              </div>
+            </div>
+          </div>
+
+          <component
+            :is="returnDisplay"
+            v-else-if="caller.result != null"
+            v-model="caller.result"
+            element="pre"
+            class="c-method--result-value"
+            :for="methodMeta.return"
+            :options="resultDisplayOptions"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -154,9 +273,18 @@
   setup
   generic="TModel extends ViewModel | ListViewModel | ServiceViewModel"
 >
-import { computed, ref, getCurrentInstance } from "vue";
-import { ViewModel, ListViewModel, ServiceViewModel } from "coalesce-vue";
+import { computed, ref, getCurrentInstance, useTemplateRef } from "vue";
+import {
+  ViewModel,
+  ListViewModel,
+  ServiceViewModel,
+  HiddenAreas,
+} from "coalesce-vue";
+import { useRouter } from "vue-router";
 import type {
+  Model,
+  Property,
+  Value,
   DisplayOptions,
   AnyArgCaller,
   ItemApiState,
@@ -164,6 +292,8 @@ import type {
 } from "coalesce-vue";
 import { MethodForSpec } from "../c-metadata-component";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
+import CAdminDisplay from "./c-admin-display.vue";
+import { getAdminItemRoute } from "./util";
 
 defineOptions({
   name: "c-admin-method",
@@ -187,6 +317,9 @@ const props = defineProps<{
   for: MethodForSpec<TModel>;
 
   autoReloadModel?: boolean;
+
+  /** Fill the height given by the parent, scrolling the result under the inputs. */
+  fill?: boolean;
 }>();
 
 const fileDownloadKind = ref<"preview" | "download">("preview");
@@ -224,6 +357,65 @@ const viewModel = computed((): TModel => {
   if (props.model instanceof ServiceViewModel) return props.model;
   throw Error("c-method: prop `model` is required, and must be a ViewModel.");
 });
+
+// A void return has no display; this is only read when there's a result.
+const returnDisplay = computed(() =>
+  resolveAdminDisplayComponent(methodMeta.value.return as Value),
+);
+
+const resultType = computed(() => {
+  const ret = methodMeta.value.return;
+  return ret.type == "collection" ? ret.itemType : ret;
+});
+
+// Records show as a table, or as label and value rows; anything else, or a return value
+// with its own display override, shows as text.
+const resultShape = computed(() => {
+  if (returnDisplay.value !== CAdminDisplay) return "text";
+  const type = resultType.value.type;
+  if (type != "model" && type != "object") return "text";
+  return methodMeta.value.return.type == "collection" ? "table" : "record";
+});
+
+const resultProps = computed((): Property[] => {
+  const type = resultType.value;
+  if (type.type != "model" && type.type != "object") return [];
+  const area =
+    resultShape.value == "table" ? HiddenAreas.List : HiddenAreas.Edit;
+  return Object.values(type.typeDef.props as Record<string, Property>).filter(
+    (p) =>
+      ((p.hidden ?? 0) & area) == 0 &&
+      p.type != "collection" &&
+      !(p.role == "foreignKey" && p.navigationProp),
+  );
+});
+
+const router = useRouter();
+function itemRoute(item: Model) {
+  return router ? getAdminItemRoute(router, item) : undefined;
+}
+
+const resultCount = computed(() =>
+  Array.isArray(caller.value.result) ? caller.value.result.length : null,
+);
+
+// Single values, without a display override, show beside the "Result" label.
+const inlineResult = computed(
+  () =>
+    resultShape.value == "text" &&
+    returnDisplay.value === CAdminDisplay &&
+    !["collection", "file", "void"].includes(methodMeta.value.return.type),
+);
+
+const resultBody = useTemplateRef("resultBody");
+const resultInline = useTemplateRef("resultInline");
+const copied = ref(false);
+async function copyResult(el: HTMLElement | null) {
+  const pre = el?.querySelector("pre");
+  await navigator.clipboard.writeText(pre?.innerText ?? el?.innerText ?? "");
+  copied.value = true;
+  setTimeout(() => (copied.value = false), 1500);
+}
 
 async function invoke() {
   fileDownloadKind.value = "preview";
@@ -268,27 +460,170 @@ function downloadFileResult() {
 </script>
 
 <style lang="scss">
-// In Vuetify 4, v-row uses CSS gap instead of col padding,
-// so there's no implicit spacing between adjacent rows.
-// Use padding (not margin) so it collapses with v-col's
-// existing padding in Vuetify 3.
-.c-method--run {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
+// --c-method-inset is the horizontal space inside the method's edges. A host that
+// wants the divider and the result table to reach its own edges drops its padding
+// and sets the inset instead.
+.c-method--form {
+  padding-inline: var(--c-method-inset, 0px);
 }
 .c-method--buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.c-method--result-status {
-  width: 100%;
+// Empty until there's progress or a message to show.
+.c-method--status-row {
+  padding: 0;
 }
 .c-method--result {
-  margin-top: 10px;
+  margin-top: 8px;
+  border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
+.c-method--result-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: var(--c-method-inset, 0px) 8px;
+}
+.c-method--result-title {
+  font-weight: bold;
+  font-size: 14px;
+}
+.c-method--result-count {
+  font-size: 13px;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.c-method--result-body {
+  font-size: 14px;
+
+  > :not(.c-method--result-table) {
+    padding: 0 var(--c-method-inset, 0px) 12px;
+  }
+  pre {
+    margin: 0;
+    font-family: inherit;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+.c-method--result-table {
+  border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+  th,
+  td {
+    white-space: nowrap;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: var(--c-method-inset, 16px) !important;
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: var(--c-method-inset, 16px) !important;
+  }
+  a {
+    text-decoration: none;
+  }
+}
+// Values aren't inputs, so they line up with their labels without the input offset.
+.c-method--result-record {
+  .c-admin-form--row {
+    padding: 4px 0;
+  }
+  .c-admin-form--label {
+    padding-top: 0;
+  }
+}
+
+// ---- The result scrolls inside a maximum height, or inside the parent with `fill` ----
+// Scroll shadows: the shadows stay at the box's edges while the surface-colored covers
+// move with the content and hide them at either end.
+@mixin scroll-shadows {
+  $surface: rgb(var(--v-theme-surface));
+  $clear: rgba(var(--v-theme-surface), 0);
+  background:
+    linear-gradient($surface 30%, $clear) top / 100% 32px no-repeat local,
+    linear-gradient($clear, $surface 70%) bottom / 100% 32px no-repeat local,
+    linear-gradient(rgba(0, 0, 0, 0.12), transparent) top / 100% 10px no-repeat
+      scroll,
+    linear-gradient(transparent, rgba(0, 0, 0, 0.12)) bottom / 100% 10px
+      no-repeat scroll;
+}
+.c-method--result-body {
+  min-height: 0;
+  overflow: auto;
+  @include scroll-shadows;
+}
+.c-method:not(.c-method--fill) .c-method--result-body {
+  max-height: 400px;
+}
+// v-table scrolls inside its own wrapper, so that wrapper scrolls the rows too,
+// keeping the sticky headings inside the box that scrolls.
+.c-method--result-body:has(> .c-method--result-table) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.c-method--result-table {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  background: transparent;
+
+  > .v-table__wrapper {
+    flex: 0 1 auto;
+    min-height: 0;
+    @include scroll-shadows;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: rgb(var(--v-theme-surface));
+  }
+}
+
+// Each link in the chain starts at its content's height and shrinks when the parent's
+// max-height is reached, so the parent needs no fixed height.
+.c-method--fill {
+  &,
+  > .c-method--results,
+  .c-method--result {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+  > .c-method--form,
+  .c-method--result-bar {
+    flex: none;
+  }
+  .c-method--result-body {
+    flex: 0 1 auto;
+  }
+}
+
+.c-method--result-inline {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+
+  pre {
+    margin: 0;
+    padding-top: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .v-btn {
+    margin-top: 4px;
+  }
+}
+
 .c-method--result-error {
   white-space: pre-wrap;
   word-break: break-word;

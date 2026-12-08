@@ -23,7 +23,7 @@
       >
         <template v-if="props.titlePlacement == 'toolbar'">
           <v-toolbar-title
-            class="c-admin-table-toolbar--model-name hidden-xs-only"
+            class="c-admin-table-toolbar--model-name c-admin-card-title hidden-xs-only"
           >
             {{ listVm.$metadata.displayName }}
           </v-toolbar-title>
@@ -121,7 +121,6 @@
         >
           <v-table
             class="c-audit-logs--table"
-            :class="'c-audit-logs--header-' + props.headerStyle"
             :fixed-header="props.fillHeight || undefined"
             :density="props.density == 'compact' ? 'compact' : undefined"
           >
@@ -285,9 +284,7 @@ import {
   adminToolbarColor,
   useAdminDefaults,
   type AdminDensity,
-  type AdminHeaderStyle,
   type AdminTitlePlacement,
-  type AdminToolbarVariant,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
 import CAdminPageHeader from "./c-admin-page-header.vue";
@@ -339,31 +336,23 @@ const rawProps = withDefaults(
 
     /** The card's surface. */
     variant?: AdminVariant;
-    /** A solid toolbar in `color`, or a tint of it. */
-    toolbarVariant?: AdminToolbarVariant;
     density?: AdminDensity;
     /** Where the title goes: the toolbar, a header above the card, or nowhere. */
     titlePlacement?: AdminTitlePlacement;
-    /** The look of the column headings. */
-    headerStyle?: AdminHeaderStyle;
     /** Fill the window below the app bar, scrolling the entries inside with the column headings pinned. */
     fillHeight?: boolean;
   }>(),
   {
     color: "primary",
     variant: "outlined",
-    toolbarVariant: "flat",
     density: "default",
     titlePlacement: "toolbar",
-    headerStyle: "tinted",
     fillHeight: false,
   },
 );
 const props = useAdminDefaults(rawProps, "CAdminAuditLogPage");
 const surface = computed(() => adminSurface(props.variant));
-const toolbar = computed(() =>
-  adminToolbarColor(props.color, props.toolbarVariant),
-);
+const toolbar = computed(() => adminToolbarColor(props.color));
 
 let listVm: AuditLogListViewModel;
 if (props.list) {
@@ -493,18 +482,6 @@ defineExpose({
   .c-admin-audit-log-page--body {
     padding: 0;
   }
-  .c-audit-logs--header-tinted thead th,
-  .c-audit-logs--header-caps thead th {
-    font-weight: 600 !important;
-  }
-  .c-audit-logs--header-tinted thead th {
-    background-color: rgba(var(--v-theme-on-surface), 0.045);
-  }
-  .c-audit-logs--header-caps thead th {
-    font-size: 11px !important;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
 
   &.c-admin-audit-log-page--fill {
     display: flex;
@@ -534,13 +511,6 @@ defineExpose({
     }
     .c-loader-status--content > :not(.c-audit-logs--table) {
       flex: none;
-    }
-    .c-audit-logs--header-tinted thead th {
-      background-color: rgb(var(--v-theme-surface));
-      background-image: linear-gradient(
-        rgba(var(--v-theme-on-surface), 0.045),
-        rgba(var(--v-theme-on-surface), 0.045)
-      );
     }
   }
 }

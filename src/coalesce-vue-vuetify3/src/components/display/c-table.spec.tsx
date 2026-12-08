@@ -14,28 +14,19 @@ describe("CTable", () => {
     }));
   });
 
-  test("headerStyle, lines and fill add their classes", async () => {
+  test("fill pins the headings and fills the loader", async () => {
     const list = new PersonListViewModel();
     await list.$load();
 
-    const wrapper = mountApp(() => (
-      <CTable list={list} headerStyle="caps" lines="zebra" fill />
-    ));
+    const wrapper = mountApp(() => <CTable list={list} fill />);
     await flushPromises();
 
-    const table = wrapper.find(".c-table");
-    expect(table.classes()).toEqual(
-      expect.arrayContaining([
-        "c-table--header-caps",
-        "c-table--lines-zebra",
-        "c-table--fill",
-      ]),
-    );
+    expect(wrapper.find(".c-table").classes()).toContain("c-table--fill");
     expect(wrapper.find(".c-loader-status--fill").exists()).toBe(true);
     expect(wrapper.find(".v-table--fixed-header").exists()).toBe(true);
   });
 
-  test("defaults add no style classes, and cells are clampable", async () => {
+  test("cells are clampable", async () => {
     const list = new PersonListViewModel();
     await list.$load();
 
@@ -45,10 +36,26 @@ describe("CTable", () => {
     await flushPromises();
 
     const table = wrapper.find(".c-table");
-    expect(table.classes()).not.toContain("c-table--header-plain");
     expect(table.classes()).not.toContain("c-table--fill");
     expect(wrapper.find("td.prop-firstName .c-table--clamp").text()).toBe(
       "A very long name",
+    );
+  });
+
+  test("editable marks input cells and read-only cells, with plain inputs", async () => {
+    const list = new PersonListViewModel();
+    await list.$load();
+
+    const wrapper = mountApp(() => (
+      <CTable list={list} props={["firstName", "name"]} editable />
+    ));
+    await flushPromises();
+
+    const input = wrapper.find("td.prop-firstName");
+    expect(input.classes()).toContain("c-table--cell-input");
+    expect(input.find(".v-field--variant-plain").exists()).toBe(true);
+    expect(wrapper.find("td.prop-name").classes()).toContain(
+      "c-table--cell-readonly",
     );
   });
 });

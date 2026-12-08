@@ -56,7 +56,7 @@ A shorter toolbar and tighter rows.
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Where the title goes: the toolbar, a header above the card, or nowhere.
+Puts the title in the toolbar, in a header above the card, or nowhere.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

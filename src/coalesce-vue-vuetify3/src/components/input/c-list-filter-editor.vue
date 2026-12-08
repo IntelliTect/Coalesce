@@ -250,7 +250,7 @@ const selectValue = computed({
 });
 
 const dateValue = computed({
-  // A value from the URL can carry a time; the editor picks a day.
+  // A value from the URL can include a time; the editor picks a day.
   get: () =>
     raw.value && raw.value != "null"
       ? new Date(raw.value.slice(0, 10) + "T00:00")

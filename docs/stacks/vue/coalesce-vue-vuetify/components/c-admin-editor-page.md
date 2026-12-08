@@ -55,7 +55,7 @@ A shorter toolbar and tighter rows.
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Where the title and actions go. `page` replaces the editor's toolbar with a header above the editor: a breadcrumb to the list, the record's name, the description, and the actions. `none` keeps the toolbar's actions without its title.
+The title and actions go in the editor's toolbar by default. `page` replaces the toolbar with a header above the editor: a breadcrumb to the list, the record's name, the description, and the actions. `none` keeps the toolbar's actions without its title.
 
 <Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
 

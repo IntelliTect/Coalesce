@@ -96,7 +96,7 @@ The admin pages take props that set their look and structure, so they can fit an
 
 ### Shared props
 
-These apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md), [c-admin-editor-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor-page.md) and [c-admin-audit-log-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-audit-log-page.md):
+The shared props apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md), [c-admin-editor-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor-page.md) and [c-admin-audit-log-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-audit-log-page.md):
 
 | Prop | Values | Default |
 |-|-|-|
@@ -108,7 +108,7 @@ These apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/
 
 ### Table props
 
-These apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md) and [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md):
+The table props apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md) and [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md):
 
 | Prop | Values | Default |
 |-|-|-|
@@ -201,9 +201,9 @@ The page components render a `v-container`. Pass `class="pa-0"` to remove its pa
 - `#title` replaces the model or record name, wherever `titlePlacement` puts it.
 - `#description` replaces the type's description.
 - `#page-header` (and the `tablePageHeader`/`editorPageHeader` [extensions](#extending-admin-pages)) render above the table or editor.
-- `#append` renders after it.
+- `#append` renders after the table or editor.
 
-They also expose `metadata` and `listRoute`, and the editor page `recordDisplayName`, for an app that builds its own header or breadcrumbs.
+For an app that builds its own header or breadcrumbs, the page components expose `metadata` and `listRoute`, and the editor page also exposes `recordDisplayName`.
 
 ## Customizing Admin Components
 

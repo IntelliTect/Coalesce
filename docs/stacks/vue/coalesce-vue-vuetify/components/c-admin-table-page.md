@@ -43,7 +43,7 @@ An optional [ListViewModel](/stacks/vue/layers/viewmodels.md) that will be used 
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Where the model name goes. `page` shows a header above the table with the name, the row count, the description, and the Create button and toolbar actions.
+The model name goes in the toolbar by default. `page` shows a header above the table with the name, the row count, the description, and the Create button and toolbar actions.
 
 <Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
 
@@ -67,7 +67,7 @@ Which controls the toolbar shows, in which order. See [c-admin-table-toolbar](/s
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 
-Where the page controls appear.
+Puts the page controls in the toolbar, the footer, or both.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

@@ -50,7 +50,7 @@ Show the toolbar. A page that shows its own header and actions turns it off.
 
 <Prop def="deletable?: boolean = true" lang="ts" />
 
-Whether the Delete button is shown, when the type allows deletes.
+Shows the Delete button if the type allows deletes.
 
 ## Layout
 

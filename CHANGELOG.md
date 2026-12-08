@@ -11,7 +11,7 @@
 ## Frontend
 - Added `adminExtensions` option to `createCoalesceVuetify()`, allowing per-type or global extension components to be injected into admin pages. Supported extension points: `tableToolbarActions`, `editorToolbarActions`, `editorActions`, `tableRowActions`, `tablePageHeader`, and `editorPageHeader`. Each corresponding component also exposes a slot for conventional per-instance customization.
 - Added `adminOverrides` option to `createCoalesceVuetify()`, allowing custom Vue components to replace the default input and/or display components used in admin pages (`c-admin-editor`, `c-admin-method`, `c-table`) for specific model properties, method parameters, or method return values.
-- Admin pages: added props for their look and layout: `variant`, `density`, `titlePlacement` (including a page header), `methods` (an Actions menu with dialogs), and for tables `toolbarLayout`, `pagination` and `fillHeight`. They read app-wide defaults from Vuetify's `defaults`. Page components gained `#title`, `#description` and `#append` slots and expose `metadata` and `listRoute`.
+- Admin pages: added props for their look and layout: `variant`, `density`, `titlePlacement` (including a page header), `methods` (an Actions menu with dialogs), and for tables `toolbarLayout`, `pagination` and `fillHeight`. Apps can set them for every page with Vuetify's `defaults`. Page components gained `#title`, `#description` and `#append` slots and expose `metadata` and `listRoute`.
 - `c-admin-table-toolbar`: added `layout`, which arranges the toolbar from named parts, with a `#part-<name>` slot for each part and for app-defined parts.
 - Added `c-list-filter-chips`, a filter bar with an editor for each filter that fits its type.
 - `c-table` and `c-loader-status`: added `fill`. `c-table`: added the `#header-append` slot and the `contextmenu:header` event.
@@ -52,7 +52,7 @@
 - Fixed generated DTO `MapToModelOrNew` mapping a polymorphic property onto an existing instance of the wrong concrete type. It now constructs a new instance of the correct type when the incoming type differs from the existing one, while continuing to update in place when the types match.
 - Fixed bulk saves running every delete after every save, which caused unique index violations when an entity was deleted and replaced by a new one with the same unique values. Deletes now run before saves unless a saved type has a foreign key to the deleted type.
 - Fixed generated controllers throwing `ArgumentNullException` when an optional collection method parameter with a default value is omitted by the client.
-- Fixed list requests failing with a server error when `orderBy` and `orderByDescending` name the same field. The first one now wins.
+- Fixed list requests failing with a server error when `orderBy` and `orderByDescending` are set to the same field. The list now sorts by whichever of the two comes first.
 - Fixed generated Semantic Kernel `save_*` functions, and other functions with object parameters, failing with "Object of type 'System.String' cannot be converted" when the model gives an enum value by name. To fix existing projects, pass `KernelPluginBase.JsonSerializerOptions` to `KernelPluginFactory.CreateFromType` where plugins are registered.
 
 ## Template Changes

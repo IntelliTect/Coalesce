@@ -55,7 +55,7 @@ If provided, adds a button to toggle editing state. Should be two-way bound with
 
 <Prop def="#part-<name>: { list: ListViewModel, editable: boolean | null }" lang="ts" />
 
-Replaces one part of the layout. A name in `layout` that isn't a built-in part renders only its slot, which is how an app adds its own controls.
+Replaces one part of the layout. A name in `layout` that isn't a built-in part renders only its slot, so an app can add its own controls.
 
 ``` vue-html
 <c-admin-table-toolbar
@@ -111,7 +111,11 @@ Slot for injecting custom content after the built-in toolbar buttons (Create, Re
 
 In each row, everything after the last `spacer` stays right-aligned when the row wraps.
 
-Buttons show only their icons below Vuetify's `md` breakpoint. On phones (`xs`), the `columns`, `editable` (except while editing), `page-arrows`, `range`, `page-size` and `divider` parts are hidden, `page` shows as previous and next buttons, and a row with both `title` and `search` puts its right-aligned parts beside the title and the search on the next line.
+Buttons show only their icons below Vuetify's `md` breakpoint. On phones (`xs`):
+
+- The `columns`, `editable` (except while editing), `page-arrows`, `range`, `page-size` and `divider` parts are hidden.
+- `page` shows as previous and next buttons.
+- In a row with both `title` and `search`, the right-aligned parts move up beside the title, and the search starts the next line.
 
 ``` ts
 // "one-row"

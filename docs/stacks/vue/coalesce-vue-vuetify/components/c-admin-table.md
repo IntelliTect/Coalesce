@@ -8,7 +8,7 @@ An full-featured table for a [ListViewModel](/stacks/vue/layers/viewmodels.md), 
 
 The table can be in read mode (default), or toggled into edit mode with the button provided by the [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md). When placed into edit mode, [auto-save](/stacks/vue/layers/viewmodels.md) is enabled.
 
-Each column heading has a menu, opened from the button that shows on hover or by right-clicking the heading, to sort by the column, filter by it, or hide it.
+Each column heading has a menu to sort by the column, filter by it, or hide it. Open it from the button that shows on hover, or by right-clicking the heading.
 
 In edit mode, Add row next to Done adds a new row at the top of the table.
 
@@ -75,7 +75,7 @@ Which controls the toolbar shows, in which order. See [c-admin-table-toolbar](/s
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 
-Where the page controls appear.
+Puts the page controls in the toolbar, the footer, or both.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

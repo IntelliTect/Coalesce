@@ -14,6 +14,13 @@ namespace IntelliTect.Coalesce.CodeGeneration.Api.Generators;
 
 public record ParameterInfo(string TypeName, string Name, string? Description = null, string? DefaultValue = null);
 
+public enum AIFunctionKind { Get, List, Save, Delete, Method }
+
+/// <summary>
+/// A generated AI function: the name of its C# method, the name given to the model, and what it does.
+/// </summary>
+public record AIFunctionInfo(string MethodName, string FunctionName, AIFunctionKind Kind, MethodViewModel? Method = null);
+
 /// <summary>
 /// Generates a class of AI functions for a model, from the attribute <typeparamref name="TAttribute"/>.
 /// </summary>
@@ -36,9 +43,9 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
 
     /// <summary>
     /// Writes a function's attributes and signature, and opens the block its body is written into.
-    /// The body returns the function's result as <see cref="object"/>. <paramref name="functionName"/> is the name given to the model.
+    /// The body returns the function's result as <see cref="object"/>.
     /// </summary>
-    protected abstract IDisposable WriteFunctionSignature(CSharpCodeBuilder b, string methodName, string functionName, string? description, List<ParameterInfo> parameters);
+    protected abstract IDisposable WriteFunctionSignature(CSharpCodeBuilder b, AIFunctionInfo function, string? description, List<ParameterInfo> parameters);
 
     /// <summary>The name that is given to the model for the function of a custom method.</summary>
     protected virtual string GetMethodFunctionName(MethodViewModel method) => method.Name.ToSnakeCase();
@@ -185,7 +192,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         }
 
         var description = GetDescription(method);
-        using var _ = WriteFunctionSignature(b, method.Name, GetMethodFunctionName(method), description, parameters);
+        using var _ = WriteFunctionSignature(b, new(method.Name, GetMethodFunctionName(method), AIFunctionKind.Method, method), description, parameters);
 
         WriteMethodViewModelVar(b, method);
         b.Line($"if (!_method.SecurityInfo.IsExecuteAllowed(User)) return new {method.ApiActionReturnTypeDeclaration}(errorMessage: \"Unauthorized\");");
@@ -260,7 +267,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         var methodName = hasMultipleDataSources ? $"Get{Model.Name}{dsName}" : $"Get{Model.Name}";
 
         var descriptionAttrPart = string.IsNullOrWhiteSpace(description) ? "" : " " + description.TrimEnd('.', ' ') + ".";
-        using var _ = WriteFunctionSignature(b, methodName, methodName.ToSnakeCase(),
+        using var _ = WriteFunctionSignature(b, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.Get),
             $"Gets a {Model.DisplayName} by its {Model.PrimaryKey.Name} value.{descriptionAttrPart}", parameters);
 
         b.Line("if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return \"Unauthorized.\";");
@@ -322,7 +329,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         var resultType = $"ListResult<{Model.ResponseDtoTypeName}>";
 
         var descriptionAttrPart = string.IsNullOrWhiteSpace(description) ? "" : " " + description.TrimEnd('.', ' ') + ".";
-        using var _ = WriteFunctionSignature(b, methodName, methodName.ToSnakeCase(),
+        using var _ = WriteFunctionSignature(b, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.List),
             $"Lists {Model.DisplayName} records.{descriptionAttrPart}", allParameters);
 
         b.Line($"if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return new {resultType}(errorMessage: \"Unauthorized.\");");
@@ -380,7 +387,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
                 : "Provide the value of all fields, even those that are not being changed.")
         };
 
-        using var _ = WriteFunctionSignature(b, $"Save{Model.Name}", $"Save{Model.Name}".ToSnakeCase(),
+        using var _ = WriteFunctionSignature(b, new($"Save{Model.Name}", $"Save{Model.Name}".ToSnakeCase(), AIFunctionKind.Save),
             string.Concat(descriptionParts), parameters);
 
         WriteDefaultDataSourceAndBehaviors(b);
@@ -408,7 +415,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             new(Model.PrimaryKey.Type.FullyQualifiedName, pkVar)
         };
 
-        using var _ = WriteFunctionSignature(b, $"Delete{Model.Name}", $"Delete{Model.Name}".ToSnakeCase(),
+        using var _ = WriteFunctionSignature(b, new($"Delete{Model.Name}", $"Delete{Model.Name}".ToSnakeCase(), AIFunctionKind.Delete),
             $"Deletes an existing {Model.DisplayName}.", parameters);
 
         WriteDefaultDataSourceAndBehaviors(b);

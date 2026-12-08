@@ -1,6 +1,7 @@
 using IntelliTect.Coalesce.TypeDefinition;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -51,6 +52,31 @@ public static class AIToolsBase
     /// The key of the keyed <c>AITool</c> services that <see cref="CoalesceServiceCollectionExtensions.AddCoalesceAITools"/> registers.
     /// </summary>
     public const string ServiceKey = "IntelliTect.Coalesce.AITools";
+
+    /// <summary>The <c>AdditionalProperties</c> key of a generated AI function's MCP <c>readOnlyHint</c>.</summary>
+    public const string ReadOnlyHintKey = "readOnlyHint";
+
+    /// <summary>The <c>AdditionalProperties</c> key of a generated AI function's MCP <c>destructiveHint</c>.</summary>
+    public const string DestructiveHintKey = "destructiveHint";
+
+    /// <summary>The <c>AdditionalProperties</c> key of a generated AI function's MCP <c>idempotentHint</c>.</summary>
+    public const string IdempotentHintKey = "idempotentHint";
+
+    /// <summary>The <c>AdditionalProperties</c> key of a generated AI function's MCP <c>openWorldHint</c>.</summary>
+    public const string OpenWorldHintKey = "openWorldHint";
+
+    /// <summary>
+    /// Creates the <c>AdditionalProperties</c> of a generated AI function, holding the hints that are specified.
+    /// </summary>
+    public static IReadOnlyDictionary<string, object?> CreateHints(bool? readOnly, bool? destructive, bool? idempotent, bool? openWorld)
+    {
+        var hints = new Dictionary<string, object?>();
+        if (readOnly is not null) hints[ReadOnlyHintKey] = readOnly;
+        if (destructive is not null) hints[DestructiveHintKey] = destructive;
+        if (idempotent is not null) hints[IdempotentHintKey] = idempotent;
+        if (openWorld is not null) hints[OpenWorldHintKey] = openWorld;
+        return hints;
+    }
 
     /// <summary>
     /// The JSON options of the generated AI functions, for their schemas, arguments and results.

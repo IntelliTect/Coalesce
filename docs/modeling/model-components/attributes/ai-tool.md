@@ -71,6 +71,46 @@ When describing model classes, the description should begin similar to the form 
 
 **CRUD models only.** Exposes the model's Delete operation as a tool. Respects all other attribute-based security and Behaviors customization. Default is `false`.
 
+<Prop def="public bool RequireApproval { get; set; }" />
+
+On a method, requires the user's approval before its tool runs. On a CRUD model, applies to its save and delete tools. See [Approval](#approval). Default is `false`.
+
+<Prop def="public bool ReadOnly { get; set; }
+public bool Destructive { get; set; }
+public bool Idempotent { get; set; }
+public bool OpenWorld { get; set; }" />
+
+**Methods only.** [Hints](#tool-hints) about what the method's tool does. A hint that isn't set is left out.
+
+## Tool Hints
+
+Each generated `AIFunction` carries hints about what its tool does in its `AdditionalProperties`, under the keys of the [MCP tool annotations](https://modelcontextprotocol.io/specification/2025-06-18/server/tools): `AIToolsBase.ReadOnlyHintKey`, `DestructiveHintKey`, `IdempotentHintKey` and `OpenWorldHintKey`.
+
+| Tool | readOnly | destructive | idempotent | openWorld |
+|-|-|-|-|-|
+| get, list | `true` | | `true` | `false` |
+| save | `false` | `true`, or `false` if editing is denied | `false` | `false` |
+| delete | `false` | `true` | `true` | `false` |
+| method | from `[AITool]` | from `[AITool]` | from `[AITool]` | from `[AITool]` |
+
+Microsoft.Extensions.AI doesn't use these hints itself. An MCP server can pass them on to its clients:
+
+```csharp
+McpServerTool.Create(function, new McpServerToolCreateOptions
+{
+    ReadOnly = function.AdditionalProperties.GetValueOrDefault(AIToolsBase.ReadOnlyHintKey) as bool?,
+    Destructive = function.AdditionalProperties.GetValueOrDefault(AIToolsBase.DestructiveHintKey) as bool?,
+    Idempotent = function.AdditionalProperties.GetValueOrDefault(AIToolsBase.IdempotentHintKey) as bool?,
+    OpenWorld = function.AdditionalProperties.GetValueOrDefault(AIToolsBase.OpenWorldHintKey) as bool?,
+});
+```
+
+## Approval
+
+Tools that require approval are wrapped in `ApprovalRequiredAIFunction`. When the model calls one, `FunctionInvokingChatClient`, which Agent Framework's `ChatClientAgent` uses, returns a `ToolApprovalRequestContent` instead of running the tool. The app must show it to the user and send back their response. See [tool approval](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval) in the Agent Framework documentation.
+
+The template's AI chat doesn't handle approval requests.
+
 ## Registration
 
 For each type with tools, Coalesce generates a class in `/AITools/Generated` whose static `CreateAIFunctions()` creates its tools as `AIFunction`s. `AddCoalesceAITools` registers the tools of all of these classes in an assembly as keyed `AITool` services:

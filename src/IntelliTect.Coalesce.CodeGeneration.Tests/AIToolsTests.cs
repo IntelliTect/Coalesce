@@ -1,3 +1,4 @@
+#pragma warning disable MEAI001 // ApprovalRequiredAIFunction
 using IntelliTect.Coalesce.Api;
 using IntelliTect.Coalesce.Testing;
 using IntelliTect.Coalesce.Testing.TargetClasses.TestDbContext;
@@ -86,6 +87,34 @@ public class AIToolsTests
         await Assert.That(names).Contains("complex_model_same_method_name_as_method_on_different_type");
         await Assert.That(names).Contains("complex_model_dependent_same_method_name_as_method_on_different_type");
         await Assert.That(names).HasDistinctItems();
+    }
+
+    [Test]
+    public async Task CreateAIFunctions_SetsHintsAndApproval()
+    {
+        var functions = ((IReadOnlyList<AIFunction>)ComplexModelToolsType.GetMethod("CreateAIFunctions")!.Invoke(null, null)!)
+            .ToDictionary(f => f.Name);
+
+        var save = functions["save_complex_model"];
+        await Assert.That(save).IsTypeOf<ApprovalRequiredAIFunction>();
+        await Assert.That(save.AdditionalProperties[AIToolsBase.ReadOnlyHintKey]).IsEqualTo(false);
+        await Assert.That(save.AdditionalProperties[AIToolsBase.DestructiveHintKey]).IsEqualTo(true);
+        await Assert.That(save.AdditionalProperties[AIToolsBase.IdempotentHintKey]).IsEqualTo(false);
+        await Assert.That(save.AdditionalProperties[AIToolsBase.OpenWorldHintKey]).IsEqualTo(false);
+
+        var delete = functions["delete_complex_model"];
+        await Assert.That(delete).IsTypeOf<ApprovalRequiredAIFunction>();
+        await Assert.That(delete.AdditionalProperties[AIToolsBase.DestructiveHintKey]).IsEqualTo(true);
+        await Assert.That(delete.AdditionalProperties[AIToolsBase.IdempotentHintKey]).IsEqualTo(true);
+
+        // Methods have only the hints set on their attribute.
+        var staticMethod = functions["complex_model_method_with_string_array_parameter_and_return"];
+        await Assert.That(staticMethod).IsNotTypeOf<ApprovalRequiredAIFunction>();
+        await Assert.That(staticMethod.AdditionalProperties.Keys).IsEquivalentTo([AIToolsBase.ReadOnlyHintKey, AIToolsBase.IdempotentHintKey]);
+        await Assert.That(staticMethod.AdditionalProperties[AIToolsBase.ReadOnlyHintKey]).IsEqualTo(true);
+
+        await Assert.That(functions["complex_model_post_with_implicit_di_parameters"]).IsTypeOf<ApprovalRequiredAIFunction>();
+        await Assert.That(functions["complex_model_method_with_optional_params"].AdditionalProperties).IsEmpty();
     }
 
     private sealed class Fixture : IDisposable

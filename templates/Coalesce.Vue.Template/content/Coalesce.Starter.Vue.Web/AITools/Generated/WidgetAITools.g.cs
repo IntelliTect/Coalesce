@@ -97,15 +97,24 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
     {
         return
         [
-            CreateAIFunction(nameof(SaveWidget), "save_widget"),
-            CreateAIFunction(nameof(DeleteWidget), "delete_widget"),
-            CreateAIFunction(nameof(GetWidget), "get_widget"),
-            CreateAIFunction(nameof(ListWidget), "list_widget"),
+            CreateAIFunction(nameof(SaveWidget), "save_widget", readOnly: false, destructive: true, idempotent: false, openWorld: false),
+            CreateAIFunction(nameof(DeleteWidget), "delete_widget", readOnly: false, destructive: true, idempotent: true, openWorld: false),
+            CreateAIFunction(nameof(GetWidget), "get_widget", readOnly: true, idempotent: true, openWorld: false),
+            CreateAIFunction(nameof(ListWidget), "list_widget", readOnly: true, idempotent: true, openWorld: false),
         ];
 
-        static AIFunction CreateAIFunction(string methodName, string name) => AIFunctionFactory.Create(
-            typeof(WidgetAITools).GetMethod(methodName)!,
-            args => AIToolsBase.CreateInstance<WidgetAITools>(args.Services),
-            new AIFunctionFactoryOptions { Name = name, SerializerOptions = AIToolsBase.JsonSerializerOptions });
+        static AIFunction CreateAIFunction(string methodName, string name, bool? readOnly = null, bool? destructive = null, bool? idempotent = null, bool? openWorld = null)
+        {
+            var function = AIFunctionFactory.Create(
+                typeof(WidgetAITools).GetMethod(methodName)!,
+                args => AIToolsBase.CreateInstance<WidgetAITools>(args.Services),
+                new AIFunctionFactoryOptions
+                {
+                    Name = name,
+                    SerializerOptions = AIToolsBase.JsonSerializerOptions,
+                    AdditionalProperties = AIToolsBase.CreateHints(readOnly, destructive, idempotent, openWorld),
+                });
+            return function;
+        }
     }
 }

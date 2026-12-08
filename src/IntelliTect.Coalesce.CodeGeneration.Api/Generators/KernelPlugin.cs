@@ -25,10 +25,12 @@ public class KernelPlugin(GeneratorServices services) : AIFunctionClassGenerator
     protected override IEnumerable<MethodViewModel> FunctionMethods => Model.KernelMethods;
 
     protected IDisposable WriteKernelMethodSignature(CSharpCodeBuilder b, string methodName, string? description, List<ParameterInfo> parameters)
-        => WriteFunctionSignature(b, methodName, methodName.ToSnakeCase(), description, parameters);
+        => WriteFunctionSignature(b, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.Method), description, parameters);
 
-    protected override IDisposable WriteFunctionSignature(CSharpCodeBuilder b, string methodName, string functionName, string? description, List<ParameterInfo> parameters)
+    protected override IDisposable WriteFunctionSignature(CSharpCodeBuilder b, AIFunctionInfo function, string? description, List<ParameterInfo> parameters)
     {
+        var (methodName, functionName) = (function.MethodName, function.FunctionName);
+
         b.Line();
         b.Line($"[KernelFunction(\"{functionName}\")]");
         if (description is not null) b.Line($"[Description({description.QuotedStringLiteralForCSharp()})]");

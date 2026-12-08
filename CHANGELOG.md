@@ -5,6 +5,7 @@
 - The generated ViewModel stubs for abstract model types have been replaced by static objects with a static `.load(id)` method that returns a standard `ItemApiState` caller. They are no longer exposed as instantiable proxy objects that mutate themselves into the correct implementation type after `$load`ing from the server - this approach did not fully satisfy the TypeScript contract of the derived types at runtime and otherwise attempted (and failed) to provide a concrete instance of a type that should not actually be instantiable.
 - Removed the `coalesce_generate` MCP tool, which was created back when agents didn't support terminal auto-approvals. Update your projects' agent guidance to instead run `dotnet coalesce` in your `.Web` project.
 - The default `color` of `c-datetime-picker` is now `primary` instead of `secondary`. Pass `color="secondary"` to restore the previous appearance.
+- `ListViewModel.$startAutoSave`/`$useAutoSave` options are now typed against the list's item type, so `predicate` receives an item rather than the list, matching runtime behavior.
 
 ## Frontend
 - Added `adminExtensions` option to `createCoalesceVuetify()`, allowing per-type or global extension components to be injected into admin pages. Supported extension points: `tableToolbarActions`, `editorToolbarActions`, `editorActions`, `tableRowActions`, `tablePageHeader`, and `editorPageHeader`. Each corresponding component also exposes a slot for conventional per-instance customization.
@@ -14,17 +15,23 @@
 - `useAppUpdateCheck` now also listens for Vite's `vite:preloadError` event, showing the update notification when dynamic imports fail due to stale chunks after a deployment.
 - `useAppUpdateCheck` now persists the observed build in `sessionStorage` (keyed by a fingerprint of loaded script URLs), enabling detection of server updates after a browser discards and restores a tab from cached HTML.
 - Added `limit` option to `useResponseCaching` to cap the number (`maxEntries`) or total size (`maxBytes`) of cached responses per endpoint group. Oldest entries are evicted first when limits are exceeded.
+- Added `orderBy` option to `BulkSaveOptions`, allowing customization of the order in which items are sent to the server during a bulk save.
 - Method parameter default values, from `[DefaultValue]` or C# default values, are now included in metadata and used to initialize API caller `args`.
 - `c-select`: Added `returnViewModel` prop, enabling ViewModel instances to be returned directly when bound with `for="TypeName"`.
+- Added `onStart`, `onStop`, `onSaved`, and `onError` callbacks to `AutoSaveOptions` (`$startAutoSave`/`$useAutoSave`). Each callback receives the affected view model.
 - `c-datetime-picker`: Assorted UI and UX improvements and fixes.
 - `c-datetime-picker`: Added `lazy` prop (also usable as the `lazy` modifier on `v-model`) that defers updates to the bound value until the input is committed, rather than publishing every keystroke.
 - `c-datetime-picker`: Added `openOn` prop selecting what opens the popup: `field` (default), `icon`, `focus`, `picker-only` (the text field can't be typed into), or `none`. Arrow up/down also opens it in every mode but `none`.
 - `c-datetime-picker`: Added `menuProps` for passing props to the popup's `v-menu` (e.g. `location`), and `v-model:menu` for opening and closing it from outside the component.
 - `$makeCaller` accepts an args invoker without an args factory when given method metadata, creating the args object from the method's parameter metadata. Generated ViewModel method callers now use this, emitting the args type as an annotation instead of a runtime factory.
 - `c-display`: now auto-refreshes date distance formatting (`format: { distance: true }`) using an adaptive refresh interval based on the displayed distance.
+- Date distance formatting accepts `strict: true` to format with `formatDistanceToNowStrict`, with optional `unit` and `roundingMethod`.
 - Fixed `parseJSONDate` incorrectly adding 1900 to years 0-99 due to JavaScript's `Date` constructor behavior (e.g. "0001-01-01" was parsed as year 1901).
 - Fixed `$save` invocations downgrading type discriminators to their base types on nested polymorphic objects.
 - Fixed `purgeStaleCacheEntries` crashing at module import when `localStorage`/`sessionStorage` are `undefined` (e.g. Node 26 without `--localstorage-file`, Vitest with jsdom on Node 26).
+- Fixed `c-datetime-picker` and `c-select` ignoring a passed `append-inner-icon`, and `c-datetime-picker` ignoring a passed `placeholder`. An empty `append-inner-icon` removes the icon.
+- Fixed `c-datetime-picker` with `openOn="icon"` dropping a passed `click:append-inner` listener.
+- Fixed readonly `c-select` showing a pointer cursor on its icon and preventing its selected item's text from being selected.
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.
 - Fixed ViewModels throwing "Attempted to load a X ViewModel with a X object" after Vite HMR re-evaluates generated metadata.
 
@@ -37,8 +44,11 @@
 - `[DefaultOrderBy(Suppress = true)]` can now be placed on a collection navigation property to suppress the default sorting of that collection in the generated response DTO.
 - Fixed generated DTO `MapToModelOrNew` mapping a polymorphic property onto an existing instance of the wrong concrete type. It now constructs a new instance of the correct type when the incoming type differs from the existing one, while continuing to update in place when the types match.
 - Fixed bulk saves running every delete after every save, which caused unique index violations when an entity was deleted and replaced by a new one with the same unique values. Deletes now run before saves unless a saved type has a foreign key to the deleted type.
+- Fixed generated controllers throwing `ArgumentNullException` when an optional collection method parameter with a default value is omitted by the client.
+- Fixed generated Semantic Kernel `save_*` functions, and other functions with object parameters, failing with "Object of type 'System.String' cannot be converted" when the model gives an enum value by name. To fix existing projects, pass `KernelPluginBase.JsonSerializerOptions` to `KernelPluginFactory.CreateFromType` where plugins are registered.
 
 ## Template Changes
+- Upgraded to Aspire 17. The AppHost is now a `Microsoft.NET.Sdk` project that references `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` instead of using `Aspire.AppHost.Sdk`, and registers projects with `AddDotnetProject` instead of `AddProject<T>`. Running the AppHost requires the [Aspire CLI](https://aspire.dev/get-started/install-cli/). The AI chat feature uses `Aspire.Azure.AI.Extensions.OpenAI` in place of the discontinued `Aspire.Azure.AI.OpenAI`, which registers an `OpenAIClient` instead of an `AzureOpenAIClient`, so Semantic Kernel is now registered with `AddOpenAIChatCompletion`. To migrate an existing project, follow [Aspire's upgrade guide](https://aspire.dev/whats-new/upgrade-aspire/).
 - `VDatePicker` now defaults to `controlVariant: "modal"`.
 - Added `Docs` option for in-app documentation with `coalesce-vue-docs`.
 - Removed the Vuetify 4 CSS layer ordering workaround from `index.html`. `main.ts` now imports `vuetify/styles` before anything else, so Vuetify's layer order is declared before any component styles load. To migrate an existing project, move `import "vuetify/styles";` to the top of `main.ts`, delete the `<style>` block of `@layer` declarations from `index.html`, and upgrade `vite` to `^8.4.0`.
@@ -50,6 +60,9 @@
      .UseCoalesceMultiTenancy<ITenanted>(t => t.TenantId, () => TenantIdOrThrow)
      ```
   3. Delete the `ConfigureTenancy` method, the `TenantInterceptor` class, and the `TenantIdValueGenerator` class from your `AppDbContext`. The `ITenanted` interface and `TenantedBase` class remain in your project — they are not provided by the library.
+- The AI chat feature now deploys `gpt-6-luna` (`2026-09-22`) instead of the deprecated `gpt-4.1` in both the AppHost and Terraform, and `AIAgentService` sets `ReasoningEffort` to `ChatReasoningEffortLevel.None`, which gpt-6 models require for function calling on Chat Completions.
+- Fixed projects created with AI Chat but without Hangfire failing to build.
+- Fixed several passkey bugs: `RenamePasskey`/`DeletePasskey` returning HTTP 500 for a null `credentialId`, the "Add a new passkey" button showing on unsupported browsers, browsers lacking `PublicKeyCredential.toJSON` being treated as supported, a stale passkey credential overriding a password or code sign-in after navigating back to `/SignIn`, and an expired passkey sign-in request silently reloading `/SignIn`.
 
 # 6.5.2
 - Fix `c-input` using numeric enum values instead of string values for string-serialized enums (`[JsonStringEnumConverter]`), causing the selected item to not be found in the dropdown.

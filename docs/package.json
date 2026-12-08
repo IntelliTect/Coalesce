@@ -21,7 +21,7 @@
     "gray-matter": "^4.0.3",
     "oxc-minify": "^0.128.0",
     "serve-handler": "^6.1.8",
-    "vitepress": "2.0.0-alpha.18",
+    "vitepress": "2.0.0-alpha.19",
     "wait-on": "^8.0.5"
   }
 }

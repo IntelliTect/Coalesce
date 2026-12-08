@@ -33,11 +33,12 @@ using System.Threading.RateLimiting;
 using Hangfire;
 using Hangfire.SqlServer;
 using Microsoft.AspNetCore.Authorization;
+#endif
 #if AIChat
 using System.Reflection;
+using IntelliTect.Coalesce.Api;
 using Microsoft.SemanticKernel;
 using Coalesce.Starter.Vue.Data.Services;
-#endif
 #endif
 
 CoalesceOptions.PreventAspNetBrowserRefresh();
@@ -173,11 +174,11 @@ services.AddHangfireServer(c =>
 #if AIChat
 // Dynamically register all Coalesce-generated kernel plugins
 foreach (var pluginType in Assembly.GetExecutingAssembly().GetTypes().Where(t => t.BaseType?.Name == "KernelPluginBase`1"))
-    services.AddScoped(sp => KernelPluginFactory.CreateFromType(pluginType, pluginType.Name, sp));
+    services.AddScoped(sp => KernelPluginFactory.CreateFromType(pluginType, KernelPluginBase.JsonSerializerOptions, pluginType.Name, sp));
 
 services.AddScoped<AIAgentService>();
 builder.AddAzureOpenAIClient(connectionName: "OpenAI").AddChatClient(deploymentName: "chat");
-services.AddAzureOpenAIChatCompletion(deploymentName: "chat");
+services.AddOpenAIChatCompletion(modelId: "chat");
 #endif
 
 #endregion

@@ -244,8 +244,30 @@ type AutoSaveOptions<TThis> =
         Only allowed if not using deep auto-saves.
     */
     predicate?: (viewModel: TThis) => boolean;
+
+    /** Called when auto-save is started on a view model. With `deep` auto-saves,
+        this is invoked for each entity as auto-save is attached to it, including
+        entities attached to the graph after auto-save was started. */
+    onStart?: (viewModel: TThis) => void;
+
+    /** Called when auto-save is stopped on a view model, either explicitly via
+        `$stopAutoSave()` or automatically when the owning Vue component is unmounted.
+        Since `$stopAutoSave()` is not recursive, calling it on a `deep` root only
+        invokes this for the root; it is invoked for every entity on unmount. */
+    onStop?: (viewModel: TThis) => void;
+
+    /** Called after an auto-save `$save` completes successfully. With `deep`
+        auto-saves, receives whichever entity in the graph was saved. */
+    onSaved?: (viewModel: TThis) => void;
+
+    /** Called if an auto-save `$save` fails. With `deep` auto-saves, receives
+        whichever entity in the graph failed to save. Not invoked for saves that
+        were skipped due to client validation errors or a `predicate`. */
+    onError?: (viewModel: TThis, error: unknown) => void;
 }
 ```
+
+On a `ListViewModel`, the callbacks receive the individual items of the list.
 
 <Prop def="$stopAutoSave(): void" lang="ts" />
     
@@ -266,7 +288,7 @@ Bulk saves save all changes to an object graph in one API call and one database 
 
 To use bulk saves, you can work with your ViewModel instances on the client much in the same way you would on the server with Entity Framework. Assign objects to reference navigation properties and modify scalar values to perform creates and updates. To perform deletions, you must call `model.$remove()` on the ViewModel you want to remove, similar how you would call `DbSet<>.Remove(model)` on the server.
 
-When `$bulkSave()` is called, Coalesce will recursively traverse through all reachable navigation properties (and all models that were `$remove()`d) to determine which models will be saved. You can filter this by providing a `predicate` to the `options` parameter.
+When `$bulkSave()` is called, Coalesce will recursively traverse through all reachable navigation properties (and all models that were `$remove()`d) to determine which models will be saved. You can filter this by providing a `predicate` to the `options` parameter, and control the order of operations with `orderBy`.
 
 If the client-side [Rules/Validation](/stacks/vue/layers/viewmodels.md#rules-validation) report any errors for any of the models being saved in the operation, an error will be thrown.
 
@@ -274,6 +296,7 @@ On the server, each affected entity is handled through the same standard mechani
 * All operations are wrapped in a single database transaction that is rolled back if any individual operation fails.
 * Foreign keys will be fixed up as new items are created, allowing a parent and child record to be created at the same time even when the client has no foreign key to link the two together.
 * Deletes run before saves, so a deleted row can be replaced by a new row with the same unique values. A delete of a type that is the principal of a foreign key on any saved type (or of a type that another such delete depends on) instead runs after the saves, so that the saves can first move dependents off of it.
+* Within the saves, and within each group of deletes, items run in the order the client sent them. The exception is a save with a foreign key to a new item that hasn't been created yet: it is skipped, and retried only after every other remaining save has been attempted. To keep such a save in place, order its principal before it.
 
 For the response to a bulk save, the server will load and return the root ViewModel that `$bulkSave` was called upon, using the instance's `$params` object for the [Standard Parameters](/modeling/model-components/data-sources.md#standard-parameters).
 

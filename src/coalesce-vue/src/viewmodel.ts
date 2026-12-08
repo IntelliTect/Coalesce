@@ -884,6 +884,17 @@ export abstract class ViewModel<
       });
     }
 
+    if (options?.orderBy) {
+      // Sort items by the user-provided comparator.
+      // Build paired tuples so both arrays stay in sync.
+      const paired = dataToSend.map((raw, i) => [raw, itemsToSend[i]] as const);
+      paired.sort((a, b) => options.orderBy!(a[0], b[0]));
+      for (let i = 0; i < paired.length; i++) {
+        dataToSend[i] = paired[i][0];
+        itemsToSend[i] = paired[i][1];
+      }
+    }
+
     return {
       /** True if there are any models with a pending save or delete. */
       isDirty,
@@ -1083,11 +1094,21 @@ export abstract class ViewModel<
   // Deliberately uninitialized ref to avoid allocations when nothing is listening.
   _autoSaveState?: Ref<AutoCallState<AutoSaveOptions<any>> | undefined>;
 
+  // The autosave methods list a required-`options` overload first because TS can't
+  // discriminate AutoSaveOptions' `deep` union for an optional parameter, which leaves
+  // callback parameters untyped.
   /**
    * Starts auto-saving of the instance when changes to its savable data properties occur.
    * Only usable from Vue setup() or `script setup`. Otherwise, use $startAutoSave().
    * @param options Options to control how the auto-saving is performed.
    */
+  public $useAutoSave(options: AutoSaveOptions<this>): void;
+  /**
+   * Starts auto-saving of the instance when changes to its savable data properties occur.
+   * Only usable from Vue setup() or `script setup`. Otherwise, use $startAutoSave().
+   * @param options Options to control how the auto-saving is performed.
+   */
+  public $useAutoSave(options?: AutoSaveOptions<this>): void;
   public $useAutoSave(options: AutoSaveOptions<this> = {}) {
     const vue = getCurrentInstance()?.proxy;
     if (!vue)
@@ -1102,6 +1123,16 @@ export abstract class ViewModel<
    * @param vue A Vue instance through which the lifecycle of the watcher will be managed.
    * @param options Options to control how the auto-saving is performed.
    */
+  public $startAutoSave(vue: VueInstance, options: AutoSaveOptions<this>): void;
+  /**
+   * Starts auto-saving of the instance when changes to its savable data properties occur.
+   * @param vue A Vue instance through which the lifecycle of the watcher will be managed.
+   * @param options Options to control how the auto-saving is performed.
+   */
+  public $startAutoSave(
+    vue: VueInstance,
+    options?: AutoSaveOptions<this>,
+  ): void;
   public $startAutoSave(vue: VueInstance, options: AutoSaveOptions<this> = {}) {
     let state = this._autoSaveState?.value;
 
@@ -1167,12 +1198,23 @@ export abstract class ViewModel<
           // Everything should be good to go. Go forth and save!
           ranOnce = true;
           this.$save()
-            // After the save finishes, attempt another autosave.
-            // If the model has become dirty since the last save,
-            // we need to save again.
-            // This will happen if the state of the model changes while the save
-            // is in-flight.
-            .then(enqueueSave)
+            .then(
+              (result) => {
+                // After the save finishes, attempt another autosave.
+                // If the model has become dirty since the last save,
+                // we need to save again.
+                // This will happen if the state of the model changes while the save
+                // is in-flight.
+                // Enqueued before onSaved so a throwing callback can't halt autosave.
+                enqueueSave();
+                // Cancelled saves resolve to undefined; successful ones may resolve to null.
+                if (result !== undefined && state.active)
+                  invokeCallback(options.onSaved, this);
+              },
+              (error) => {
+                if (state.active) invokeCallback(options.onError, this, error);
+              },
+            )
             // We need a catch block so all of this is testable.
             // Otherwise, jest will fail tests as soon as it sees an unhandled promise rejection.
             .catch(() => {});
@@ -1195,6 +1237,15 @@ export abstract class ViewModel<
     };
 
     startAutoCall(state, vue, undefined, enqueueSave);
+
+    // Wrapped so onStop also fires when startAutoCall's unmount hook cleans up.
+    const innerCleanup = state.cleanup;
+    state.cleanup = () => {
+      const wasActive = state.active;
+      innerCleanup?.();
+      if (wasActive) invokeCallback(options.onStop, this);
+    };
+
     state.trigger();
 
     if (options.deep) {
@@ -1211,6 +1262,8 @@ export abstract class ViewModel<
         }
       }
     }
+
+    invokeCallback(options.onStart, this);
   }
 
   /** Stops auto-saving if it is currently enabled. */
@@ -1775,7 +1828,14 @@ export abstract class ListViewModel<
    * Only usable from Vue setup() or `script setup`. Otherwise, use $startAutoSave().
    * @param options Options to control how the auto-saving is performed.
    */
-  public $useAutoSave(options: AutoSaveOptions<this> = {}) {
+  public $useAutoSave(options: AutoSaveOptions<TItem>): void;
+  /**
+   * Enables auto save for the items in the list.
+   * Only usable from Vue setup() or `script setup`. Otherwise, use $startAutoSave().
+   * @param options Options to control how the auto-saving is performed.
+   */
+  public $useAutoSave(options?: AutoSaveOptions<TItem>): void;
+  public $useAutoSave(options: AutoSaveOptions<TItem> = {}) {
     const vue = getCurrentInstance()?.proxy;
     if (!vue)
       throw new Error(
@@ -1789,7 +1849,23 @@ export abstract class ListViewModel<
    * @param vue A Vue instance through which the lifecycle of the watcher will be managed.
    * @param options Options to control how the auto-saving is performed.
    */
-  public $startAutoSave(vue: VueInstance, options: AutoSaveOptions<this> = {}) {
+  public $startAutoSave(
+    vue: VueInstance,
+    options: AutoSaveOptions<TItem>,
+  ): void;
+  /**
+   * Enables auto save for the items in the list.
+   * @param vue A Vue instance through which the lifecycle of the watcher will be managed.
+   * @param options Options to control how the auto-saving is performed.
+   */
+  public $startAutoSave(
+    vue: VueInstance,
+    options?: AutoSaveOptions<TItem>,
+  ): void;
+  public $startAutoSave(
+    vue: VueInstance,
+    options: AutoSaveOptions<TItem> = {},
+  ) {
     vue = getPublicInstance(vue);
 
     if (this._lightweight) {
@@ -2152,24 +2228,52 @@ type AutoLoadOptions<TThis> = DebounceOptions & {
   immediate?: boolean;
 };
 
+type AutoSaveCallbacks<TVm> = {
+  /** Called when auto-save starts on a view model, including entities later attached to a `deep` graph. */
+  onStart?: (viewModel: TVm) => void;
+
+  /** Called when auto-save stops on a view model. `$stopAutoSave()` is not recursive under `deep`. */
+  onStop?: (viewModel: TVm) => void;
+
+  /** Called after an auto-save `$save` succeeds. */
+  onSaved?: (viewModel: TVm) => void;
+
+  /** Called when an auto-save `$save` fails. Not called for saves skipped by validation or `predicate`. */
+  onError?: (viewModel: TVm, error: unknown) => void;
+};
+
+/** Invokes a user callback, rethrowing any error asynchronously so it can't interrupt autosave state changes. */
+function invokeCallback<TArgs extends any[]>(
+  callback: ((...args: TArgs) => void) | undefined,
+  ...args: TArgs
+) {
+  try {
+    callback?.(...args);
+  } catch (e) {
+    queueMicrotask(() => {
+      throw e;
+    });
+  }
+}
+
 type AutoSaveOptions<TThis> = DebounceOptions &
   (
-    | {
+    | ({
         /** A function that will be called before autosaving that can return false to prevent a save. */
         predicate?: (viewModel: TThis) => boolean;
 
         /** If true, auto-saving will also be enabled for all view models that are
          * reachable from the navigation properties & collections of the current view model. */
         deep?: false;
-      }
-    | {
+      } & AutoSaveCallbacks<TThis>)
+    | ({
         /** A function that will be called before autosaving that can return false to prevent a save. */
         predicate?: (viewModel: ViewModel) => boolean;
 
         /** If true, auto-saving will also be enabled for all view models that are
          * reachable from the navigation properties & collections of the current view model. */
         deep: true;
-      }
+      } & AutoSaveCallbacks<ViewModel>)
   );
 
 export interface BulkSaveOptions {
@@ -2187,6 +2291,17 @@ export interface BulkSaveOptions {
    * but are still desired to be saved during the same operation.
    */
   additionalRoots?: ViewModel[];
+
+  /** A comparator function that controls the order in which items are sent
+   * to the server. Works like `Array.prototype.sort` - return a negative number
+   * to sort `a` before `b`, a positive number to sort `b` before `a`, or zero
+   * to preserve their relative order.
+   *
+   * The server will respect client ordering when possible, but may reorder items
+   * when necessary to satisfy foreign key dependencies (e.g. a parent entity
+   * must be created before its children).
+   */
+  orderBy?: (a: BulkSaveRequestRawItem, b: BulkSaveRequestRawItem) => number;
 }
 
 /**

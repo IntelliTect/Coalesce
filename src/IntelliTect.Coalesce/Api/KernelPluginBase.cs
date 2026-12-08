@@ -46,15 +46,21 @@ public class KernelPluginBase<T>(CrudContext context)
     /// </summary>
     protected async Task<string> Json(Func<Task<object>> func)
     {
-        return JsonSerializer.Serialize(await func(), JsonSerializerOptions);
+        return JsonSerializer.Serialize(await func(), KernelPluginBase.JsonSerializerOptions);
     }
+}
 
-    private static readonly JsonSerializerOptions JsonSerializerOptions = new()
+public static class KernelPluginBase
+{
+    /// <summary>
+    /// The JSON options to pass to <c>KernelPluginFactory.CreateFromType</c> when registering generated kernel plugins.
+    /// </summary>
+    public static JsonSerializerOptions JsonSerializerOptions { get; } = new()
     {
         ReferenceHandler = ReferenceHandler.IgnoreCycles,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        // String enums to match tool call inputs (https://github.com/microsoft/semantic-kernel/issues/13589),
-        // which should generally work better for a language model.
+        // Semantic Kernel's tool schemas describe enums by name (https://github.com/microsoft/semantic-kernel/issues/13589),
+        // but without these options it parses enums in object arguments only as numbers.
         Converters = { new JsonStringEnumConverter() }
     };
 }

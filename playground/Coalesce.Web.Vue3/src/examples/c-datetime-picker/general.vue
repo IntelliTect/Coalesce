@@ -101,6 +101,29 @@
       append-inner (slot)
     </v-col>
   </v-row>
+  <v-row>
+    <v-col>
+      <c-datetime-picker
+        v-model="placeholderDate"
+        date-kind="date"
+        label="Custom placeholder, no icon"
+        placeholder="Any date"
+        persistent-placeholder
+        append-inner-icon=""
+      ></c-datetime-picker>
+      <c-datetime-picker
+        v-model="placeholderDate"
+        date-kind="date"
+        label="Custom icon"
+        append-inner-icon="fa fa-star"
+      ></c-datetime-picker>
+    </v-col>
+    <v-col>
+      placeholder, append-inner-icon="" (props)
+      <br />
+      append-inner-icon (prop)
+    </v-col>
+  </v-row>
 
   <h1>Lazy</h1>
   <v-row>
@@ -161,4 +184,5 @@ vm.$load(15);
 const lazyDate = ref<Date | null>(new Date(2026, 5, 6));
 const modifierDate = ref<Date | null>(new Date(2026, 5, 6));
 const eagerDate = ref<Date | null>(new Date(2026, 5, 6));
+const placeholderDate = ref<Date | null>(null);
 </script>

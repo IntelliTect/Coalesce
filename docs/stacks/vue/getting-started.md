@@ -9,6 +9,7 @@ Before you begin, ensure that you have all the required tools installed:
 - [.NET {{ $frontmatter.dotnetVersion }} SDK](https://dotnet.microsoft.com/en-us/download).
 - [Node.js {{ $frontmatter.nodeVersion }}](https://nodejs.org/), or newer LTS.
 - [pnpm](https://pnpm.io/) - install with `npm install -g pnpm`
+- [Aspire CLI](https://aspire.dev/get-started/install-cli/), which provides the Aspire dashboard and orchestrator that the AppHost uses.
 - An IDE: [VS Code](https://code.visualstudio.com/) with the [Vue - Official](https://marketplace.visualstudio.com/items?itemName=Vue.volar) extension is recommended. [JetBrains Rider](https://www.jetbrains.com/rider/) also works.
 
 ## Creating a Project

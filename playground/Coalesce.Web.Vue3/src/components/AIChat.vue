@@ -1,5 +1,6 @@
 <template>
   <v-card
+    v-if="open"
     style="
       position: fixed;
       right: 16px;
@@ -119,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, watch, useTemplateRef } from "vue";
+import { computed, ref, nextTick, watch, useTemplateRef } from "vue";
 import { useEdgeResize } from "@/composables/useEdgeResize";
 import { AIAgentServiceViewModel } from "@/viewmodels.g";
 
@@ -141,7 +142,12 @@ const endpoint = service[props.endpoint];
 const input = ref("");
 const messages = ref<{ role: "user" | "ai"; content: string }[]>([]);
 const history = ref<string>("");
-const minimized = ref(true);
+// The app bar's button opens the chat.
+const open = defineModel<boolean>("open", { default: false });
+const minimized = computed({
+  get: () => !open.value,
+  set: (v) => (open.value = !v),
+});
 const inputRef = useTemplateRef("inputRef");
 const historyRef = useTemplateRef("historyRef");
 

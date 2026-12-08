@@ -43,7 +43,7 @@ An optional [ListViewModel](/stacks/vue/layers/viewmodels.md) that will be used 
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Sets where the model name shows. `toolbar`, the default, puts it in the table's toolbar. `page` shows a header above the table with the name, the row count, the description, and the Create button and toolbar actions. `none` leaves the name out.
+Sets where the model name and the page's main buttons go. `toolbar`, the default, puts them all in the table's toolbar. `page` moves them into a header above the table: the model name with the row count and the type's description, then the toolbar actions, the Actions menu (when `methods` is `menu`) and Create. The toolbar keeps search, filters, columns, Reload and Edit. `none` leaves the model name out and keeps every button in the toolbar.
 
 <Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
 

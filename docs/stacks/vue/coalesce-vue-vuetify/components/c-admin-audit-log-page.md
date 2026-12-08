@@ -56,7 +56,7 @@ Sets how much room the toolbar and the log's rows take. `compact` makes both tig
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Sets where the page's title shows. `toolbar`, the default, puts it at the start of the card's toolbar. `page` puts it in a header above the card instead, and `none` leaves it out.
+Sets where the page's title shows. `toolbar`, the default, puts it at the start of the card's toolbar. `page` moves it to a header above the card, and `none` leaves it out. The toolbar's buttons and filters stay in the toolbar either way.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

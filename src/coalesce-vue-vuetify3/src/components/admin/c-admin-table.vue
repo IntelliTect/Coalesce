@@ -139,67 +139,73 @@
             :class="{ ['fixed-column-right']: isHorizontalScrollbarVisible }"
             class="c-admin-table--actions"
           >
-            <div class="d-flex flex-nowrap text-no-wrap ga-1" no-gutters>
-              <slot
-                name="row-actions"
-                :model="item"
-                :list="viewModel"
-                :editable="editable"
-              >
-                <component
-                  :is="tableRowActionsExtension"
-                  v-if="tableRowActionsExtension"
+            <v-defaults-provider :defaults="rowActionDefaults">
+              <div class="d-flex flex-nowrap text-no-wrap ga-1" no-gutters>
+                <slot
+                  name="row-actions"
                   :model="item"
                   :list="viewModel"
                   :editable="editable"
-                />
-              </slot>
+                >
+                  <component
+                    :is="tableRowActionsExtension"
+                    v-if="tableRowActionsExtension"
+                    :model="item"
+                    :list="viewModel"
+                    :editable="editable"
+                  />
+                </slot>
 
-              <v-btn
-                v-if="editable && !effectiveAutoSave"
-                title="Save"
-                color="success"
-                :variant="item.$bulkSavePreview().isDirty ? 'elevated' : 'text'"
-                :loading="item.$bulkSave.isLoading"
-                icon
-                :density="props.density"
-                @click="item.$bulkSave()"
-              >
-                <!-- Using an <i> directly is more performant than v-icon. -->
-                <i aria-hidden="true" class="v-icon notranslate fa fa-save"></i>
-              </v-btn>
-
-              <v-btn
-                :title="canEdit || hasInstanceMethods ? 'Edit' : 'View'"
-                variant="text"
-                icon
-                :density="props.density"
-                :to="getItemRoute(item)"
-              >
-                <i
-                  aria-hidden="true"
-                  class="v-icon notranslate fa"
-                  :class="
-                    canEdit || hasInstanceMethods ? 'fa-edit' : 'fa-ellipsis-h'
+                <v-btn
+                  v-if="editable && !effectiveAutoSave"
+                  title="Save"
+                  color="success"
+                  :variant="
+                    item.$bulkSavePreview().isDirty ? 'elevated' : 'text'
                   "
-                ></i>
-              </v-btn>
+                  :loading="item.$bulkSave.isLoading"
+                  icon
+                  @click="item.$bulkSave()"
+                >
+                  <!-- Using an <i> directly is more performant than v-icon. -->
+                  <i
+                    aria-hidden="true"
+                    class="v-icon notranslate fa fa-save"
+                  ></i>
+                </v-btn>
 
-              <v-btn
-                v-if="canDelete"
-                title="Delete"
-                variant="text"
-                icon
-                :density="props.density"
-                :loading="item.$delete.isLoading"
-                @click="deleteItemWithConfirmation(item)"
-              >
-                <i
-                  aria-hidden="true"
-                  class="v-icon notranslate fa fa-trash-alt"
-                ></i>
-              </v-btn>
-            </div>
+                <v-btn
+                  :title="canEdit || hasInstanceMethods ? 'Edit' : 'View'"
+                  variant="text"
+                  icon
+                  :to="getItemRoute(item)"
+                >
+                  <i
+                    aria-hidden="true"
+                    class="v-icon notranslate fa"
+                    :class="
+                      canEdit || hasInstanceMethods
+                        ? 'fa-edit'
+                        : 'fa-ellipsis-h'
+                    "
+                  ></i>
+                </v-btn>
+
+                <v-btn
+                  v-if="canDelete"
+                  title="Delete"
+                  variant="text"
+                  icon
+                  :loading="item.$delete.isLoading"
+                  @click="deleteItemWithConfirmation(item)"
+                >
+                  <i
+                    aria-hidden="true"
+                    class="v-icon notranslate fa fa-trash-alt"
+                  ></i>
+                </v-btn>
+              </div>
+            </v-defaults-provider>
           </td>
         </template>
       </c-table>
@@ -296,6 +302,11 @@ const rawProps = withDefaults(
   },
 );
 const props = useAdminDefaults(rawProps, "CAdminTable");
+
+// Extension and slot buttons in the row follow the table's density too.
+const rowActionDefaults = computed(() => ({
+  VBtn: { density: props.density },
+}));
 
 const route = useRoute();
 const instance = getCurrentInstance()!;

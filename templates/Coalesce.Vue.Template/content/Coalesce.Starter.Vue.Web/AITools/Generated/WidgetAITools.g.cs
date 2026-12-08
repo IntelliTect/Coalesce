@@ -6,6 +6,7 @@ using IntelliTect.Coalesce.Api.DataSources;
 using IntelliTect.Coalesce.Mapping;
 using IntelliTect.Coalesce.Models;
 using IntelliTect.Coalesce.TypeDefinition;
+using Microsoft.Extensions.AI;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -20,12 +21,13 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
 {
     protected Coalesce.Starter.Vue.Data.AppDbContext Db => context.DbContext;
 
-    [DisplayName("save_widget")]
     [Description("Creates a new Widget or Updates an existing Widget.")]
     public async Task<object> SaveWidget(
         [Description("The values to update. Only provide value of the fields that need to be changed.")]
         WidgetParameter dto)
     {
+        if (!_isScoped) return await InvokeScoped<object>(SaveWidget, dto);
+
         var dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Starter.Vue.Data.Models.Widget, Coalesce.Starter.Vue.Data.Models.Widget>();
         var behaviors = behaviorsFactory.GetBehaviors<Coalesce.Starter.Vue.Data.Models.Widget>(GeneratedForClassViewModel);
 
@@ -37,11 +39,12 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
         return await behaviors.SaveAsync<WidgetParameter, WidgetResponse>(dto, dataSource, new DataSourceParameters());
     }
 
-    [DisplayName("delete_widget")]
     [Description("Deletes an existing Widget.")]
     public async Task<object> DeleteWidget(
         int widgetId)
     {
+        if (!_isScoped) return await InvokeScoped<object>(DeleteWidget, widgetId);
+
         var dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Starter.Vue.Data.Models.Widget, Coalesce.Starter.Vue.Data.Models.Widget>();
         var behaviors = behaviorsFactory.GetBehaviors<Coalesce.Starter.Vue.Data.Models.Widget>(GeneratedForClassViewModel);
 
@@ -50,11 +53,12 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
         return await behaviors.DeleteAsync<WidgetResponse>(widgetId, dataSource, new DataSourceParameters());
     }
 
-    [DisplayName("get_widget")]
     [Description("Gets a Widget by its WidgetId value. A Widget represents a whimsical or fantastical invention.")]
     public async Task<object> GetWidget(
         int widgetId)
     {
+        if (!_isScoped) return await InvokeScoped<object>(GetWidget, widgetId);
+
         if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return "Unauthorized.";
 
         var _dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Starter.Vue.Data.Models.Widget, Coalesce.Starter.Vue.Data.Models.Widget>();
@@ -62,7 +66,6 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
         return await _dataSource.GetMappedItemAsync<WidgetResponse>(widgetId, _dataSourceParams);
     }
 
-    [DisplayName("list_widget")]
     [Description("Lists Widget records. A Widget represents a whimsical or fantastical invention.")]
     public async Task<object> ListWidget(
         [Description("Search within properties Name")]
@@ -74,6 +77,8 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
         [Description("Leave empty if you need whole objects, or provide any of these field names to trim the response: WidgetId,Name,Category,InventedOn,ModifiedBy,ModifiedById,ModifiedOn,CreatedBy,CreatedById,CreatedOn")]
         string[] fields)
     {
+        if (!_isScoped) return await InvokeScoped<object>(ListWidget, search, page, countOnly, fields);
+
         if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return new ListResult<WidgetResponse>(errorMessage: "Unauthorized.");
 
         var _dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Starter.Vue.Data.Models.Widget, Coalesce.Starter.Vue.Data.Models.Widget>();
@@ -86,5 +91,21 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
             return new ListResult<WidgetResponse>(result) { TotalCount = result.Object };
         }
         return await _dataSource.GetMappedListAsync<WidgetResponse>(_listParams);
+    }
+
+    public static IReadOnlyList<AIFunction> CreateAIFunctions()
+    {
+        return
+        [
+            CreateAIFunction(nameof(SaveWidget), "save_widget"),
+            CreateAIFunction(nameof(DeleteWidget), "delete_widget"),
+            CreateAIFunction(nameof(GetWidget), "get_widget"),
+            CreateAIFunction(nameof(ListWidget), "list_widget"),
+        ];
+
+        static AIFunction CreateAIFunction(string methodName, string name) => AIFunctionFactory.Create(
+            typeof(WidgetAITools).GetMethod(methodName)!,
+            args => AIToolsBase.CreateInstance<WidgetAITools>(args.Services),
+            new AIFunctionFactoryOptions { Name = name, SerializerOptions = AIToolsBase.JsonSerializerOptions });
     }
 }

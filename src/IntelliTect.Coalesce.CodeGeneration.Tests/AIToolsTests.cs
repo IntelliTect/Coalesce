@@ -17,11 +17,14 @@ public class AIToolsTests
     private static Type ComplexModelToolsType => CodeGenTestBase.WebAssembly.Value
         .GetType("MyProject.AITools.ComplexModelAITools", throwOnError: true)!;
 
+    private static AIFunction GetFunction(Type toolsType, string name)
+        => ((IReadOnlyList<AIFunction>)toolsType.GetMethod("CreateAIFunctions")!.Invoke(null, null)!).Single(f => f.Name == name);
+
     [Test]
     public async Task Save_AcceptsEnumNameInDto()
     {
         using var fixture = new Fixture();
-        var save = AIToolsBase.CreateAIFunctions(ComplexModelToolsType).Single(f => f.Name == "save_complex_model");
+        var save = GetFunction(ComplexModelToolsType, "save_complex_model");
 
         // The schema names enum values, which is what the arguments must accept.
         await Assert.That(save.JsonSchema.GetRawText()).Contains("\"Value10\"");
@@ -51,7 +54,7 @@ public class AIToolsTests
                 return Task.CompletedTask;
             }
         });
-        var save = AIToolsBase.CreateAIFunctions(ComplexModelToolsType).Single(f => f.Name == "save_complex_model");
+        var save = GetFunction(ComplexModelToolsType, "save_complex_model");
 
         for (int i = 0; i < 2; i++)
         {
@@ -71,13 +74,16 @@ public class AIToolsTests
     }
 
     [Test]
-    public async Task ToolNames_AreUniqueAcrossTypes()
+    public async Task AddCoalesceAITools_RegistersUniquelyNamedTools()
     {
-        var names = CodeGenTestBase.WebAssembly.Value.GetTypes()
-            .Where(t => t.BaseType is { IsGenericType: true } b && b.GetGenericTypeDefinition() == typeof(AIToolsBase<>))
-            .SelectMany(AIToolsBase.CreateAIFunctions)
-            .Select(f => f.Name)
-            .ToList();
+        var services = new ServiceCollection();
+        CodeGenTestBase.WebAssembly.Value
+            .GetType("MyProject.AITools.AIToolsRegistration", throwOnError: true)!
+            .GetMethod("AddCoalesceAITools")!
+            .Invoke(null, [services]);
+        using var serviceProvider = services.BuildServiceProvider();
+
+        var names = serviceProvider.GetKeyedServices<AITool>(AIToolsBase.ServiceKey).Select(t => t.Name).ToList();
 
         // ComplexModel and ComplexModelDependent both have a SameMethodNameAsMethodOnDifferentType tool.
         await Assert.That(names).Contains("complex_model_same_method_name_as_method_on_different_type");

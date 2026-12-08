@@ -31,6 +31,9 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
 
     protected virtual IEnumerable<string> AdditionalNamespaces => [];
 
+    /// <summary>Writes members of the generated class after its functions.</summary>
+    protected virtual void WriteAdditionalMembers(CSharpCodeBuilder b) { }
+
     /// <summary>
     /// Writes a function's attributes and signature, and opens the block its body is written into.
     /// The body returns the function's result as <see cref="object"/>. <paramref name="functionName"/> is the name given to the model.
@@ -144,6 +147,8 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         {
             WriteMethodFunction(b, method);
         }
+
+        WriteAdditionalMembers(b);
     }
 
     private void WriteMethodFunction(CSharpCodeBuilder b, MethodViewModel method)

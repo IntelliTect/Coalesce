@@ -9,6 +9,32 @@ public class AITools : CompositeGenerator<ReflectionRepository>
 {
     public AITools(CompositeGeneratorServices services) : base(services) { }
 
+    /// <summary>
+    /// The types that get a generated AI tool class.
+    /// </summary>
+    public static IEnumerable<ClassViewModel> GetToolTypes(ReflectionRepository repository)
+    {
+        foreach (var model in repository.CrudApiBackedClasses)
+        {
+            if (
+                model.HasAttribute<AIToolAttribute>() ||
+                model.ClientDataSources(repository).Any(ds => ds.HasAttribute<AIToolAttribute>()) ||
+                model.AIToolMethods.Any()
+            )
+            {
+                yield return model;
+            }
+        }
+
+        foreach (var model in repository.Services)
+        {
+            if (model.AIToolMethods.Any())
+            {
+                yield return model;
+            }
+        }
+    }
+
     public override IEnumerable<ICleaner> GetCleaners()
     {
         yield return Cleaner<DirectoryCleaner>()
@@ -17,28 +43,21 @@ public class AITools : CompositeGenerator<ReflectionRepository>
 
     public override IEnumerable<IGenerator> GetGenerators()
     {
-        foreach (var model in Model.CrudApiBackedClasses)
+        var toolTypes = GetToolTypes(Model).ToList();
+
+        foreach (var model in toolTypes)
         {
-            if (
-                model.HasAttribute<AIToolAttribute>() ||
-                model.ClientDataSources(Model).Any(ds => ds.HasAttribute<AIToolAttribute>()) ||
-                model.AIToolMethods.Any()
-            )
-            {
-                yield return Generator<AIToolsClass>()
-                    .WithModel(model)
-                    .AppendOutputPath($"AITools/Generated/{model.ClientTypeName}AITools.g.cs");
-            }
+            yield return Generator<AIToolsClass>()
+                .WithModel(model)
+                .AppendOutputPath($"AITools/Generated/{model.ClientTypeName}AITools.g.cs");
         }
 
-        foreach (var model in Model.Services)
+        // Only with tools: the registration needs Microsoft.Extensions.AI, which other projects don't reference.
+        if (toolTypes.Count > 0)
         {
-            if (model.AIToolMethods.Any())
-            {
-                yield return Generator<AIToolsClass>()
-                    .WithModel(model)
-                    .AppendOutputPath($"AITools/Generated/{model.ClientTypeName}AITools.g.cs");
-            }
+            yield return Generator<AIToolsRegistration>()
+                .WithModel(Model)
+                .AppendOutputPath("AITools/Generated/AIToolsRegistration.g.cs");
         }
     }
 }

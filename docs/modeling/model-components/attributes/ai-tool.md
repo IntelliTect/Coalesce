@@ -15,7 +15,7 @@ This attribute can be applied to:
 
 It generates the same functions as [[SemanticKernel]](/modeling/model-components/attributes/semantic-kernel.md), without a dependency on Semantic Kernel. A type can have both attributes. The tool for a custom method is named after its type and the method, e.g. `person_change_first_name`, because tool names must be unique across all types.
 
-The generated classes need the `IntelliTect.Coalesce.AI` package.
+The generated code uses Microsoft.Extensions.AI, which your project must reference, for example through Microsoft Agent Framework.
 
 The project template's [AI Chat](/topics/template-features.md#ai-chat) option includes an AI chat assistant that uses these tools.
 
@@ -73,15 +73,11 @@ When describing model classes, the description should begin similar to the form 
 
 ## Registration
 
-For each type with tools, Coalesce generates a class in `/AITools/Generated`. `AIToolsBase.CreateAIFunctions` creates its tools as `AIFunction`s. The template registers them in Program.cs as keyed services:
+For each type with tools, Coalesce generates a class in `/AITools/Generated` whose static `CreateAIFunctions()` creates its tools as `AIFunction`s. It also generates `AddCoalesceAITools()`, which registers all of them as keyed `AITool` services:
 
 ```csharp
-foreach (var toolsType in Assembly.GetExecutingAssembly().GetTypes()
-    .Where(t => t.BaseType?.Name == "AIToolsBase`1"))
-{
-    foreach (var function in AIToolsBase.CreateAIFunctions(toolsType))
-        services.AddKeyedSingleton<AITool>(AIToolsBase.ServiceKey, function);
-}
+// Program.cs
+services.AddCoalesceAITools();
 ```
 
 Each call resolves its services from `AIFunctionArguments.Services`, so give the agent the current request's `IServiceProvider`:

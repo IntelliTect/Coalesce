@@ -34,7 +34,7 @@
   "dependencies": {
     "@tmcp/adapter-zod": "^0.1.9",
     "@tmcp/transport-stdio": "^0.4.3",
-    "minimatch": "^11.0.8",
+    "minimatch": "^11.0.10",
     "tmcp": "^1.20.1",
     "zod": "4.6.6"
   }

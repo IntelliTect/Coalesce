@@ -58,4 +58,17 @@ describe("CTable", () => {
       "c-table--cell-readonly",
     );
   });
+
+  test("renders a model-only list", async () => {
+    const list = new PersonListViewModel();
+    list.$modelOnlyMode = true;
+    await list.$load();
+
+    const wrapper = mountApp(() => (
+      <CTable list={list} props={["firstName"]} />
+    ));
+    await flushPromises();
+
+    expect(wrapper.find("td.prop-firstName").text()).toBe("A very long name");
+  });
 });

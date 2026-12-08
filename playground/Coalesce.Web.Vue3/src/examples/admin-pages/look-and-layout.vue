@@ -233,7 +233,7 @@ watch(
   .admin-look__controls {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: 4px 10px;
     margin-bottom: 8px;
     font-size: 11px;
     line-height: 1;
@@ -241,8 +241,8 @@ watch(
 
     label {
       display: flex;
-      align-items: center;
-      gap: 4px;
+      flex-direction: column;
+      gap: 2px;
     }
     select {
       height: 20px;

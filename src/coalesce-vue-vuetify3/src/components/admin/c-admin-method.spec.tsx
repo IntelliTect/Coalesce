@@ -119,6 +119,26 @@ describe("CAdminMethod", () => {
     expect(row.find(".c-admin-form--value").text()).toBe("A");
   });
 
+  test("a record result shows its value collections", async () => {
+    mockEndpoint("/ComplexModel/methodWithManyParams", () => ({
+      wasSuccessful: true,
+      object: { valueArray: [1, 2] },
+    }));
+    // A parameter's record picker loads these.
+    mockEndpoint("/Test/list", () => ({ wasSuccessful: true, list: [] }));
+    const vm = new ComplexModelViewModel({ complexModelId: 5 });
+
+    const wrapper = mount(() => (
+      <CAdminMethod model={vm} for="methodWithManyParams" />
+    ));
+    await vm.methodWithManyParams.invokeWithArgs();
+    await nextTick();
+
+    const row = wrapper.find(".c-method--result-record .prop-valueArray");
+    expect(row.exists()).toBe(true);
+    expect(row.find(".c-admin-form--value").text()).toContain("1");
+  });
+
   test("renders registered admin input/display overrides for params and return", async () => {
     const vm = new PersonViewModel();
 

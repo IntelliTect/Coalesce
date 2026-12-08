@@ -1,6 +1,7 @@
 import { CListFilterChips } from "..";
 import { PersonListViewModel } from "@test-targets/viewmodels.g";
 import { delay, flushPromises, mountApp } from "@test/util";
+import { useFilterBarState } from "./use-filter-bar";
 import type { VueWrapper } from "@vue/test-utils";
 
 const chipTexts = (wrapper: VueWrapper) =>
@@ -81,5 +82,74 @@ describe("CListFilterChips", () => {
 
     expect(list.$params.filter).toEqual({ firstName: "Ann*" });
     expect(chipTexts(wrapper)).toEqual(["First Name: starts with “Ann”"]);
+  });
+
+  test("a null filter value reads as empty", async () => {
+    const list = new PersonListViewModel();
+    list.$params.filter = { gender: null };
+
+    const wrapper = mountApp(() => <CListFilterChips list={list} />);
+
+    expect(chipTexts(wrapper)).toEqual(["Gender: empty"]);
+  });
+
+  test("a null filter value opens its editor on Is empty", async () => {
+    const list = new PersonListViewModel();
+    list.$params.filter = { gender: null };
+
+    const wrapper = mountApp(() => <CListFilterChips list={list} />);
+    await wrapper.find(".c-list-filter-chips--chip-gender").trigger("click");
+    await delay(1);
+    await flushPromises();
+
+    const active = document.querySelector(
+      ".c-list-filter-chips--editor .v-btn--active",
+    );
+    expect(active?.textContent?.trim()).toBe("Is empty");
+  });
+
+  test("text filters offer Is and Starts with, not Is empty", async () => {
+    const list = new PersonListViewModel();
+    list.$params.filter = { firstName: "Ann" };
+
+    const wrapper = mountApp(() => <CListFilterChips list={list} />);
+    await wrapper.find(".c-list-filter-chips--chip-firstName").trigger("click");
+    await delay(1);
+    await flushPromises();
+
+    const options = [
+      ...document.querySelectorAll(
+        ".c-list-filter-chips--editor .v-btn-toggle .v-btn",
+      ),
+    ].map((b) => b.textContent!.trim());
+    expect(options).toEqual(["Is", "Starts with"]);
+  });
+
+  test("Done on a new filter with no value removes its chip", async () => {
+    const list = new PersonListViewModel();
+    const bar = useFilterBarState(list);
+    bar.pendingKey = "firstName";
+    bar.openKey = "firstName";
+
+    const wrapper = mountApp(() => <CListFilterChips list={list} />);
+    await delay(1);
+    await flushPromises();
+    expect(wrapper.find(".c-list-filter-chips--chip-firstName").exists()).toBe(
+      true,
+    );
+
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        ".c-list-filter-chips--editor button",
+      ),
+    ]
+      .find((b) => b.textContent!.trim() == "Done")!
+      .click();
+    await flushPromises();
+
+    expect(bar.pendingKey).toBeNull();
+    expect(wrapper.find(".c-list-filter-chips--chip-firstName").exists()).toBe(
+      false,
+    );
   });
 });

@@ -59,7 +59,7 @@ Sets how the card around the content looks. `elevated` gives it a shadow, `outli
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-Sets how much room the toolbar and the rows take. `compact` makes the toolbar shorter and keeps each row one line high.
+Sets how much room the toolbar and the rows take. `compact` makes the toolbar, the rows and the row buttons shorter.
 
 <Prop def="toolbarLayout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
 

@@ -474,17 +474,6 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     vertical-align: top;
   }
 
-  // Compact rows stay one line high.
-  .v-table--density-compact {
-    th,
-    td {
-      white-space: nowrap;
-    }
-    .c-table--clamp {
-      -webkit-line-clamp: 1;
-      line-clamp: 1;
-    }
-  }
   &.c-table--fill {
     display: flex;
     flex-direction: column;

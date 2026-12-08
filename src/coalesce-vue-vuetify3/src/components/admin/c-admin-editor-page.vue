@@ -1,5 +1,8 @@
 <template>
-  <v-container class="c-admin-editor-page" :class="'type-' + metadata.name">
+  <v-container
+    class="c-admin-editor-page c-admin-page"
+    :class="'type-' + metadata.name"
+  >
     <c-admin-page-header
       v-if="props.titlePlacement == 'page'"
       :title="recordDisplayName"
@@ -15,24 +18,15 @@
         <slot name="description" :metadata="metadata" />
       </template>
       <template #actions>
-        <v-defaults-provider :defaults="{ VBtn: { variant: 'text' } }">
-          <slot name="toolbar-actions" :model="viewModel" :editable="canEdit">
-            <component
-              :is="editorToolbarActionsExtension"
-              v-if="editorToolbarActionsExtension"
-              :model="viewModel"
-              :editable="canEdit"
-            />
-          </slot>
-          <c-admin-methods
-            v-if="props.methods == 'menu'"
-            :model="viewModel"
-            :area="HiddenAreas.Edit"
-            layout="menu"
-            auto-reload-model
-          />
-          <c-admin-editor-actions :model="viewModel" @deleted="onDeleted" />
-        </v-defaults-provider>
+        <c-admin-editor-actions
+          :model="viewModel"
+          :methods="props.methods"
+          @deleted="onDeleted"
+        >
+          <template v-if="$slots['toolbar-actions']" #default="slotProps">
+            <slot name="toolbar-actions" v-bind="slotProps" />
+          </template>
+        </c-admin-editor-actions>
       </template>
     </c-admin-page-header>
 
@@ -51,8 +45,7 @@
       :color="props.color"
       :variant="props.variant"
       :density="props.density"
-      :title-placement="props.titlePlacement == 'none' ? 'none' : 'toolbar'"
-      :toolbar="props.titlePlacement != 'page'"
+      :title-placement="props.titlePlacement"
       :methods="props.methods"
       @deleted="onDeleted"
     >
@@ -105,7 +98,6 @@ import {
   type AdminTitlePlacement,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
-import { useAdminEditor } from "./useAdminEditor";
 import CAdminPageHeader from "./c-admin-page-header.vue";
 import CAdminEditorActions from "./c-admin-editor-actions.vue";
 
@@ -120,7 +112,7 @@ const rawProps = withDefaults(
     color?: string;
     autoSave?: "auto" | boolean;
 
-    /** The card's surface. */
+    /** How the card around the editor looks. */
     variant?: AdminVariant;
     density?: AdminDensity;
     /** Where the title and actions go: the editor's toolbar, a header above the editor, or the toolbar without the title. */
@@ -199,11 +191,7 @@ const { resolve } = useAdminExtensions();
 const editorPageHeaderExtension = computed(() =>
   resolve(metadata.value, "editorPageHeader"),
 );
-const editorToolbarActionsExtension = computed(() =>
-  resolve(metadata.value, "editorToolbarActions"),
-);
 
-const { canEdit } = useAdminEditor(viewModel);
 /** The admin list route for this type, or `undefined` if the app hasn't registered one. */
 const listRoute = computed(() => getAdminListRoute(router, metadata.value));
 
@@ -277,11 +265,5 @@ defineExpose({
 <style lang="scss">
 .c-admin-editor-page {
   max-width: 1300px;
-  // Overscroll at the bottom, so opening or closing method panels doesn't make the page jump.
-  margin-bottom: 30vh;
-
-  .c-admin-editor-page--methods {
-    margin-top: 24px;
-  }
 }
 </style>

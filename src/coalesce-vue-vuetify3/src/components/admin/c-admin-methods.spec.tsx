@@ -24,7 +24,9 @@ describe("CAdminMethods", () => {
 
   test("menu layout lists methods and opens one in a dialog", async () => {
     const listVm = new PersonListViewModel();
-    const wrapper = mount(() => <CAdminMethods model={listVm} layout="menu" />);
+    const wrapper = mount(() => (
+      <CAdminMethods model={listVm} methods="menu" />
+    ));
 
     expect(wrapper.find(".c-admin-methods--toolbar").exists()).toBe(false);
     await wrapper.find(".c-admin-methods--menu-button").trigger("click");

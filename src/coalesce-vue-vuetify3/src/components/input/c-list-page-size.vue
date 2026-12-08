@@ -66,19 +66,6 @@ const selectBinds = computed((): any => {
 
   .c-list-page-size--dropdown {
     max-width: 110px;
-
-    .v-select__selections {
-      padding: 0 !important;
-    }
-
-    .v-input__append-inner {
-      margin-top: 2px !important;
-    }
-
-    .v-input__slot {
-      height: unset !important;
-      min-height: unset !important;
-    }
   }
 }
 </style>

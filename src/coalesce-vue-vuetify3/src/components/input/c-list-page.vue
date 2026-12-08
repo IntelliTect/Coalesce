@@ -56,7 +56,6 @@ defineProps<{ list: ListViewModel }>();
   display: flex;
   align-items: center;
   font-size: 16px;
-  // margin: 0 10px;
   > * {
     margin: 0 0.5em;
   }
@@ -64,7 +63,6 @@ defineProps<{ list: ListViewModel }>();
     margin-left: 0;
   }
 
-  $height: 30px;
   .current-page {
     width: 80px;
 

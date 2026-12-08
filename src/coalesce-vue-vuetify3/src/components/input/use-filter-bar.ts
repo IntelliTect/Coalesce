@@ -1,4 +1,4 @@
-import { reactive } from "vue";
+import { nextTick, reactive } from "vue";
 import type { ListViewModel } from "coalesce-vue";
 
 interface FilterBarState {
@@ -18,4 +18,13 @@ export function useFilterBarState(list: ListViewModel) {
     states.set(list, state);
   }
   return state;
+}
+
+/** Opens a filter's editor, adding its chip if the filter bar doesn't show one. */
+export async function openFilter(list: ListViewModel, key: string) {
+  const state = useFilterBarState(list);
+  state.pendingKey = key;
+  // The chip has to render before its editor can open.
+  await nextTick();
+  state.openKey = key;
 }

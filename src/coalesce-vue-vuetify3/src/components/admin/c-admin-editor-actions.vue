@@ -1,40 +1,47 @@
 <template>
-  <v-btn
+  <slot :model="model" :editable="canEdit">
+    <component
+      :is="toolbarActionsExtension"
+      v-if="toolbarActionsExtension"
+      :model="model"
+      :editable="canEdit"
+    />
+  </slot>
+  <c-admin-methods
+    v-if="methods == 'menu'"
+    :model="model"
+    :area="HiddenAreas.Edit"
+    methods="menu"
+    auto-reload-model
+  />
+  <c-admin-editor-save-btn
     v-if="!model.$isAutoSaveEnabled && showContent && canEdit"
-    title="Save"
-    :color="isBulkSaveDirty ? 'success' : undefined"
-    :variant="isBulkSaveDirty ? 'elevated' : 'text'"
-    :loading="model.$bulkSave.isLoading"
-    prepend-icon="fa fa-save"
-    @click="model.$bulkSave()"
-  >
-    <span class="hidden-sm-and-down">Save</span>
-  </v-btn>
+    :model="model"
+  />
   <v-btn
     v-if="canDelete"
     variant="text"
     :disabled="!hasPk"
     title="Delete"
-    prepend-icon="fa fa-trash-alt"
     @click="onDelete"
   >
-    <span class="hidden-sm-and-down">Delete</span>
+    <c-icon-label icon="fa fa-trash-alt" label="Delete" />
   </v-btn>
-  <v-btn
-    variant="text"
-    :disabled="!hasPk"
-    title="Reload"
-    prepend-icon="$loading"
-    @click="reload"
-  >
-    <span class="hidden-sm-and-down">Reload</span>
+  <v-btn variant="text" :disabled="!hasPk" title="Reload" @click="reload">
+    <c-icon-label icon="$loading" label="Reload" />
   </v-btn>
 </template>
 
 <script setup lang="ts">
-import type { ViewModel } from "coalesce-vue";
+import { computed } from "vue";
+import { HiddenAreas, type ViewModel } from "coalesce-vue";
 import { useAdminEditor } from "./useAdminEditor";
+import { useAdminExtensions } from "../../composables/useAdminExtensions";
+import type { AdminMethods } from "../../composables/useAdminDefaults";
+import CAdminEditorSaveBtn from "./c-admin-editor-save-btn.vue";
+import CIconLabel from "../display/c-icon-label.vue";
 
+/** The editor's toolbar actions: the `editorToolbarActions` extension (or the default slot), the methods menu, Save, Delete and Reload. */
 defineOptions({
   name: "c-admin-editor-actions",
 });
@@ -43,23 +50,29 @@ const props = withDefaults(
   defineProps<{
     model: ViewModel;
     deletable?: boolean;
+    methods?: AdminMethods;
   }>(),
-  { deletable: true },
+  { deletable: true, methods: "panels" },
 );
 
 const emit = defineEmits<{ deleted: [] }>();
 
 const {
+  metadata,
   showContent,
   hasPk,
   canEdit,
   canDelete,
-  isBulkSaveDirty,
   deleteWithConfirmation,
   reload,
 } = useAdminEditor(
   () => props.model,
   () => props.deletable,
+);
+
+const { resolve } = useAdminExtensions();
+const toolbarActionsExtension = computed(() =>
+  resolve(metadata.value, "editorToolbarActions"),
 );
 
 async function onDelete() {

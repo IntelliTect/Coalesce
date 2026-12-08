@@ -98,9 +98,10 @@ import {
   modelDisplay,
   valueDisplay,
   type ModelType,
-  type Property,
 } from "coalesce-vue";
 import { useListFilters, type FilterInfo } from "./use-list-filters";
+import { filterKind, filterProp, getFilterValue } from "./filter-value";
+import { booleanDisplay } from "../display/boolean-display";
 import { useFilterBarState } from "./use-filter-bar";
 import CListFilterEditor from "./c-list-filter-editor.vue";
 import CListFilterAdd from "./c-list-filter-add.vue";
@@ -144,8 +145,6 @@ function clear() {
   for (const f of activeFilters.value) f.remove();
 }
 
-// ---- Chip text
-
 type ChipPart = { text: string; class?: string };
 
 /** The chip text after the filter's name, naming up to `limit` of its values and counting the rest. */
@@ -170,23 +169,23 @@ function chipParts(f: FilterInfo, limit = 2): ChipPart[] {
 
 /** A filter's operator (none for equals), its values (null for empty), and the word between values. */
 function chipText(f: FilterInfo): [string, (string | null)[], string] {
-  const value = props.list.$params.filter?.[f.key];
-  const raw = value === null ? "null" : String(value ?? "");
+  const raw = getFilterValue(props.list, f.key) ?? "";
   if (raw == "null") return ["", [null], ""];
-  const meta = props.list.$metadata.props[f.key] as Property | undefined;
+  const meta: any = filterProp(props.list, f.key);
   try {
-    if (f.selectFor) {
-      return ["", raw.split(",").map((k) => recordName(f, k)), " or "];
-    }
-    switch (meta?.type) {
-      case "string":
+    switch (filterKind(props.list, f)) {
+      case "select":
+        return ["", raw.split(",").map((k) => recordName(f, k)), " or "];
+      case "text":
+        if (meta?.type != "string") return ["", [raw], ""];
         // The server reads any * as "starts with" the rest.
         return raw.includes("*")
           ? ["starts with", [`“${raw.replaceAll("*", "")}”`], ""]
           : ["", [`“${raw}”`], ""];
       case "boolean":
-        return ["", [raw == "true" ? "Yes" : "No"], ""];
-      case "collection":
+        return ["", [booleanDisplay(raw)], ""];
+      case "enum-all":
+      case "values":
         return [
           "has",
           raw.split(",").map((v) => itemDisplay(v, meta.itemType)),
@@ -196,16 +195,11 @@ function chipText(f: FilterInfo): [string, (string | null)[], string] {
         // A day without a time matches the whole day.
         return [
           "on",
-          [
-            valueDisplay(raw, {
-              ...meta,
-              dateKind: meta.dateKind == "time" ? "time" : "date",
-            }) ?? raw,
-          ],
+          [valueDisplay(raw, { ...meta, dateKind: "date" }) ?? raw],
           "",
         ];
-      case undefined:
-        return ["", [raw], ""];
+      case "time":
+        return ["", [valueDisplay(raw, meta) ?? raw], ""];
       default:
         return [
           "",
@@ -224,8 +218,6 @@ function chipText(f: FilterInfo): [string, (string | null)[], string] {
 function itemDisplay(v: string, meta: any) {
   return valueDisplay(meta.type == "enum" ? +v : v, meta) ?? v;
 }
-
-// ---- Names for related records, loaded once per key
 
 const names = reactive(new Map<string, string>());
 const requested = new Set<string>();

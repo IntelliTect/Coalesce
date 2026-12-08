@@ -42,9 +42,9 @@ export function useAdminDefaults<T extends Record<string, any>>(
 /** The props and classes that give an admin toolbar its color. */
 export function adminToolbarColor(color: string | null | undefined) {
   if (!color) {
-    return { color: undefined, class: "c-admin-toolbar--plain", style: {} };
+    return { color: undefined, class: "c-admin-toolbar--plain" };
   }
-  return { color, class: "c-admin-toolbar--solid", style: {} };
+  return { color, class: "c-admin-toolbar--solid" };
 }
 
 /** Where a table's methods go. A filled-height table has no room for them below it. */

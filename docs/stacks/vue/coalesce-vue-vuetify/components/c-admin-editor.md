@@ -36,13 +36,9 @@ Sets how the card around the content looks. `elevated` gives it a shadow, `outli
 
 Sets how much room the toolbar and the fields take. `compact` makes the toolbar shorter and the fields tighter.
 
-<Prop def="titlePlacement?: 'toolbar' | 'none' = 'toolbar'" lang="ts" />
+<Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Sets whether the toolbar shows the model and record names. `none` leaves them out and keeps the toolbar's actions.
-
-<Prop def="toolbar?: boolean = true" lang="ts" />
-
-Show the toolbar.
+Sets whether the toolbar shows the model and record names. `none` leaves them and the type's description out, keeping the toolbar's actions. `page` leaves out the toolbar too, for a page header that shows them, as [c-admin-editor-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor-page.md) does.
 
 <Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 

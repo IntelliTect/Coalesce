@@ -24,6 +24,7 @@ export { default as CSelectManyToMany } from "./input/c-select-many-to-many.vue"
 export { default as CSelectStringValue } from "./input/c-select-string-value.vue";
 export { default as CSelectValues } from "./input/c-select-values.vue";
 export { default as CTable } from "./display/c-table.vue";
+export type { TableHeader } from "./display/c-table-header";
 
 // Type definitions for intellisense support:
 declare module "vue" {

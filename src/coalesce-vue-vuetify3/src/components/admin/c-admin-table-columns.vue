@@ -1,55 +1,24 @@
 <template>
-  <v-menu v-model="open" :close-on-content-click="false">
-    <template #activator="{ props: menuProps }">
-      <v-btn
-        v-bind="menuProps"
-        class="c-admin-table-columns"
-        variant="text"
-        aria-label="Columns"
-      >
-        <c-admin-icon-label icon="fa fa-columns" label="Columns" />
-      </v-btn>
-    </template>
-    <v-card
-      ref="card"
-      class="c-admin-table-columns--menu"
-      min-width="240"
-      tabindex="-1"
-      @keydown.capture="onKeydown"
-    >
-      <v-text-field
-        v-if="hasSearch"
-        v-model="search"
-        aria-label="Find a column"
-        placeholder="Find a column…"
-        prepend-inner-icon="fa fa-search"
-        variant="solo-filled"
+  <c-search-menu
+    :items="availableProps"
+    :item-key="(p) => p.name"
+    :item-title="(p) => p.displayName"
+    class-prefix="c-admin-table-columns"
+    icon="fa fa-columns"
+    label="Columns"
+    search-label="Find a column"
+    :searchable="availableProps.length > 10"
+    @pick="(p) => toggle(p.name)"
+  >
+    <template #prepend="{ item }">
+      <v-checkbox-btn
         density="compact"
-        flat
-        hide-details
-        autofocus
+        class="mr-2"
+        :aria-label="`Show ${item.displayName}`"
+        :model-value="selectedColumns?.includes(item.name) ?? false"
       />
-      <v-list density="compact" max-height="420">
-        <v-list-item
-          v-for="(prop, i) in shownProps"
-          :key="prop.name"
-          :class="[
-            'c-admin-table-columns--' + prop.name,
-            { 'c-menu-keyboard--highlighted': i == navIndex },
-          ]"
-          :title="prop.displayName"
-          @click="toggle(prop.name)"
-        >
-          <template #prepend>
-            <v-checkbox-btn
-              density="compact"
-              class="mr-2"
-              :aria-label="`Show ${prop.displayName}`"
-              :model-value="selectedColumns?.includes(prop.name) ?? false"
-            />
-          </template>
-        </v-list-item>
-      </v-list>
+    </template>
+    <template #actions>
       <v-divider />
       <v-card-actions>
         <v-btn
@@ -72,16 +41,15 @@
           Reset
         </v-btn>
       </v-card-actions>
-    </v-card>
-  </v-menu>
+    </template>
+  </c-search-menu>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { computed } from "vue";
 import type { ListViewModel, ModelType } from "coalesce-vue";
-import { useMenuKeyboard } from "../input/use-menu-keyboard";
-import { isShownAsNavigation } from "./util";
-import CAdminIconLabel from "./c-admin-icon-label.vue";
+import { isShownAsNavigation } from "../shown-property";
+import CSearchMenu from "../input/c-search-menu.vue";
 
 defineOptions({
   name: "c-admin-table-columns",
@@ -95,22 +63,11 @@ const selectedColumns = defineModel<string[] | null>("selectedColumns", {
   default: null,
 });
 
-const open = ref(false);
-const search = ref("");
-watch(open, (o) => !o && (search.value = ""));
-
 const availableProps = computed(() =>
   Object.values((props.list.$metadata as ModelType).props).filter(
     (p) => !isShownAsNavigation(p),
   ),
 );
-
-const shownProps = computed(() => {
-  const q = search.value.toLowerCase();
-  return availableProps.value.filter((p) =>
-    p.displayName.toLowerCase().includes(q),
-  );
-});
 
 function toggle(name: string) {
   const current = selectedColumns.value ?? [];
@@ -118,28 +75,4 @@ function toggle(name: string) {
     ? current.filter((c) => c != name)
     : [...current, name];
 }
-
-const hasSearch = computed(() => availableProps.value.length > 10);
-const { navIndex, onKeydown } = useMenuKeyboard(
-  shownProps,
-  (p) => toggle(p.name),
-  search,
-);
-
-// Without a search field to focus, the menu takes focus so the arrow keys work.
-const card = useTemplateRef<{ $el: HTMLElement }>("card");
-watch(open, async (o) => {
-  navIndex.value = -1;
-  if (o && !hasSearch.value) {
-    await nextTick();
-    card.value?.$el.focus();
-  }
-});
 </script>
-
-<style lang="scss">
-// Focused only to take the arrow keys; the highlighted item shows where they are.
-.c-admin-table-columns--menu:focus {
-  outline: none;
-}
-</style>

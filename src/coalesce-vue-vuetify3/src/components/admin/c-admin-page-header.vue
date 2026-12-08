@@ -25,7 +25,9 @@
         </v-chip>
       </h1>
       <div class="c-admin-page-header--actions">
-        <slot name="actions" />
+        <v-defaults-provider :defaults="{ VBtn: { variant: 'text' } }">
+          <slot name="actions" />
+        </v-defaults-provider>
       </div>
     </div>
     <div

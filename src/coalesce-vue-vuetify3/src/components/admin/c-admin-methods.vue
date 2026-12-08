@@ -1,7 +1,6 @@
 <template>
-  <!-- Panels: each method in an expansion panel inside a card. -->
   <v-card
-    v-if="methods.length && props.layout != 'menu'"
+    v-if="shownMethods.length && props.methods != 'menu'"
     class="c-admin-methods"
     :class="surface.class"
     :variant="surface.variant"
@@ -9,17 +8,14 @@
     <v-toolbar
       class="c-admin-methods--toolbar"
       :class="toolbar.class"
-      :style="toolbar.style"
       density="compact"
       :color="toolbar.color"
     >
-      <v-toolbar-title class="c-admin-card-title" style="flex: 0 1 auto">
-        Actions
-      </v-toolbar-title>
+      <v-toolbar-title class="c-admin-card-title"> Actions </v-toolbar-title>
     </v-toolbar>
     <v-expansion-panels class="c-methods" variant="accordion">
       <v-expansion-panel
-        v-for="method in methods"
+        v-for="method in shownMethods"
         :key="method.name"
         :class="'method-' + method.name"
       >
@@ -43,9 +39,8 @@
       </v-expansion-panel>
     </v-expansion-panels>
   </v-card>
-  <!-- Menu: an Actions button listing the methods, each opening in a dialog. -->
   <div
-    v-else-if="methods.length"
+    v-else-if="shownMethods.length"
     class="c-admin-methods c-admin-methods--menu-root"
   >
     <v-menu>
@@ -57,12 +52,12 @@
           aria-label="Actions"
           append-icon="fa fa-caret-down"
         >
-          <c-admin-icon-label icon="fa fa-bolt" label="Actions" />
+          <c-icon-label icon="fa fa-bolt" label="Actions" />
         </v-btn>
       </template>
       <v-list density="compact" max-width="380" class="c-admin-methods--menu">
         <v-list-item
-          v-for="method in methods"
+          v-for="method in shownMethods"
           :key="method.name"
           :class="'method-' + method.name"
           :title="method.displayName"
@@ -78,21 +73,11 @@
       @update:model-value="(v: boolean) => !v && (active = null)"
     >
       <v-card v-if="active" class="c-admin-methods--dialog">
-        <v-card-title class="c-admin-methods--dialog-title c-admin-card-title">
-          {{ active.displayName }}
-          <v-spacer />
-          <v-btn
-            icon="fa fa-xmark"
-            variant="text"
-            size="small"
-            aria-label="Close"
-            @click="active = null"
-          />
-        </v-card-title>
-        <v-card-subtitle v-if="active.description" class="pb-2">
-          {{ active.description }}
-        </v-card-subtitle>
-        <v-divider />
+        <c-admin-dialog-header
+          :title="active.displayName"
+          :subtitle="active.description"
+          @close="active = null"
+        />
         <c-admin-method
           :model="model"
           :for="active"
@@ -105,7 +90,8 @@
 </template>
 
 <script setup lang="ts">
-import CAdminIconLabel from "./c-admin-icon-label.vue";
+import CIconLabel from "../display/c-icon-label.vue";
+import CAdminDialogHeader from "./c-admin-dialog-header.vue";
 import { computed, ref } from "vue";
 import {
   ViewModel,
@@ -119,6 +105,7 @@ import {
   adminSurface,
   adminToolbarColor,
   useAdminDefaults,
+  type AdminMethods,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
 
@@ -136,14 +123,14 @@ const rawProps = withDefaults(
     autoReloadModel?: boolean;
 
     /** Panels in a card, or an Actions button whose menu opens each method in a dialog. */
-    layout?: "panels" | "menu";
+    methods?: AdminMethods;
 
-    /** The card's surface. */
+    /** How the card around the panels looks. */
     variant?: AdminVariant;
   }>(),
   {
     color: "primary",
-    layout: "panels",
+    methods: "panels",
     variant: "outlined",
   },
 );
@@ -168,7 +155,7 @@ const isStatic = computed(() => {
   return viewModel.value instanceof ListViewModel;
 });
 
-const methods = computed(() => {
+const shownMethods = computed(() => {
   if (viewModel.value instanceof ViewModel && !viewModel.value.$primaryKey) {
     return [];
   }
@@ -193,6 +180,10 @@ const active = ref<Method | null>(null);
   display: contents;
 }
 // The method pads itself, so its divider and result table reach the dialog's or panel's edges.
+.c-admin-methods--dialog .c-method,
+.c-methods .c-method {
+  --c-method-inset: 24px;
+}
 .c-admin-methods--dialog {
   display: flex;
   flex-direction: column;
@@ -204,10 +195,6 @@ const active = ref<Method | null>(null);
   > .c-method {
     flex: 0 1 auto;
   }
-
-  .c-method {
-    --c-method-inset: 24px;
-  }
   .c-method--form {
     padding-block: 12px;
   }
@@ -216,18 +203,9 @@ const active = ref<Method | null>(null);
   .v-expansion-panel-text__wrapper {
     padding-inline: 0;
   }
-  .c-method {
-    --c-method-inset: 24px;
-  }
-  // A full-width line here would read as the line between two methods.
   .c-method--result {
     border-top: none;
   }
-}
-.c-admin-methods--dialog-title {
-  display: flex;
-  align-items: center;
-  padding-right: 8px;
 }
 .c-admin-methods--menu .v-list-item-subtitle {
   white-space: normal;

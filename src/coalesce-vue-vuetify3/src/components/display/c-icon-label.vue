@@ -14,7 +14,7 @@
 
 <script setup lang="ts">
 /** A toolbar button's icon and label. Below Vuetify's `md` breakpoint only the icon shows. */
-defineOptions({ name: "c-admin-icon-label" });
+defineOptions({ name: "c-icon-label" });
 
 defineProps<{
   icon: string;

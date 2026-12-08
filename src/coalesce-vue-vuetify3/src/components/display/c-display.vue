@@ -190,6 +190,7 @@ export type CDisplayProps<TModel extends Model | AnyArgCaller | undefined> = {
   setup
   generic="TModel extends Model | AnyArgCaller | undefined"
 >
+import { booleanDisplay } from "./boolean-display";
 import {
   defineComponent,
   h,
@@ -368,11 +369,7 @@ function render() {
         }
     }
   } else if (meta.type === "boolean") {
-    if (valueString === "true") {
-      valueString = "Yes";
-    } else if (valueString === "false") {
-      valueString = "No";
-    }
+    valueString = booleanDisplay(valueString);
   }
 
   return h(props.element, attrs, valueString || slots);

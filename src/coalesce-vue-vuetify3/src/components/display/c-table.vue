@@ -68,7 +68,6 @@
                     ? 'c-table--cell-readonly'
                     : 'c-table--cell-input'),
               ]"
-              class="text-xs-left"
             >
               <component
                 :is="admin ? resolveAdminInputComponent(prop) : CInput"
@@ -152,7 +151,7 @@ const props = defineProps<{
   /** Additional props to pass to VTable */
   tableProps?: VTable["$props"];
 
-  /** Fill the height given by the parent, scrolling the rows inside with the column headings pinned. */
+  /** Fill the height given by the parent. Rows scroll inside, under pinned column headings. */
   fillHeight?: boolean;
 }>();
 
@@ -268,7 +267,6 @@ const headers = computed((): TableHeader[] => {
       text: o.displayName,
       value: o.name,
       sortable: o.type != "collection",
-      align: "left",
       prop: o.name,
       isFixed: false,
     })),
@@ -312,6 +310,8 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
 </script>
 
 <style lang="scss">
+@use "../../variables" as *;
+
 .c-table {
   word-break: initial;
 
@@ -320,7 +320,6 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     max-height: 50px;
     max-width: 150px;
   }
-  // Edit mode is a grid: each cell is its input, outlined by the column and row lines.
   &.c-table--editable .v-table tr {
     td {
       padding: 0px 0px;
@@ -330,10 +329,8 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     }
     th,
     td {
-      border-right: thin solid
-        rgba(var(--v-border-color), var(--v-border-opacity));
+      border-right: $border;
     }
-    // The table's own edge closes the last column.
     th:last-child,
     td:last-child {
       border-right: none;
@@ -361,9 +358,6 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       }
       .v-switch {
         margin-left: 16px;
-      }
-      .v-input__slot {
-        margin-bottom: 0px;
       }
       // Plain fields keep top padding for a floating label; these cells have none.
       // The append icons below get the same padding, to stay level with the text.
@@ -426,7 +420,6 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       display: block;
       padding: 10px 8px;
     }
-    // Read-only values stay one line, like the inputs beside them. The full text is in the tooltip.
     // Margin, not padding: the clamp clips at its padding edge, which would show part of the next line.
     td.c-table--cell-readonly > .c-table--clamp {
       display: -webkit-box;
@@ -444,10 +437,6 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     }
   }
 
-  // A cell's min-content width is its longest unbreakable run, so one long value
-  // would otherwise widen its column without limit. max-width caps that, and
-  // break-word (unlike anywhere) still leaves ordinary words whole.
-  // Short values stay on one line; text gets enough width not to stack a word per line.
   &:not(.c-table--editable) {
     td.c-table--type-date,
     td.c-table--type-number,
@@ -468,6 +457,7 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     -webkit-line-clamp: 3;
     line-clamp: 3;
     overflow: hidden;
+    // Without a cap, one long unbreakable value widens its column without limit.
     max-width: 48ch;
     overflow-wrap: break-word;
     // Inline and clipped, it would sit on the baseline with descender space below.
@@ -475,22 +465,13 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
   }
 
   &.c-table--fill {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 0;
-    min-height: 0;
+    @include fill-height;
 
     .v-table {
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-    .v-table__wrapper {
-      flex: 1 1 0;
-      min-height: 0;
+      @include fill-height-table;
     }
     thead th.fixed-column-right {
-      z-index: 3;
+      z-index: $z-fixed-heading;
     }
   }
 

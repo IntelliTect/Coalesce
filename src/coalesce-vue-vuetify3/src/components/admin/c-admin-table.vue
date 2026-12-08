@@ -46,7 +46,7 @@
     <v-card-text class="c-admin-table--body">
       <c-table
         admin
-        class="c-admin-table--grid"
+        class="c-admin-table--grid c-admin-grid"
         :editable="editable"
         :list="viewModel"
         :fill-height="props.fillHeight"
@@ -244,7 +244,8 @@ import {
 import { useRoute } from "vue-router";
 import { useAdminTable } from "./useAdminTable";
 import { useAdminExtensions } from "../../composables/useAdminExtensions";
-import { copyParamsToNewViewModel, isShownAsNavigation } from "./util";
+import { copyParamsToNewViewModel } from "./util";
+import { isShownAsNavigation } from "../shown-property";
 import {
   adminTableMethods,
   adminSurface,
@@ -259,7 +260,7 @@ import {
 
 import type { TableHeader } from "../display/c-table-header";
 import { useListFilters } from "../input/use-list-filters";
-import { useFilterBarState } from "../input/use-filter-bar";
+import { openFilter } from "../input/use-filter-bar";
 
 defineOptions({
   name: "c-admin-table",
@@ -275,7 +276,7 @@ const rawProps = withDefaults(
     columns?: string[];
     columnSelectionKey?: string;
 
-    /** The card's surface. */
+    /** How the card around the table looks. */
     variant?: AdminVariant;
     density?: AdminDensity;
     /** `none` leaves the model name out of the toolbar. `page` also leaves out the parts a page header shows. */
@@ -303,7 +304,6 @@ const rawProps = withDefaults(
 );
 const props = useAdminDefaults(rawProps, "CAdminTable");
 
-// Extension and slot buttons in the row follow the table's density too.
 const rowActionDefaults = computed(() => ({
   VBtn: { density: props.density },
 }));
@@ -316,7 +316,6 @@ const { resolve } = useAdminExtensions();
 
 const editable = defineModel<boolean>("editable", { default: false });
 
-// The toolbar's edit toggle only appears when the type can be edited.
 const toolbarEditable = computed({
   get: () => (canEdit.value ? editable.value : null),
   set: (v) => (editable.value = !!v),
@@ -335,8 +334,6 @@ const forwardedSlots = computed(
       (name) => name == "toolbar-actions" || name.startsWith("part-"),
     ) as any[],
 );
-
-// ---- Column heading menus
 
 const headerMenu = ref<string | null>(null);
 const { getFilterInfo } = useListFilters(computed(() => viewModel.value));
@@ -371,14 +368,9 @@ function columnFilter(prop: string) {
   const meta = metadata.value.props[prop];
   return meta ? getFilterInfo(meta) : undefined;
 }
-async function filterColumn(prop: string) {
+function filterColumn(prop: string) {
   const filter = columnFilter(prop);
-  if (!filter) return;
-  // Opens the column's chip in the filter bar, adding it if it isn't there.
-  const bar = useFilterBarState(viewModel.value);
-  bar.pendingKey = filter.key;
-  await nextTick();
-  bar.openKey = filter.key;
+  if (filter) openFilter(viewModel.value, filter.key);
 }
 
 function hideColumn(prop: string) {
@@ -574,16 +566,11 @@ onMounted(() => {
 </script>
 
 <style lang="scss">
-$border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+@use "../../variables" as *;
 
 .c-admin-table {
   > .c-admin-table--body {
     padding: 0;
-  }
-  > .c-admin-page--description {
-    margin: 0;
-    padding: 10px 16px;
-    border-bottom: $border;
   }
   > .c-admin-table--chips {
     padding: 8px 12px;
@@ -597,54 +584,19 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
     padding-inline-end: 8px;
   }
 
-  // ---- Tonal: the table sits on its own surface inside the tint ----
-  &.c-admin-surface--tonal {
-    padding: 4px 8px 8px;
-    .c-admin-table-toolbar--layout {
-      border-radius: 14px;
-      margin: 4px 0;
-    }
-    .c-admin-toolbar--plain {
-      border-bottom: none;
-    }
-    .c-admin-table--grid {
-      border-radius: 14px;
-      overflow: hidden;
-      background: rgb(var(--v-theme-surface));
-    }
-  }
-  &.c-admin-surface--flat {
-    .c-admin-table--grid {
-      border-top: $border;
-      border-bottom: $border;
-    }
-    .c-admin-toolbar--plain {
-      border-bottom: none;
-    }
-    // With no edge to inset from, line up with the page header.
-    .c-admin-toolbar--plain .c-admin-table-toolbar--row,
-    > .c-admin-table--chips {
-      padding-inline: 0;
-    }
+  &.c-admin-surface--flat > .c-admin-table--chips {
+    padding-inline: 0;
   }
 
-  // ---- Fill height: the rows scroll inside, under pinned column headings ----
   &.c-admin-table--fill {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 0;
-    min-height: 0;
+    @include fill-height;
 
     > .c-admin-table--body,
     .c-admin-table--grid {
-      display: flex;
-      flex-direction: column;
-      flex: 1 1 0;
-      min-height: 0;
+      @include fill-height;
     }
   }
 
-  // A heading's menu button shows on hover or focus, or always where there's no hover.
   .c-admin-table--header-menu {
     margin-left: 2px;
     opacity: 0;

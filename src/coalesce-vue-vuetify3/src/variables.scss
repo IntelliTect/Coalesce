@@ -1,0 +1,44 @@
+// Variables and mixins only: components @use this file, so a rule here would be output once per component.
+
+$border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+
+// Compact inputs, and the label offset that centers a 20px line of label text against one.
+$input-height: 40px;
+$label-offset: ($input-height - 20px) * 0.5;
+// Form rows put labels beside their inputs from this container width.
+$form-wide: 400px;
+
+// Vuetify's toolbar heights, for the table toolbar, which isn't a v-toolbar.
+$toolbar-height: 56px;
+$toolbar-height-compact: 48px;
+$toolbar-inset: 12px;
+// A v-toolbar's title lines up with the table toolbar's, which has 4px of its own padding.
+$toolbar-title-inset: $toolbar-inset + 4px;
+
+$tonal-radius: 20px;
+// The toolbar and table inside a tonal card.
+$tonal-inner-radius: 14px;
+
+// Vuetify gives sticky table headings z-index 2.
+$z-fixed-heading: 3;
+$z-progress: 4;
+
+// A flex column that takes the height left in its flex-column parent.
+@mixin fill-height {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+// A v-table whose rows scroll inside the height it's given.
+@mixin fill-height-table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  > .v-table__wrapper {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}

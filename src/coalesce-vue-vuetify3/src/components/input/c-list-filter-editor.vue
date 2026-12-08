@@ -39,33 +39,10 @@
       <v-btn value="null" size="small">Empty</v-btn>
     </v-btn-toggle>
 
-    <div v-else-if="kind == 'enum-all'">
-      <v-checkbox
-        v-for="o in enumOptions"
-        :key="o.value"
-        v-model="listValues"
-        :value="String(o.value)"
-        :label="o.title"
-        density="compact"
-        hide-details
-      />
-    </div>
-
-    <v-combobox
-      v-else-if="kind == 'values'"
-      v-model="listValues"
-      :aria-label="filter.displayName"
-      multiple
-      chips
-      closable-chips
-      density="compact"
-      variant="outlined"
-      hide-details
-    />
-
-    <!-- Enums, numbers, dates and records: some value, or empty -->
     <template v-else>
+      <!-- A collection can't be filtered for empty. -->
       <v-btn-toggle
+        v-if="kind != 'enum-all' && kind != 'values'"
         v-model="valueOp"
         mandatory
         density="compact"
@@ -79,7 +56,7 @@
         <v-btn value="empty" size="small">Is empty</v-btn>
       </v-btn-toggle>
       <template v-if="valueOp == 'is'">
-        <div v-if="kind == 'enum'">
+        <div v-if="kind == 'enum' || kind == 'enum-all'">
           <v-checkbox
             v-for="o in enumOptions"
             :key="o.value"
@@ -104,7 +81,7 @@
           clearable
         />
         <v-combobox
-          v-else-if="kind == 'number'"
+          v-else-if="kind == 'number' || kind == 'values'"
           v-model="listValues"
           :aria-label="filter.displayName"
           multiple
@@ -140,8 +117,14 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
-import type { EnumType, ListViewModel, Property } from "coalesce-vue";
+import type { EnumType, ListViewModel } from "coalesce-vue";
 import type { FilterInfo } from "./use-list-filters";
+import {
+  filterKind,
+  filterProp,
+  getFilterValue,
+  setFilterValue,
+} from "./filter-value";
 
 defineOptions({
   name: "c-list-filter-editor",
@@ -152,43 +135,15 @@ const props = defineProps<{
   list: ListViewModel;
 }>();
 
-/** The filter value as it's sent to the server. */
 const raw = computed({
-  get: (): string | null => {
-    const v = props.list.$params.filter?.[props.filter.key];
-    // null is an active filter for empty values.
-    return v === undefined ? null : v === null ? "null" : String(v);
-  },
-  set: (v: string | null) => {
-    const filter = (props.list.$params.filter ??= {});
-    if (v == null || v === "") delete filter[props.filter.key];
-    else filter[props.filter.key] = v;
-  },
+  get: () => getFilterValue(props.list, props.filter.key),
+  set: (v: string | null) => setFilterValue(props.list, props.filter.key, v),
 });
 
-/** The property's own metadata. use-list-filters widens some types for its inputs. */
-const meta = computed(
-  () => props.list.$metadata.props[props.filter.key] as Property | undefined,
-);
+const meta = computed(() => filterProp(props.list, props.filter.key));
+const kind = computed(() => filterKind(props.list, props.filter));
 
-const kind = computed(() => {
-  if (props.filter.selectFor) return "select";
-  const m = meta.value;
-  if (!m) return "text";
-  if (m.type == "collection") {
-    // The server matches a collection only when it has every value.
-    return m.itemType.type == "enum" ? "enum-all" : "values";
-  }
-  if (m.type == "boolean") return "boolean";
-  if (m.type == "enum") return "enum";
-  if (m.type == "number") return "number";
-  if (m.type == "date") return m.dateKind == "time" ? "time" : "date";
-  return "text";
-});
-
-// ---- text: the server reads a trailing * as "starts with"
-// The server reads any * as "starts with" the rest.
-// "null" matches null or blank text.
+// The server reads any * as "starts with" the rest, and "null" as null or blank text.
 const textOp = ref<"is" | "starts" | "empty">(
   raw.value == "null" ? "empty" : raw.value?.includes("*") ? "starts" : "is",
 );
@@ -199,7 +154,6 @@ watch([textOp, text], ([op, t]) => {
   raw.value = op == "empty" ? "null" : !t ? null : op == "starts" ? t + "*" : t;
 });
 
-// ---- comma-separated values
 const listValues = computed({
   get: () => (raw.value ? raw.value.split(",") : []),
   set: (v: string[]) => (raw.value = v.length ? v.join(",") : null),
@@ -235,7 +189,7 @@ function focusFirst() {
   // After the menu around the editor has moved focus into itself.
   setTimeout(() => {
     const controls = root.value?.querySelectorAll<HTMLElement>(
-      "input:not([type=hidden]):not([type=checkbox]), input[type=checkbox], button",
+      "input:not([type=hidden]), button",
     );
     const fields = [...(controls ?? [])].filter((el) => el.tagName == "INPUT");
     (fields[0] ?? controls?.[0])?.focus();

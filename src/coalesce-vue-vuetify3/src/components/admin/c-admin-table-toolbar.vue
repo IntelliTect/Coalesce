@@ -1,14 +1,13 @@
 <template>
   <v-sheet
-    class="c-admin-table-toolbar c-admin-table-toolbar--layout"
+    class="c-admin-table-toolbar"
     :class="[
       toolbar.class,
       {
         'c-admin-table-toolbar--compact': props.density == 'compact',
-        'c-admin-table-toolbar--phone': $vuetify.display.xs,
+        'c-admin-table-toolbar--phone': xs,
       },
     ]"
-    :style="toolbar.style"
     :color="toolbar.color"
   >
     <v-defaults-provider :defaults="{ VBtn: { variant: 'text' } }">
@@ -70,7 +69,7 @@
                   :title="editable ? 'Make Read-only' : 'Make Editable'"
                   @click="editable = !editable"
                 >
-                  <c-admin-icon-label
+                  <c-icon-label
                     :icon="editable ? 'fa fa-check' : '$edit'"
                     :label="editable ? 'Done' : 'Edit'"
                   />
@@ -102,7 +101,7 @@
                 v-else-if="part == 'methods' && props.methods == 'menu'"
                 :model="list"
                 :area="HiddenAreas.List"
-                layout="menu"
+                methods="menu"
                 auto-reload-model
               />
 
@@ -140,12 +139,8 @@
                 <c-list-range-display :list="list" />
               </span>
 
-              <!-- On phones the full pager is too wide to share a line. -->
               <div
-                v-else-if="
-                  part == 'page-arrows' ||
-                  (part == 'page' && $vuetify.display.xs)
-                "
+                v-else-if="part == 'page-arrows' || (part == 'page' && xs)"
                 class="c-admin-table-toolbar--page-arrows"
               >
                 <v-btn
@@ -157,7 +152,7 @@
                   @click="list.$previousPage()"
                 />
                 <span class="c-admin-table-toolbar--page-number">
-                  <template v-if="!$vuetify.display.xs">Page&nbsp;</template>
+                  <template v-if="!xs">Page&nbsp;</template>
                   <span
                     :style="{
                       minWidth: String(list.$load.pageCount ?? 1).length + 'ch',
@@ -211,7 +206,7 @@ import {
 } from "../../composables/useAdminDefaults";
 
 import CAdminCreateBtn from "./c-admin-create-btn.vue";
-import CAdminIconLabel from "./c-admin-icon-label.vue";
+import CIconLabel from "../display/c-icon-label.vue";
 import CAdminTableColumns from "./c-admin-table-columns.vue";
 import CListFilterAdd from "../input/c-list-filter-add.vue";
 import { useRouter } from "vue-router";
@@ -316,8 +311,6 @@ const namedLayouts: Record<"one-row" | "two-row", string[][]> = {
 };
 
 const pagingParts = ["range", "page", "page-size"];
-// Little use on a phone: few columns fit, grid editing needs room, the footer pages,
-// the pager already counts pages, and a divider costs a line its last button.
 const phoneHiddenParts = [
   "columns",
   "editable",
@@ -326,7 +319,7 @@ const phoneHiddenParts = [
   "page-size",
   "divider",
 ];
-const display = useDisplay();
+const { xs } = useDisplay();
 const pageHeaderParts = ["create", "actions", "methods"];
 
 /** Rows of parts, each split into a start group and a right-aligned end group after its last spacer. */
@@ -340,10 +333,9 @@ const rows = computed(() => {
         tidy(
           row.filter((part, i) => {
             if (!pagingInToolbar && pagingParts.includes(part)) return false;
-            // The full page controls replace the arrows.
             if (pagingInToolbar && part == "page-arrows") return false;
             if (
-              display.xs.value &&
+              xs.value &&
               phoneHiddenParts.includes(part) &&
               // Done stays until editing ends.
               !(part == "editable" && editable.value)
@@ -401,7 +393,9 @@ function addItem(meta: ModelType, route: string) {
 </script>
 
 <style lang="scss">
-.c-admin-table-toolbar--layout {
+@use "../../variables" as *;
+
+.c-admin-table-toolbar {
   display: flex;
   flex-direction: column;
   border-radius: 0;
@@ -411,14 +405,13 @@ function addItem(meta: ModelType, route: string) {
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    min-height: 56px;
-    padding: 8px 12px;
+    min-height: $toolbar-height;
+    padding: 8px $toolbar-inset;
   }
   // Its parts wrap one at a time with the row's, so the end group can share their last line.
   .c-admin-table-toolbar--start {
     display: contents;
   }
-  // Wraps to its own line as a block, staying right-aligned.
   .c-admin-table-toolbar--end {
     display: flex;
     align-items: center;
@@ -481,7 +474,6 @@ function addItem(meta: ModelType, route: string) {
     caret-color: currentColor !important;
   }
 
-  // Phones: the right-hand group joins the title's line, and the search starts the next.
   &.c-admin-table-toolbar--phone {
     .c-admin-table-toolbar--row:has(.c-admin-table-toolbar--model-name):has(
         .c-admin-table-toolbar--search
@@ -504,7 +496,7 @@ function addItem(meta: ModelType, route: string) {
   }
 
   &.c-admin-table-toolbar--compact .c-admin-table-toolbar--row {
-    min-height: 48px;
+    min-height: $toolbar-height-compact;
     padding-block: 4px;
   }
 }

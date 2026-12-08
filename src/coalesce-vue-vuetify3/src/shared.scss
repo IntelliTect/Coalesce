@@ -1,3 +1,5 @@
+@use "./variables" as *;
+
 .hide-non-error-details {
   .v-input:not(.keep-non-error-details) {
     .v-input__details,
@@ -80,17 +82,13 @@
 }
 
 // ---- Admin surfaces (`variant` on the admin components) ----
-$admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
-
 .c-admin-surface--outlined {
-  box-shadow: none !important;
-  border: $admin-border;
+  border: $border;
   border-radius: 12px !important;
 }
 .c-admin-surface--tonal {
-  box-shadow: none !important;
   background: rgba(var(--v-theme-primary), 0.07) !important;
-  border-radius: 20px !important;
+  border-radius: $tonal-radius !important;
 
   .v-theme--dark & {
     background: rgba(var(--v-theme-primary), 0.22) !important;
@@ -98,24 +96,58 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   .v-expansion-panel {
     background: transparent;
   }
+  .c-admin-toolbar--plain {
+    border-bottom: none;
+  }
+  .c-admin-form .v-field--variant-outlined {
+    background: rgb(var(--v-theme-surface));
+  }
+
+  // A table and its toolbar each sit on their own block inside the tint.
+  &:has(.c-admin-grid) {
+    padding: 4px 8px 8px;
+  }
+  .c-admin-table-toolbar {
+    border-radius: $tonal-inner-radius;
+    margin: 4px 0;
+  }
+  .c-admin-grid {
+    border-radius: $tonal-inner-radius;
+    overflow: hidden;
+    background: rgb(var(--v-theme-surface));
+  }
 }
 .c-admin-surface--flat {
-  box-shadow: none !important;
   background: transparent !important;
   border-radius: 0 !important;
 
   .v-expansion-panel {
     background: transparent;
   }
+
+  .c-admin-grid {
+    border-top: $border;
+    border-bottom: $border;
+  }
+  &:has(.c-admin-grid) .c-admin-toolbar--plain {
+    border-bottom: none;
+  }
+  // With no edge to inset from, line up with the page header.
+  .c-admin-toolbar--plain .c-admin-table-toolbar--row {
+    padding-inline: 0;
+  }
 }
-.c-admin-surface:not(.c-admin-surface--elevated) {
-  .v-toolbar {
-    box-shadow: none !important;
-  }
-  // Panel shadows read as heavy dividers once the card behind them is gone.
-  .v-expansion-panel__shadow {
-    display: none;
-  }
+.c-admin-surface:not(.c-admin-surface--elevated) .v-expansion-panel__shadow {
+  display: none;
+}
+.c-admin-surface > .c-admin-page--description {
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: $border;
+}
+.c-admin-surface--tonal > .c-admin-footer,
+.c-admin-surface--flat > .c-admin-footer {
+  border-top: none;
 }
 
 // ---- Admin card titles: toolbar and dialog headings ----
@@ -129,23 +161,21 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 .c-admin-card-title--secondary {
   font-weight: 400 !important;
 }
-// Level with the title of c-admin-table-toolbar, which isn't a v-toolbar.
 .v-toolbar .c-admin-card-title {
-  margin-inline-start: 16px;
+  flex: 0 1 auto;
+  margin-inline-start: $toolbar-title-inset;
 }
 
 // ---- Admin toolbars (`color`) ----
 .c-admin-toolbar--plain {
   background: transparent !important;
   color: inherit !important;
-  border-bottom: $admin-border;
+  border-bottom: $border;
 }
 .c-admin-toolbar--solid {
-  // Buttons take the toolbar's text color rather than keeping their own.
   :is(.v-btn--variant-text, .v-btn--variant-outlined, .v-btn--variant-plain) {
     color: inherit !important;
   }
-  // Fields sit on the color as translucent boxes.
   .v-field {
     background: rgba(255, 255, 255, 0.16) !important;
     color: inherit !important;
@@ -155,9 +185,40 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   }
 }
 
+// ---- Admin pages ----
+.c-admin-page {
+  // Overscroll at the bottom, so opening or closing method panels and adding
+  // or deleting rows doesn't make the page jump.
+  margin-bottom: 30vh;
+
+  > .c-admin-methods {
+    margin-top: 24px;
+  }
+}
+.c-admin-page--fill {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--v-layout-top, 0px) - var(--v-layout-bottom, 0px));
+  margin-bottom: 0;
+
+  > * {
+    flex: none;
+  }
+  > .v-card {
+    @include fill-height;
+  }
+}
+
+// ---- Admin dialogs ----
+.c-admin-dialog-header {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+}
+
 // ---- Admin form rows (c-admin-editor, c-admin-method) ----
 // Sized by the container rather than the window, so the same rows fit a full page,
-// a dialog or a drawer: labels beside the inputs when there's room, above them when not.
+// a dialog or a drawer.
 .c-admin-form {
   container-type: inline-size;
   // Containment gives no intrinsic width, which would collapse a shrink-to-fit parent.
@@ -168,8 +229,7 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-.c-admin-form--row,
-.c-admin-editor--row {
+.c-admin-form--row {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
@@ -177,8 +237,7 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   align-items: start;
   padding: 6px 0;
 }
-.c-admin-form--label,
-.c-admin-editor--label-col {
+.c-admin-form--label {
   font-weight: bold;
   font-size: 14px;
   line-height: 20px;
@@ -186,22 +245,17 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 .c-admin-form--value:only-child {
   grid-column: 1 / -1;
 }
-@container (min-width: 400px) {
+@container (min-width: #{$form-wide}) {
   .c-admin-form--rows {
     grid-template-columns: fit-content(180px) minmax(0, 1fr);
     column-gap: 12px;
   }
-  .c-admin-form--label,
-  .c-admin-editor--label-col {
+  .c-admin-form--label {
     // Wide enough for a method's "Result" label, so the column doesn't jump when it appears.
     min-width: 64px;
     text-align: right;
-    // Centres one line of label text against a 40px compact input.
-    padding-top: 10px;
+    padding-top: $label-offset;
   }
-}
-.c-admin-surface--tonal .c-admin-form .v-field--variant-outlined {
-  background: rgb(var(--v-theme-surface));
 }
 
 // A menu item highlighted from the keyboard; see use-menu-keyboard.ts.
@@ -212,7 +266,7 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 // Pagination under an admin table or the audit log.
 .c-admin-footer {
   padding: 6px 16px;
-  border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-top: $border;
   // The pager's outer edges line up with the cells' text.
   .c-list-page-size > :first-child {
     margin-inline-start: 0;
@@ -226,8 +280,4 @@ $admin-border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   .c-list-page > :last-child {
     margin-inline-end: 0;
   }
-}
-.c-admin-surface--tonal > .c-admin-footer,
-.c-admin-surface--flat > .c-admin-footer {
-  border-top: none;
 }

@@ -82,7 +82,6 @@
         />
       </div>
 
-      <!-- A single value sits beside its label, like the inputs above it. -->
       <div
         v-if="
           methodMeta.return.type != 'void' &&
@@ -111,10 +110,7 @@
           }}</pre>
           <v-btn
             v-if="canCopy && caller.result != null"
-            :icon="copied ? 'fa fa-check' : 'fa fa-copy'"
-            size="small"
-            variant="text"
-            :aria-label="copied ? 'Copied' : 'Copy result'"
+            v-bind="copyButton"
             @click="copyResult(resultInline)"
           />
         </div>
@@ -152,10 +148,7 @@
           </v-btn>
           <v-btn
             v-else-if="canCopy && caller.result != null"
-            :icon="copied ? 'fa fa-check' : 'fa fa-copy'"
-            size="small"
-            variant="text"
-            :aria-label="copied ? 'Copied' : 'Copy result'"
+            v-bind="copyButton"
             @click="copyResult(resultBody)"
           />
         </div>
@@ -293,7 +286,8 @@ import type {
 import { MethodForSpec } from "../c-metadata-component";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
 import CAdminDisplay from "./c-admin-display.vue";
-import { getAdminItemRoute, isShownAsNavigation } from "./util";
+import { getAdminItemRoute } from "./util";
+import { isShownAsNavigation } from "../shown-property";
 
 defineOptions({
   name: "c-admin-method",
@@ -368,8 +362,6 @@ const resultType = computed(() => {
   return ret.type == "collection" ? ret.itemType : ret;
 });
 
-// Records show as a table, or as label and value rows; anything else, or a return value
-// with its own display override, shows as text.
 const resultShape = computed(() => {
   if (returnDisplay.value !== CAdminDisplay) return "text";
   const type = resultType.value.type;
@@ -399,7 +391,6 @@ const resultCount = computed(() =>
   Array.isArray(caller.value.result) ? caller.value.result.length : null,
 );
 
-// Single values, without a display override, show beside the "Result" label.
 const inlineResult = computed(
   () =>
     resultShape.value == "text" &&
@@ -410,6 +401,12 @@ const inlineResult = computed(
 const resultBody = useTemplateRef("resultBody");
 const resultInline = useTemplateRef("resultInline");
 const copied = ref(false);
+const copyButton = computed(() => ({
+  icon: copied.value ? "fa fa-check" : "fa fa-copy",
+  size: "small",
+  variant: "text" as const,
+  "aria-label": copied.value ? "Copied" : "Copy result",
+}));
 // The clipboard API only exists on secure origins.
 const canCopy = !!navigator.clipboard;
 async function copyResult(el: HTMLElement | null) {
@@ -466,6 +463,28 @@ function downloadFileResult() {
 </script>
 
 <style lang="scss">
+@use "../../variables" as *;
+
+// Scroll shadows: the shadows stay at the box's edges while the surface-colored covers
+// move with the content and hide them at either end.
+@mixin scroll-shadows {
+  $surface: rgb(var(--v-theme-surface));
+  $clear: rgba(var(--v-theme-surface), 0);
+  background:
+    linear-gradient($surface 30%, $clear) top / 100% 32px no-repeat local,
+    linear-gradient($clear, $surface 70%) bottom / 100% 32px no-repeat local,
+    linear-gradient(rgba(0, 0, 0, 0.12), transparent) top / 100% 10px no-repeat
+      scroll,
+    linear-gradient(transparent, rgba(0, 0, 0, 0.12)) bottom / 100% 10px
+      no-repeat scroll;
+}
+@mixin result-text {
+  margin: 0;
+  font-family: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 // --c-method-inset is the horizontal space inside the method's edges. A host that
 // wants the divider and the result table to reach its own edges drops its padding
 // and sets the inset instead.
@@ -477,13 +496,12 @@ function downloadFileResult() {
   flex-wrap: wrap;
   gap: 8px;
 }
-// Empty until there's progress or a message to show.
 .c-method--status-row {
   padding: 0;
 }
 .c-method--result {
   margin-top: 8px;
-  border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-top: $border;
 }
 .c-method--result-bar {
   display: flex;
@@ -502,64 +520,17 @@ function downloadFileResult() {
 }
 .c-method--result-body {
   font-size: 14px;
+  min-height: 0;
+  overflow: auto;
+  @include scroll-shadows;
 
   > :not(.c-method--result-table) {
     padding: 0 var(--c-method-inset, 0px) 12px;
   }
   pre {
-    margin: 0;
-    font-family: inherit;
+    @include result-text;
     line-height: 1.6;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
   }
-}
-.c-method--result-table {
-  border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
-  th,
-  td {
-    white-space: nowrap;
-  }
-  th:first-child,
-  td:first-child {
-    padding-left: var(--c-method-inset, 16px) !important;
-  }
-  th:last-child,
-  td:last-child {
-    padding-right: var(--c-method-inset, 16px) !important;
-  }
-  a {
-    text-decoration: none;
-  }
-}
-// Values aren't inputs, so they line up with their labels without the input offset.
-.c-method--result-record {
-  .c-admin-form--row {
-    padding: 4px 0;
-  }
-  .c-admin-form--label {
-    padding-top: 0;
-  }
-}
-
-// ---- The result scrolls inside a maximum height, or inside the parent with `fillHeight` ----
-// Scroll shadows: the shadows stay at the box's edges while the surface-colored covers
-// move with the content and hide them at either end.
-@mixin scroll-shadows {
-  $surface: rgb(var(--v-theme-surface));
-  $clear: rgba(var(--v-theme-surface), 0);
-  background:
-    linear-gradient($surface 30%, $clear) top / 100% 32px no-repeat local,
-    linear-gradient($clear, $surface 70%) bottom / 100% 32px no-repeat local,
-    linear-gradient(rgba(0, 0, 0, 0.12), transparent) top / 100% 10px no-repeat
-      scroll,
-    linear-gradient(transparent, rgba(0, 0, 0, 0.12)) bottom / 100% 10px
-      no-repeat scroll;
-}
-.c-method--result-body {
-  min-height: 0;
-  overflow: auto;
-  @include scroll-shadows;
 }
 .c-method:not(.c-method--fill) .c-method--result-body {
   max-height: 400px;
@@ -577,17 +548,41 @@ function downloadFileResult() {
   flex: 0 1 auto;
   min-height: 0;
   background: transparent;
+  border-top: $border;
 
   > .v-table__wrapper {
     flex: 0 1 auto;
     min-height: 0;
     @include scroll-shadows;
   }
+  th,
+  td {
+    white-space: nowrap;
+  }
   thead th {
     position: sticky;
     top: 0;
     z-index: 1;
     background: rgb(var(--v-theme-surface));
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: var(--c-method-inset, 16px) !important;
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: var(--c-method-inset, 16px) !important;
+  }
+  a {
+    text-decoration: none;
+  }
+}
+.c-method--result-record {
+  .c-admin-form--row {
+    padding: 4px 0;
+  }
+  .c-admin-form--label {
+    padding-top: 0;
   }
 }
 
@@ -617,13 +612,10 @@ function downloadFileResult() {
   gap: 4px;
 
   pre {
-    margin: 0;
-    padding-top: 10px;
-    font-family: inherit;
+    @include result-text;
+    padding-top: $label-offset;
     font-size: 14px;
     line-height: 20px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
   }
   .v-btn {
     margin-top: 4px;

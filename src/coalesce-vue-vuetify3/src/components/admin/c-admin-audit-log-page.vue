@@ -2,7 +2,9 @@
   <v-container
     fluid
     class="c-admin-audit-log-page"
-    :class="{ 'c-admin-audit-log-page--fill': props.fillHeight }"
+    :class="{
+      'c-admin-audit-log-page--fill c-admin-page--fill': props.fillHeight,
+    }"
   >
     <c-admin-page-header
       v-if="props.titlePlacement == 'page'"
@@ -82,7 +84,7 @@
         </template>
       </c-admin-table-toolbar>
 
-      <v-card-text class="c-admin-audit-log-page--body">
+      <v-card-text class="c-admin-audit-log-page--body c-admin-grid">
         <c-loader-status
           :loaders="{
             'no-initial-content no-error-content': [listVm.$load],
@@ -278,23 +280,11 @@
 
     <v-dialog v-model="valuesDialog" max-width="1400" scrollable>
       <v-card v-if="valuesDialogItem" class="c-audit-logs--values-dialog">
-        <v-card-title
-          class="c-audit-logs--values-dialog-title c-admin-card-title"
-        >
-          {{ valuesDialogItem.prop.propertyName }}
-          <v-spacer />
-          <v-btn
-            icon="fa fa-xmark"
-            variant="text"
-            size="small"
-            aria-label="Close"
-            @click="valuesDialog = false"
-          />
-        </v-card-title>
-        <v-card-subtitle class="pb-2">
-          {{ valuesDialogItem.log.type }} {{ valuesDialogItem.log.keyValue }}
-        </v-card-subtitle>
-        <v-divider />
+        <c-admin-dialog-header
+          :title="valuesDialogItem.prop.propertyName ?? ''"
+          :subtitle="`${valuesDialogItem.log.type} ${valuesDialogItem.log.keyValue}`"
+          @close="valuesDialog = false"
+        />
         <v-card-text class="c-audit-logs--values-dialog-body">
           <div
             v-for="side in ['old', 'new'] as const"
@@ -340,6 +330,8 @@ import {
 } from "../../composables/useAdminDefaults";
 import CAdminPageHeader from "./c-admin-page-header.vue";
 import CAdminTableToolbar from "./c-admin-table-toolbar.vue";
+import CAdminDialogHeader from "./c-admin-dialog-header.vue";
+import { isShownAsNavigation } from "../shown-property";
 import { differenceInMilliseconds } from "date-fns";
 import {
   HiddenAreas,
@@ -386,7 +378,7 @@ const rawProps = withDefaults(
     list?: AuditLogListViewModel;
     userProp?: string;
 
-    /** The card's surface. */
+    /** How the card around the log looks. */
     variant?: AdminVariant;
     density?: AdminDensity;
     /** Where the title goes: the toolbar, a header above the card, or nowhere. */
@@ -464,7 +456,7 @@ const otherProps = computed(() => {
         "properties",
         "description",
       ].includes(p.name) &&
-      (p.role !== "foreignKey" || !p.navigationProp),
+      !isShownAsNavigation(p),
   );
 });
 
@@ -496,7 +488,6 @@ function timeDiffClass(current: AuditLogBase, older?: AuditLogBase) {
 
 type AuditLogProperty = AuditLogBase["properties"][number];
 
-// ---- Long values show two lines, with Show more opening both in full
 const valuesDialog = ref(false);
 const valuesDialogItem = shallowRef<{
   log: AuditLogBase;
@@ -556,6 +547,8 @@ defineExpose({
 </script>
 
 <style lang="scss">
+@use "../../variables" as *;
+
 @mixin small {
   font-size: 0.75rem !important;
   font-weight: 400;
@@ -572,30 +565,11 @@ defineExpose({
   }
 
   &.c-admin-audit-log-page--fill {
-    display: flex;
-    flex-direction: column;
-    height: calc(
-      100dvh - var(--v-layout-top, 0px) - var(--v-layout-bottom, 0px)
-    );
-
-    > * {
-      flex: none;
-    }
-    > .c-admin-audit-log-page--card,
     .c-admin-audit-log-page--body {
-      display: flex;
-      flex-direction: column;
-      flex: 1 1 0;
-      min-height: 0;
+      @include fill-height;
     }
     .c-audit-logs--table {
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-    .c-audit-logs--table > .v-table__wrapper {
-      flex: 1 1 0;
-      min-height: 0;
+      @include fill-height-table;
     }
     .c-loader-status--content > :not(.c-audit-logs--table) {
       flex: none;
@@ -683,7 +657,6 @@ defineExpose({
     overflow: hidden;
   }
   .c-audit-logs--property-value-more {
-    // The browser's link color, like the other links on admin pages; it adapts to dark mode.
     color: LinkText;
     background: none;
     border: none;
@@ -716,10 +689,6 @@ defineExpose({
   }
 }
 
-.c-audit-logs--values-dialog-title {
-  display: flex;
-  align-items: center;
-}
 .c-audit-logs--values-dialog-body.v-card-text {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

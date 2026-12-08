@@ -6,6 +6,8 @@ A table component for displaying the contents of a [ListViewModel](/stacks/vue/l
 
 <!-- MARKER:summary-end -->
 
+Long text in a cell is clamped to three lines and 48 characters wide, with the full text as a tooltip. In edit mode, read-only cells show one line.
+
 ## Example Usage
 
 A simple table, rendering the items of a [ListViewModel](/stacks/vue/layers/viewmodels.md):
@@ -68,13 +70,17 @@ Fill the height given by the parent. Rows scroll inside, under pinned column hea
 
 Props passed to the [v-table](https://vuetifyjs.com/en/components/tables/), e.g. `{ density: 'compact' }`.
 
-Long text in a cell is clamped to three lines (one in a compact table) and 48 characters wide. The full text shows as a tooltip.
+<Prop def="loaders?: { [flags: string]: ApiCaller | ApiCaller[] }" lang="ts" />
+
+More loaders for the [c-loader-status](/stacks/vue/coalesce-vue-vuetify/components/c-loader-status.md) around the table, beside the list's own `$load`.
 
 ## Slots
 
+`item-prepend` - A slot rendered before the `td` elements of each row. Receives the row's `item`.
+
 `item-append` - A slot rendered after the `td` elements on each row that render the properties of each item in the table. Should be provided zero or more additional `td` elements. The number should match the number of additional headers provided to the `extraHeaders` prop.
 
-`header-append` - A slot rendered at the end of each column heading, after its sort indicator. Receives the `header`, whose `prop` is the column's property name.
+`header-append` - A slot rendered at the end of each column heading, after its sort indicator. Receives the `header`, a `TableHeader` whose `prop` is the column's property name.
 
 ## Events
 

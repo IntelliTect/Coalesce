@@ -145,7 +145,7 @@ Positions the progress bar absolutely. This can be useful in compact interfaces 
 
 <Prop def="fillHeight?: boolean" lang="ts" />
 
-Takes the height its parent gives it and passes that height to its content.
+Fill the height given by the parent, and give that height to the content.
 
 <Prop def="height: number = 10" lang="ts" />
 

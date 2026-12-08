@@ -175,7 +175,7 @@ const props = withDefaults(
        * progress bar to potentially overlap content while active. */
       progressAbsolute?: boolean;
 
-      /** Takes the height the parent gives it and passes that height to the slot content. */
+      /** Fill the height given by the parent, and give that height to the content. */
       fillHeight?: boolean;
 
       /** The height of the progress bar in pixels */
@@ -365,6 +365,8 @@ defineExpose({ loaderFlags });
 </script>
 
 <style lang="scss">
+@use "../../variables" as *;
+
 .c-loader-status--transition-group {
   > * {
     transition-property: max-height, opacity;
@@ -434,8 +436,8 @@ defineExpose({ loaderFlags });
       // so it doesn't add extra whitespace to the top of the row.
       position: absolute !important;
       width: 100%;
-      // Above sticky table headers (z-index 2 in Vuetify).
-      z-index: 4;
+      // Above sticky table headings.
+      z-index: $z-progress;
     }
   }
 

@@ -414,9 +414,11 @@ describe("CAdminEditor", () => {
       expect(toolbar.text()).toContain("Reload");
     });
 
-    test("toolbar false removes the toolbar", () => {
+    test("titlePlacement page removes the toolbar", () => {
       const vm = new PersonViewModel({ personId: 1 });
-      const wrapper = mount(() => <CAdminEditor model={vm} toolbar={false} />);
+      const wrapper = mount(() => (
+        <CAdminEditor model={vm} titlePlacement="page" />
+      ));
       expect(wrapper.find(".c-admin-editor--toolbar").exists()).toBe(false);
     });
 

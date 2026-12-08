@@ -1,10 +1,10 @@
 <template>
   <v-container
     fluid
-    class="c-admin-table-page"
+    class="c-admin-table-page c-admin-page"
     :class="[
       'type-' + metadata.name,
-      { 'c-admin-table-page--fill': props.fillHeight },
+      { 'c-admin-table-page--fill c-admin-page--fill': props.fillHeight },
     ]"
   >
     <c-admin-page-header
@@ -32,7 +32,7 @@
           v-if="effectiveMethods == 'menu'"
           :model="listVM"
           :area="HiddenAreas.List"
-          layout="menu"
+          methods="menu"
           auto-reload-model
         />
         <c-admin-create-btn
@@ -132,7 +132,7 @@ const rawProps = defineProps({
     type: [String, Boolean] as PropType<"auto" | boolean>,
     default: "auto",
   },
-  /** The card's surface. */
+  /** How the card around the table looks. */
   variant: { type: String as PropType<AdminVariant>, default: "outlined" },
   density: { type: String as PropType<AdminDensity>, default: "default" },
   /** Where the model name goes: the table's toolbar, a header above the table, or nowhere. */
@@ -233,32 +233,3 @@ const listRoute = computed(() => getListRoute(metadata.value));
 
 defineExpose({ pageTitle, metadata, listRoute });
 </script>
-
-<style lang="scss">
-.c-admin-table-page {
-  // Overscroll at the bottom, so opening or closing method panels and adding
-  // or deleting rows doesn't make the page jump.
-  margin-bottom: 30vh;
-
-  .c-admin-table-page--methods {
-    margin-top: 24px;
-  }
-
-  &.c-admin-table-page--fill {
-    margin-bottom: 0;
-    display: flex;
-    flex-direction: column;
-    height: calc(
-      100dvh - var(--v-layout-top, 0px) - var(--v-layout-bottom, 0px)
-    );
-
-    > * {
-      flex: none;
-    }
-    > .c-admin-table {
-      flex: 1 1 0;
-      min-height: 0;
-    }
-  }
-}
-</style>

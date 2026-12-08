@@ -1,59 +1,26 @@
 <template>
-  <v-menu v-model="open" :close-on-content-click="false">
-    <template #activator="{ props: menuProps }">
-      <v-btn
-        v-bind="{ ...menuProps, ...$attrs }"
-        class="c-list-filter-add"
-        variant="text"
-        aria-label="Filter"
-      >
-        <c-admin-icon-label
-          icon="fa fa-filter"
-          label="Filter"
-          :badge="activeCount"
-        />
-      </v-btn>
-    </template>
-    <v-card
-      class="c-list-filter-add--menu"
-      min-width="260"
-      @keydown.capture="onKeydown"
-    >
-      <v-text-field
-        v-model="search"
-        aria-label="Find a filter"
-        placeholder="Filter by…"
-        prepend-inner-icon="fa fa-search"
-        variant="solo-filled"
-        density="compact"
-        flat
-        hide-details
-        autofocus
-      />
-      <v-list density="compact" max-height="360">
-        <v-list-item
-          v-for="(f, i) in addable"
-          :key="f.key"
-          :class="[
-            'c-list-filter-add--' + f.key,
-            { 'c-menu-keyboard--highlighted': i == navIndex },
-          ]"
-          :title="f.displayName"
-          @click="add(f.key)"
-        />
-      </v-list>
-    </v-card>
-  </v-menu>
+  <c-search-menu
+    v-bind="$attrs"
+    :items="addable"
+    :item-key="(f) => f.key"
+    :item-title="(f) => f.displayName"
+    class-prefix="c-list-filter-add"
+    icon="fa fa-filter"
+    label="Filter"
+    :badge="activeCount"
+    search-label="Find a filter"
+    close-on-pick
+    @pick="(f) => openFilter(props.list, f.key)"
+  />
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, toRef, watch } from "vue";
+import { computed, toRef } from "vue";
 import { HiddenAreas, type ListViewModel } from "coalesce-vue";
 import { useListFilters, type FilterInfo } from "./use-list-filters";
-import { useFilterBarState } from "./use-filter-bar";
-import { useMenuKeyboard } from "./use-menu-keyboard";
-import { shownProperty } from "../admin/util";
-import CAdminIconLabel from "../admin/c-admin-icon-label.vue";
+import { openFilter } from "./use-filter-bar";
+import { shownProperty } from "../shown-property";
+import CSearchMenu from "./c-search-menu.vue";
 
 defineOptions({
   name: "c-list-filter-add",
@@ -68,15 +35,10 @@ const props = defineProps<{
 }>();
 
 const { filters, activeCount } = useListFilters(toRef(props, "list"));
-const bar = computed(() => useFilterBarState(props.list));
-
-const open = ref(false);
-const search = ref("");
 
 const shownProp = (f: FilterInfo): any => shownProperty(f.propMeta!);
 
 const addable = computed(() => {
-  const q = search.value.toLowerCase();
   // In the table's column order, as the Columns menu lists them.
   const order = Object.keys(props.list.$metadata.props);
   return filters.value
@@ -85,27 +47,11 @@ const addable = computed(() => {
         !f.isActive &&
         !props.exclude?.includes(f.key) &&
         f.propMeta &&
-        ((shownProp(f).hidden ?? 0) & HiddenAreas.List) == 0 &&
-        f.displayName.toLowerCase().includes(q),
+        ((shownProp(f).hidden ?? 0) & HiddenAreas.List) == 0,
     )
     .sort(
       (a, b) =>
         order.indexOf(shownProp(a).name) - order.indexOf(shownProp(b).name),
     );
 });
-
-async function add(key: string) {
-  open.value = false;
-  search.value = "";
-  bar.value.pendingKey = key;
-  await nextTick();
-  bar.value.openKey = key;
-}
-
-const { navIndex, onKeydown } = useMenuKeyboard(
-  addable,
-  (f) => add(f.key),
-  search,
-);
-watch(open, () => (navIndex.value = -1));
 </script>

@@ -8,7 +8,7 @@
         v-bind="{ ...$attrs, ...props }"
         class="c-admin-table-toolbar--button-create"
       >
-        <c-admin-icon-label icon="$plus" :label="label" />
+        <c-icon-label icon="$plus" :label="label" />
       </v-btn>
     </template>
     <v-list>
@@ -26,12 +26,12 @@
     class="c-admin-table-toolbar--button-create"
     @click="emit('add', creatableTypes[0].metadata, creatableTypes[0].route!)"
   >
-    <c-admin-icon-label icon="$plus" :label="label" />
+    <c-icon-label icon="$plus" :label="label" />
   </v-btn>
 </template>
 
 <script setup lang="ts">
-import CAdminIconLabel from "./c-admin-icon-label.vue";
+import CIconLabel from "../display/c-icon-label.vue";
 import { toRef } from "vue";
 import { ListViewModel, ModelType } from "coalesce-vue";
 import { useAdminTable } from "./useAdminTable";

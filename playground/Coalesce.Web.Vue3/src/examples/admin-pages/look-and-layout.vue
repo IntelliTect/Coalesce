@@ -202,7 +202,6 @@ const pick = (names: readonly (keyof Props)[]) =>
 
 const page = ref<"table" | "editor" | "audit">("table");
 
-// Metadata has a `props` key, which v-select would read as item props.
 const types = Object.values($metadata.types)
   .filter((t) => t.type == "model")
   .map((t) => ({ value: t.name, title: t.displayName }))

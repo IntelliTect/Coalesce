@@ -51,7 +51,7 @@ Turns edit mode on and off. Optional; bind it with `v-model:editable` to read or
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Sets whether the toolbar shows the model name and the buttons a page header would otherwise show. `toolbar`, the default, shows them all. `none` leaves the model name out. `page` also leaves out Create, the toolbar actions and the Actions menu, for a page that shows them in its own header.
+Sets whether the toolbar shows the model name and the buttons a page header would otherwise show. `toolbar`, the default, shows them all. `none` leaves the model name and the type's description out. `page` also leaves out Create, the toolbar actions and the Actions menu, for a page that shows them in its own header.
 
 <Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 

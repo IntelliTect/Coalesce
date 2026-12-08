@@ -104,7 +104,7 @@ The shared props apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/
 | `color` | Any [color](https://vuetifyjs.com/en/styles/colors/), or `""` for an uncolored toolbar | `primary` |
 | `density` | `default`, `compact` | `default` |
 | `titlePlacement` | `toolbar`, `page` (a header above the content), `none` | `toolbar` |
-| `methods` | `panels` (a card of expansion panels below the content), `menu` (an Actions menu whose items open in a dialog) | `panels` |
+| `methods` | `panels` (a card of expansion panels below the content), `menu` (an Actions menu whose items open in a dialog). Not on `c-admin-audit-log-page`. | `panels` |
 
 ### Table props
 
@@ -114,11 +114,13 @@ The table props apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/c
 |-|-|-|
 | `toolbarLayout` | `one-row`, `two-row`, or rows of part names. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts) | `one-row` |
 | `pagination` | `toolbar`, `footer`, `both` | `footer` |
-| `fillHeight` | Fills the window below the app bar. Rows scroll inside, under pinned column headings, and methods move to a menu. `c-admin-table-page` also defaults to 25 rows per page. | `false` |
+| `fillHeight` | Fills the window below the app bar, or for `c-admin-table` the height given by its parent. Rows scroll inside, under pinned column headings, and methods move to a menu. `c-admin-table-page` also defaults to 25 rows per page. | `false` |
+
+`c-admin-audit-log-page` also takes `fillHeight`.
 
 ### App-wide defaults
 
-Set defaults on the page components. They pass their values to the components inside them, so defaults set on `CAdminTable` or `CTable` don't apply within a page.
+Set defaults on the page components. They pass their values to the components inside them, so defaults set on `CAdminTable` don't apply within a page.
 
 ``` ts
 import { createVuetify } from "vuetify";
@@ -154,14 +156,14 @@ createVuetify({
 
 ### Fitting into a page
 
-The page components have slots for content around the table or editor:
+The table and editor pages have slots for content around the table or editor:
 
 - `#title` replaces the model or record name, wherever `titlePlacement` puts it.
 - `#description` replaces the type's description.
 - `#page-header` (and the `tablePageHeader`/`editorPageHeader` [extensions](#extending-admin-pages)) render above the table or editor.
 - `#append` renders after the table or editor.
 
-For an app that builds its own header or breadcrumbs, the page components expose `metadata` and `listRoute`, and the editor page also exposes `recordDisplayName`.
+For an app that builds its own header or breadcrumbs, the table and editor pages expose `metadata` and `listRoute`, and the editor page also exposes `recordDisplayName`.
 
 ## Customizing Admin Components
 

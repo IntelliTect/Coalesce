@@ -25,7 +25,7 @@
       title="Current Page Number"
       @update:model-value="list.$page = +$event"
     ></v-text-field>
-    <span class="text-no-wrap hidden-sm-and-up">{{ list.$page }}</span>
+    <span class="text-no-wrap hidden-sm-and-up">{{ effectivePage }}</span>
     <span
       v-if="list.$load.pageCount !== -1"
       class="c-list-page--count text-no-wrap"
@@ -48,19 +48,11 @@
 <script lang="ts" setup>
 import { ListViewModel } from "coalesce-vue";
 import { computed } from "vue";
+import { effectivePage as getEffectivePage } from "./effective-page";
 
 const props = defineProps<{ list: ListViewModel }>();
 
-const effectivePage = computed(() => {
-  // Limit the displayed page to the effective page count.
-  // This is done in this component and not in the ListViewModel itself
-  // because if we modify $page when we get a response from the server,
-  // autoload lists will perform a duplicate load.
-  if (props.list.$pageCount == -1) {
-    return props.list.$page;
-  }
-  return Math.min(props.list.$page, props.list.$pageCount ?? props.list.$page);
-});
+const effectivePage = computed(() => getEffectivePage(props.list));
 </script>
 
 <style lang="scss">

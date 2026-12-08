@@ -377,5 +377,30 @@ describe("CAdminTableToolbar", () => {
         false,
       );
     });
+
+    test("page arrows show and step from the last page when $page is past it", async () => {
+      mockEndpoint("/Person/list", () => ({
+        wasSuccessful: true,
+        list: [],
+        page: 997,
+        pageCount: 3,
+        pageSize: 10,
+        totalCount: 30,
+      }));
+      const list = new PersonListViewModel();
+      list.$page = 997;
+      await list.$load();
+
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+      const arrows = wrapper.find(".c-admin-table-toolbar--page-arrows");
+
+      expect(
+        arrows.find(".c-admin-table-toolbar--page-number span").text(),
+      ).toBe("3");
+      expect(arrows.findAll("button")[1].attributes("disabled")).toBeDefined();
+
+      await arrows.findAll("button")[0].trigger("click");
+      expect(list.$page).toBe(2);
+    });
   });
 });

@@ -1527,7 +1527,7 @@ export abstract class ListViewModel<
 - Enums will match by string or numeric value. Multiple comma-delimited values will create a filter that will match on any of the provided values.
 - Dates with a time component will be matched exactly.
 - Dates with no time component will match any dates that fell on that day.
-- The values `null` and `"null"` match a `null` property value (except string properties).
+- The values `null` and `"null"` match a `null` property value. On string properties, they match `null` or an empty string.
   */
   public get $filter() {
     return this.$params.filter;

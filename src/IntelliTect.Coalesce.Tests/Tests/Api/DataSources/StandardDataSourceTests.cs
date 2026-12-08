@@ -416,6 +416,13 @@ public class StandardDataSourceTests : TestDbContextFixture
     [Arguments(true, null, null)]
     [Arguments(true, null, "")]
 
+    // String "null" input should match null or empty values
+    [Arguments(true, null, "null")]
+    [Arguments(true, "", "null")]
+    [Arguments(true, null, " NULL ")]
+    [Arguments(false, "propVal", "null")]
+    [Arguments(false, "null", "null")]
+
     [Arguments(true, "propVal", "prop*")]
     [Arguments(false, null, "prop")]
     [Arguments(false, "propVal", "proppVal")]

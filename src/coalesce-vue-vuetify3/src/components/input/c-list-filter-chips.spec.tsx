@@ -108,7 +108,7 @@ describe("CListFilterChips", () => {
     expect(active?.textContent?.trim()).toBe("Is empty");
   });
 
-  test("text filters offer Is and Starts with, not Is empty", async () => {
+  test("text filters offer Is, Starts with and Is empty", async () => {
     const list = new PersonListViewModel();
     list.$params.filter = { firstName: "Ann" };
 
@@ -122,7 +122,7 @@ describe("CListFilterChips", () => {
         ".c-list-filter-chips--editor .v-btn-toggle .v-btn",
       ),
     ].map((b) => b.textContent!.trim());
-    expect(options).toEqual(["Is", "Starts with"]);
+    expect(options).toEqual(["Is", "Starts with", "Is empty"]);
   });
 
   test("Done on a new filter with no value removes its chip", async () => {

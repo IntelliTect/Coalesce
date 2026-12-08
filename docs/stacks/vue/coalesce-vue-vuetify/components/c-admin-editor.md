@@ -26,15 +26,15 @@ An array of property names to include. If provided, only these properties will b
 
 <Prop def="color?: string = 'primary'" lang="ts" />
 
-The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar. `""` gives an uncolored toolbar.
+Fills the toolbar with this [color](https://vuetifyjs.com/en/styles/colors/). `""` leaves the toolbar uncolored.
 
 <Prop def="variant?: 'elevated' | 'outlined' | 'tonal' | 'flat' = 'outlined'" lang="ts" />
 
-The card's surface.
+`elevated` gives the card a shadow, `outlined` a border, `tonal` a tinted background, and `flat` neither a border nor a shadow.
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-A shorter toolbar and tighter rows.
+`compact` makes the toolbar shorter and the rows tighter.
 
 <Prop def="titlePlacement?: 'toolbar' | 'none' = 'toolbar'" lang="ts" />
 
@@ -60,11 +60,11 @@ Each property is a row with its label beside the input. The rows are sized by th
 
 <Prop def="#toolbar-actions: { model: ViewModel, editable: boolean }" lang="ts" />
 
-Content added to the toolbar before Save, Delete and Reload. Replaces the `editorToolbarActions` [extension](/stacks/vue/admin-pages.md#extending-admin-pages).
+Adds controls to the toolbar, before Save, Delete and Reload, in place of the `editorToolbarActions` [extension](/stacks/vue/admin-pages.md#extending-admin-pages).
 
 <Prop def="#editor-actions: { model: ViewModel, editable: boolean }" lang="ts" />
 
-Content added to the actions under the form. Replaces the `editorActions` extension.
+Adds controls to the actions under the form, in place of the `editorActions` extension.
 
 <Prop def="#description: { metadata: ModelType }" lang="ts" />
 

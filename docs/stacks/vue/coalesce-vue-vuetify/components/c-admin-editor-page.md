@@ -43,15 +43,15 @@ Controls whether auto-save is used for the item. If `auto` (the default), auto-s
 
 <Prop def="color?: string = 'primary'" lang="ts" />
 
-The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar. `""` gives an uncolored toolbar.
+Fills the toolbar with this [color](https://vuetifyjs.com/en/styles/colors/). `""` leaves the toolbar uncolored.
 
 <Prop def="variant?: 'elevated' | 'outlined' | 'tonal' | 'flat' = 'outlined'" lang="ts" />
 
-The card's surface.
+`elevated` gives the card a shadow, `outlined` a border, `tonal` a tinted background, and `flat` neither a border nor a shadow.
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-A shorter toolbar and tighter rows.
+`compact` makes the toolbar shorter and the rows tighter.
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
@@ -59,7 +59,7 @@ The title and actions go in the editor's toolbar by default. `page` replaces the
 
 <Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
 
-The model's instance methods: in a [c-admin-methods](/stacks/vue/coalesce-vue-vuetify/components/c-admin-methods.md) card below the editor, or in an Actions menu with the other actions.
+Shows the model's instance methods in a [c-admin-methods](/stacks/vue/coalesce-vue-vuetify/components/c-admin-methods.md) card below the editor (`below`), or in an Actions menu with the other actions (`menu`).
 
 See [Appearance and Layout](/stacks/vue/admin-pages.md#appearance-and-layout) for the values and how to set them app-wide.
 
@@ -75,16 +75,16 @@ Replaces the type's description.
 
 <Prop def="#page-header: { model: ViewModel }" lang="ts" />
 
-Content above the editor. Replaces the `editorPageHeader` [extension](/stacks/vue/admin-pages.md#extending-admin-pages).
+Renders above the editor, in place of the `editorPageHeader` [extension](/stacks/vue/admin-pages.md#extending-admin-pages).
 
 <Prop def="#append: { model: ViewModel }" lang="ts" />
 
-Content after the editor and methods.
+Renders after the editor and methods.
 
 <Prop def="#toolbar-actions, #editor-actions" lang="ts" />
 
-Passed through to [c-admin-editor](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor.md).
+The page passes these slots on to [c-admin-editor](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor.md).
 
 ## Exposed
 
-`pageTitle`, `metadata`, `viewModel`, `isCreate`, `hasInstanceMethods`, `listRoute` (the admin list route for the type, or `undefined` if the app hasn't registered one), and `recordDisplayName`.
+The page exposes `pageTitle`, `metadata`, `viewModel`, `isCreate`, `hasInstanceMethods`, `listRoute` (the admin list route for the type, or `undefined` if the app hasn't registered one), and `recordDisplayName`.

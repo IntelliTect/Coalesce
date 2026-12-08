@@ -47,15 +47,15 @@ The model name goes in the toolbar by default. `page` shows a header above the t
 
 <Prop def="methods?: 'below' | 'menu' = 'below'" lang="ts" />
 
-The list's static methods: in a [c-admin-methods](/stacks/vue/coalesce-vue-vuetify/components/c-admin-methods.md) card below the table, or in an Actions menu in the toolbar. `fillHeight` always uses the menu.
+Shows the list's static methods in a [c-admin-methods](/stacks/vue/coalesce-vue-vuetify/components/c-admin-methods.md) card below the table (`below`), or in an Actions menu in the toolbar (`menu`). `fillHeight` always uses the menu.
 
 <Prop def="color?: string = 'primary'" lang="ts" />
 
-The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar. `""` gives an uncolored toolbar.
+Fills the toolbar with this [color](https://vuetifyjs.com/en/styles/colors/). `""` leaves the toolbar uncolored.
 
 <Prop def="variant?: 'elevated' | 'outlined' | 'tonal' | 'flat' = 'outlined'" lang="ts" />
 
-The card's surface.
+`elevated` gives the card a shadow, `outlined` a border, `tonal` a tinted background, and `flat` neither a border nor a shadow.
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
@@ -63,7 +63,7 @@ Compact rows stay one line high, and the toolbar is shorter.
 
 <Prop def="toolbarLayout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
 
-Which controls the toolbar shows, in which order. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts). Its Filter button adds filters, which show as [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md) under it.
+Sets which controls the toolbar shows, and in which order. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts). The toolbar's Filter button adds filters, which show as [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md) under it.
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 
@@ -87,16 +87,16 @@ Replaces the type's description.
 
 <Prop def="#page-header: { list: ListViewModel }" lang="ts" />
 
-Content above the table. Replaces the `tablePageHeader` [extension](/stacks/vue/admin-pages.md#extending-admin-pages).
+Renders above the table, in place of the `tablePageHeader` [extension](/stacks/vue/admin-pages.md#extending-admin-pages).
 
 <Prop def="#append: { list: ListViewModel }" lang="ts" />
 
-Content after the table and methods.
+Renders after the table and methods.
 
 <Prop def="#toolbar-actions, #row-actions, #part-<name>" lang="ts" />
 
-Passed through to [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md).
+The page passes these slots on to [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md).
 
 ## Exposed
 
-`pageTitle`, `metadata`, and `listRoute` (the admin list route for the type, or `undefined` if the app hasn't registered one).
+The page exposes `pageTitle`, `metadata`, and `listRoute` (the admin list route for the type, or `undefined` if the app hasn't registered one).

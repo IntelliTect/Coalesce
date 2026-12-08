@@ -47,7 +47,7 @@ A custom key for localStorage persistence of user column preferences. If not pro
 <Prop def="editable?: boolean" lang="ts" />
 <Prop def="'update:editable'?: (value: boolean) => void" lang="ts" />
 
-Whether the table is in edit mode. Optional; use `v-model:editable` to read or set it from outside.
+Turns edit mode on and off. Optional; bind it with `v-model:editable` to read or set edit mode from outside the table.
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
@@ -59,11 +59,11 @@ Whether the table is in edit mode. Optional; use `v-model:editable` to read or s
 
 <Prop def="color?: string = 'primary'" lang="ts" />
 
-The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar. `""` gives an uncolored toolbar.
+Fills the toolbar with this [color](https://vuetifyjs.com/en/styles/colors/). `""` leaves the toolbar uncolored.
 
 <Prop def="variant?: 'elevated' | 'outlined' | 'tonal' | 'flat' = 'outlined'" lang="ts" />
 
-The card's surface.
+`elevated` gives the card a shadow, `outlined` a border, `tonal` a tinted background, and `flat` neither a border nor a shadow.
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
@@ -71,7 +71,7 @@ Compact rows stay one line high, and the toolbar is shorter.
 
 <Prop def="toolbarLayout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
 
-Which controls the toolbar shows, in which order. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts). Its Filter button adds filters, which show as [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md) under it.
+Sets which controls the toolbar shows, and in which order. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts). The toolbar's Filter button adds filters, which show as [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md) under it.
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 
@@ -88,11 +88,11 @@ See [Appearance and Layout](/stacks/vue/admin-pages.md#appearance-and-layout) fo
 <Prop def="#toolbar-actions: { list: ListViewModel, editable: boolean | null }" lang="ts" />
 <Prop def="#part-<name>" lang="ts" />
 
-Passed through to [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#slots).
+The table passes these slots on to [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#slots).
 
 <Prop def="#row-actions: { model: ViewModel, list: ListViewModel, editable: boolean }" lang="ts" />
 
-Content added to each row's actions. Replaces the `tableRowActions` [extension](/stacks/vue/admin-pages.md#extending-admin-pages).
+Adds controls to each row's actions, in place of the `tableRowActions` [extension](/stacks/vue/admin-pages.md#extending-admin-pages).
 
 <Prop def="#description: { metadata: ModelType }" lang="ts" />
 

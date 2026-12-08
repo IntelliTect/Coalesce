@@ -145,7 +145,7 @@ Positions the progress bar absolutely. This can be useful in compact interfaces 
 
 <Prop def="fill?: boolean" lang="ts" />
 
-Fill the space the parent gives it, as a flex column, and hand that space down to the slot content, so content such as a table can scroll inside a bounded box.
+Takes the height its parent gives it and passes that height to its content, so a table inside it can scroll.
 
 <Prop def="height: number = 10" lang="ts" />
 

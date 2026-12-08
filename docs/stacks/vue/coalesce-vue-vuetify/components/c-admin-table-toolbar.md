@@ -24,15 +24,15 @@ The [ListViewModel](/stacks/vue/layers/viewmodels.md) to render the toolbar for.
 
 <Prop def="color?: string = 'primary'" lang="ts" />
 
-The [color](https://vuetifyjs.com/en/styles/colors/) of the toolbar. `""` gives an uncolored toolbar.
+Fills the toolbar with this [color](https://vuetifyjs.com/en/styles/colors/). `""` leaves the toolbar uncolored.
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-A shorter toolbar.
+`compact` makes the toolbar shorter.
 
 <Prop def="layout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
 
-Which controls appear, in which order. See [Layouts](#layouts).
+Sets which controls the toolbar shows, and in which order. See [Layouts](#layouts).
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 

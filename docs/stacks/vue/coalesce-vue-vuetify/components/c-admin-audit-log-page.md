@@ -48,11 +48,11 @@ The name of a specific property to use for user identification in the audit logs
 
 <Prop def="variant?: 'elevated' | 'outlined' | 'tonal' | 'flat' = 'outlined'" lang="ts" />
 
-The card's surface.
+`elevated` gives the card a shadow, `outlined` a border, `tonal` a tinted background, and `flat` neither a border nor a shadow.
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-A shorter toolbar and tighter rows.
+`compact` makes the toolbar shorter and the rows tighter.
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 

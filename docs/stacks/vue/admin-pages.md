@@ -157,6 +157,7 @@ Some looks need only CSS:
   background: rgba(var(--v-theme-primary), 0.1) !important;
   border-bottom: none;
 }
+```
 
 ### App-wide defaults
 

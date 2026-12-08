@@ -385,7 +385,7 @@ const resultProps = computed((): Property[] => {
   return Object.values(type.typeDef.props as Record<string, Property>).filter(
     (p) =>
       ((p.hidden ?? 0) & area) == 0 &&
-      p.type != "collection" &&
+      p.role != "collectionNavigation" &&
       !(p.role == "foreignKey" && p.navigationProp),
   );
 });

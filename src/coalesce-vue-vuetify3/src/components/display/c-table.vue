@@ -200,7 +200,7 @@ function updateClampTitles() {
       const clamped =
         el.scrollHeight > el.clientHeight + 1 ||
         el.scrollWidth > el.clientWidth + 1;
-      if (clamped && !el.title) {
+      if (clamped && (!el.title || "clampTitle" in el.dataset)) {
         el.title = el.textContent?.trim() ?? "";
         el.dataset.clampTitle = "";
       } else if (!clamped && "clampTitle" in el.dataset) {
@@ -217,7 +217,11 @@ const resizeObserver = new ResizeObserver(() => {
 
 // A filled table keeps its size as rows load, so the ResizeObserver alone misses new rows.
 watch(
-  () => props.list.$items,
+  () => {
+    const list = props.list;
+    const rows = list.$modelOnlyMode ? list.$modelItems : list.$items;
+    return [list.$load.result, rows, rows?.length];
+  },
   () =>
     nextTick(() => {
       checkHorizontalScrollbar();

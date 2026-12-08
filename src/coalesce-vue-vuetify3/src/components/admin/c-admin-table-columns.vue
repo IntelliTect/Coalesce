@@ -1,7 +1,12 @@
 <template>
   <v-menu v-model="open" :close-on-content-click="false">
     <template #activator="{ props: menuProps }">
-      <v-btn v-bind="menuProps" class="c-admin-table-columns" variant="text">
+      <v-btn
+        v-bind="menuProps"
+        class="c-admin-table-columns"
+        variant="text"
+        aria-label="Columns"
+      >
         <v-icon :start="$vuetify.display.mdAndUp">fa fa-columns</v-icon>
         <span class="hidden-sm-and-down">Columns</span>
       </v-btn>

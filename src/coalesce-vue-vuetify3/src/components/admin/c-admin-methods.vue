@@ -54,6 +54,7 @@
           v-bind="menuProps"
           class="c-admin-methods c-admin-methods--menu-button"
           variant="text"
+          aria-label="Actions"
           append-icon="fa fa-caret-down"
         >
           <v-icon :start="$vuetify.display.mdAndUp">fa fa-bolt</v-icon>

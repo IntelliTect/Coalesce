@@ -15,10 +15,8 @@
       >
         <v-btn value="is" size="small">Is</v-btn>
         <v-btn value="starts" size="small">Starts with</v-btn>
-        <v-btn value="empty" size="small">Is empty</v-btn>
       </v-btn-toggle>
       <v-text-field
-        v-if="textOp != 'empty'"
         v-model="text"
         :aria-label="filter.displayName"
         density="compact"
@@ -156,7 +154,8 @@ const props = defineProps<{
 const raw = computed({
   get: (): string | null => {
     const v = props.list.$params.filter?.[props.filter.key];
-    return v == null ? null : String(v);
+    // null is an active filter for empty values.
+    return v === undefined ? null : v === null ? "null" : String(v);
   },
   set: (v: string | null) => {
     const filter = (props.list.$params.filter ??= {});
@@ -187,14 +186,11 @@ const kind = computed(() => {
 
 // ---- text: the server reads a trailing * as "starts with"
 // The server reads any * as "starts with" the rest.
-const textOp = ref<"is" | "starts" | "empty">(
-  raw.value == "null" ? "empty" : raw.value?.includes("*") ? "starts" : "is",
-);
-const text = ref(
-  raw.value == "null" ? "" : (raw.value ?? "").replaceAll("*", ""),
-);
+// The server has no "is empty" for strings: it matches "null" as text.
+const textOp = ref<"is" | "starts">(raw.value?.includes("*") ? "starts" : "is");
+const text = ref((raw.value ?? "").replaceAll("*", ""));
 watch([textOp, text], ([op, t]) => {
-  raw.value = op == "empty" ? "null" : !t ? null : op == "starts" ? t + "*" : t;
+  raw.value = !t ? null : op == "starts" ? t + "*" : t;
 });
 
 // ---- comma-separated values
@@ -240,8 +236,8 @@ function focusFirst() {
   }, 50);
 }
 onMounted(focusFirst);
-watch([textOp, valueOp], ([t, v]) => {
-  if (t != "empty" && v != "empty") nextTick(focusFirst);
+watch([textOp, valueOp], ([, v]) => {
+  if (v != "empty") nextTick(focusFirst);
 });
 
 const selectValue = computed({

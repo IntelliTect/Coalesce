@@ -53,7 +53,7 @@
             variant="text"
             @click="
               f.remove();
-              bar.openKey = null;
+              setOpen(f.key, false);
             "
           >
             Remove
@@ -63,7 +63,7 @@
             size="small"
             variant="flat"
             color="primary"
-            @click="bar.openKey = null"
+            @click="setOpen(f.key, false)"
           >
             Done
           </v-btn>
@@ -170,7 +170,8 @@ function chipParts(f: FilterInfo, limit = 2): ChipPart[] {
 
 /** A filter's operator (none for equals), its values (null for empty), and the word between values. */
 function chipText(f: FilterInfo): [string, (string | null)[], string] {
-  const raw = String(props.list.$params.filter?.[f.key] ?? "");
+  const value = props.list.$params.filter?.[f.key];
+  const raw = value === null ? "null" : String(value ?? "");
   if (raw == "null") return ["", [null], ""];
   const meta = props.list.$metadata.props[f.key] as Property | undefined;
   try {

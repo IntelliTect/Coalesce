@@ -11,6 +11,7 @@
         icon="fa fa-xmark"
         variant="text"
         size="small"
+        aria-label="Close the admin lab"
         @click="panelOpen = false"
       />
     </div>

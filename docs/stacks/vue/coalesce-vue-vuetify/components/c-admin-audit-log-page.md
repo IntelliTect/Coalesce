@@ -48,7 +48,7 @@ The name of a specific property to use for user identification in the audit logs
 
 <Prop def="variant?: 'elevated' | 'outlined' | 'tonal' | 'flat' = 'outlined'" lang="ts" />
 
-`elevated` gives the card a shadow, `outlined` a border, `tonal` a tinted background, and `flat` neither a border nor a shadow.
+Sets how the card around the content looks. `elevated` gives it a shadow, `outlined` a border, `tonal` a tinted background, and `flat` none of these.
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 

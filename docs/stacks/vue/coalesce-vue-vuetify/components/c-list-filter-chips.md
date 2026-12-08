@@ -10,7 +10,7 @@ Each chip shows its filter in words, such as "First Name: starts with “An”",
 
 | Type | Editor |
 |-|-|
-| Text | Is, starts with, or is empty |
+| Text | Is, or starts with |
 | Boolean | Yes, no, or empty |
 | Enum | Any of several values, or empty |
 | Number | Any of several values, or empty |

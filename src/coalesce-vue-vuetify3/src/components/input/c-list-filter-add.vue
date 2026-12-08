@@ -5,6 +5,7 @@
         v-bind="{ ...menuProps, ...$attrs }"
         class="c-list-filter-add"
         variant="text"
+        aria-label="Filter"
       >
         <v-badge
           :model-value="!!activeCount"

@@ -154,7 +154,7 @@
                   aria-label="Previous page"
                   title="Previous page"
                   :disabled="!list.$hasPreviousPage"
-                  @click="list.$page = effectivePage(list) - 1"
+                  @click="list.$previousPage()"
                 />
                 <span class="c-admin-table-toolbar--page-number">
                   <template v-if="!$vuetify.display.xs">Page&nbsp;</template>
@@ -162,7 +162,7 @@
                     :style="{
                       minWidth: String(list.$load.pageCount ?? 1).length + 'ch',
                     }"
-                    >{{ effectivePage(list) }}</span
+                    >{{ list.$effectivePage }}</span
                   >
                 </span>
                 <v-btn
@@ -171,7 +171,7 @@
                   aria-label="Next page"
                   title="Next page"
                   :disabled="!list.$hasNextPage"
-                  @click="list.$page = effectivePage(list) + 1"
+                  @click="list.$nextPage()"
                 />
               </div>
 
@@ -212,7 +212,6 @@ import {
 
 import CAdminCreateBtn from "./c-admin-create-btn.vue";
 import CAdminIconLabel from "./c-admin-icon-label.vue";
-import { effectivePage } from "../input/effective-page";
 import CAdminTableColumns from "./c-admin-table-columns.vue";
 import CListFilterAdd from "../input/c-list-filter-add.vue";
 import { useRouter } from "vue-router";

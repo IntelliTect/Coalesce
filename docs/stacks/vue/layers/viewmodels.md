@@ -428,12 +428,17 @@ Properties which indicate if `$page` can be decremented or incremented, respecti
 <Prop def="$previousPage(): void 
 $nextPage(): void" lang="ts" />
 
-Methods that will decrement or increment `$page`, respectively. Each does nothing if there is no previous or next page as returned by `$hasPreviousPage` and `$hasNextPage`.
+Methods that set `$page` to the page before or after `$effectivePage`, respectively. Each does nothing if there is no previous or next page as returned by `$hasPreviousPage` and `$hasNextPage`.
 
 
 <Prop def="$page: number" lang="ts" />
 
 Getter/setter wrapper for `$params.page`. Controls the page that will be requested for invocations of `$load`.
+
+
+<Prop def="readonly $effectivePage: number" lang="ts" />
+
+The page to show the user: `$page`, or the last page reported by `$load` if `$page` is past it.
 
 
 <Prop def="$pageSize: number" lang="ts" />

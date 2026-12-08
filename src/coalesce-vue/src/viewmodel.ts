@@ -1653,13 +1653,13 @@ export abstract class ListViewModel<
     return (this.$params.page || 1) < (this.$load.pageCount || 0);
   }
 
-  /** Decrement the page parameter by 1 if there is a previous page. */
+  /** Go to the page before `$effectivePage` if there is a previous page. */
   public $previousPage() {
-    if (this.$hasPreviousPage) this.$params.page = (this.$params.page || 1) - 1;
+    if (this.$hasPreviousPage) this.$page = this.$effectivePage - 1;
   }
-  /** Increment the page parameter by 1 if there is a next page. */
+  /** Go to the page after `$effectivePage` if there is a next page. */
   public $nextPage() {
-    if (this.$hasNextPage) this.$params.page = (this.$params.page || 1) + 1;
+    if (this.$hasNextPage) this.$page = this.$effectivePage + 1;
   }
 
   /** Wrapper for `$params.page` */
@@ -1668,6 +1668,15 @@ export abstract class ListViewModel<
   }
   public set $page(val) {
     this.$params.page = Math.max(1, Number(val));
+  }
+
+  /** `$page`, or the last page if `$page` is past it. */
+  public get $effectivePage() {
+    // Limited here rather than by changing $page after a load,
+    // which would make autoload lists load again.
+    const pageCount = this.$load.pageCount;
+    if (pageCount == null || pageCount == -1) return this.$page;
+    return Math.min(this.$page, pageCount);
   }
 
   /** Wrapper for `$params.pageSize` */

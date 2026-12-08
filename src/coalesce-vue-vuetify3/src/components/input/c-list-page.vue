@@ -6,7 +6,7 @@
       icon
       :disabled="!list.$hasPreviousPage"
       title="Previous Page"
-      @click="list.$page = effectivePage - 1"
+      @click="list.$previousPage()"
     >
       <v-icon size="small">$prev</v-icon>
     </v-btn>
@@ -17,7 +17,7 @@
       type="number"
       min="1"
       :max="list.$load.pageCount === -1 ? null : list.$load.pageCount"
-      :modelValue="effectivePage"
+      :modelValue="list.$effectivePage"
       hide-details
       density="compact"
       variant="outlined"
@@ -25,7 +25,7 @@
       title="Current Page Number"
       @update:model-value="list.$page = +$event"
     ></v-text-field>
-    <span class="text-no-wrap hidden-sm-and-up">{{ effectivePage }}</span>
+    <span class="text-no-wrap hidden-sm-and-up">{{ list.$effectivePage }}</span>
     <span
       v-if="list.$load.pageCount !== -1"
       class="c-list-page--count text-no-wrap"
@@ -38,7 +38,7 @@
       icon
       :disabled="!list.$hasNextPage"
       title="Next Page"
-      @click="list.$page = effectivePage + 1"
+      @click="list.$nextPage()"
     >
       <v-icon size="small">$next</v-icon>
     </v-btn>
@@ -47,12 +47,8 @@
 
 <script lang="ts" setup>
 import { ListViewModel } from "coalesce-vue";
-import { computed } from "vue";
-import { effectivePage as getEffectivePage } from "./effective-page";
 
-const props = defineProps<{ list: ListViewModel }>();
-
-const effectivePage = computed(() => getEffectivePage(props.list));
+defineProps<{ list: ListViewModel }>();
 </script>
 
 <style lang="scss">

@@ -47,7 +47,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, toRef } from "vue";
 import { HiddenAreas, type ListViewModel } from "coalesce-vue";
-import { useListFilters } from "./use-list-filters";
+import { useListFilters, type FilterInfo } from "./use-list-filters";
 import { useFilterBarState } from "./use-filter-bar";
 
 defineOptions({
@@ -68,22 +68,29 @@ const bar = computed(() => useFilterBarState(props.list));
 const open = ref(false);
 const search = ref("");
 
+// A foreign key is hidden from lists; its navigation property is what's shown.
+const shownProp = (f: FilterInfo): any =>
+  f.propMeta!.role == "foreignKey" && f.propMeta!.navigationProp
+    ? f.propMeta!.navigationProp
+    : f.propMeta;
+
 const addable = computed(() => {
   const q = search.value.toLowerCase();
-  return filters.value.filter((f) => {
-    if (f.isActive || props.exclude?.includes(f.key) || !f.propMeta) {
-      return false;
-    }
-    // A foreign key is hidden from lists; its navigation property is what's shown.
-    const p: any =
-      f.propMeta.role == "foreignKey" && f.propMeta.navigationProp
-        ? f.propMeta.navigationProp
-        : f.propMeta;
-    return (
-      ((p.hidden ?? 0) & HiddenAreas.List) == 0 &&
-      f.displayName.toLowerCase().includes(q)
+  // In the table's column order, as the Columns menu lists them.
+  const order = Object.keys(props.list.$metadata.props);
+  return filters.value
+    .filter(
+      (f) =>
+        !f.isActive &&
+        !props.exclude?.includes(f.key) &&
+        f.propMeta &&
+        ((shownProp(f).hidden ?? 0) & HiddenAreas.List) == 0 &&
+        f.displayName.toLowerCase().includes(q),
+    )
+    .sort(
+      (a, b) =>
+        order.indexOf(shownProp(a).name) - order.indexOf(shownProp(b).name),
     );
-  });
 });
 
 async function add(key: string) {

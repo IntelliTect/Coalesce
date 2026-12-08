@@ -47,6 +47,8 @@
         <v-btn
           class="c-admin-table-columns--all"
           size="small"
+          variant="tonal"
+          prepend-icon="fa fa-eye"
           @click="selectedColumns = availableProps.map((p) => p.name)"
         >
           Show all
@@ -55,6 +57,8 @@
         <v-btn
           class="c-admin-table-columns--reset"
           size="small"
+          variant="tonal"
+          prepend-icon="fa fa-rotate-left"
           @click="selectedColumns = null"
         >
           Reset

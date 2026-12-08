@@ -3,7 +3,10 @@
     class="c-admin-table-toolbar c-admin-table-toolbar--layout"
     :class="[
       toolbar.class,
-      { 'c-admin-table-toolbar--compact': props.density == 'compact' },
+      {
+        'c-admin-table-toolbar--compact': props.density == 'compact',
+        'c-admin-table-toolbar--phone': $vuetify.display.xs,
+      },
     ]"
     :style="toolbar.style"
     :color="toolbar.color"
@@ -159,7 +162,7 @@
                   <template v-if="!$vuetify.display.xs">Page&nbsp;</template>
                   <span
                     :style="{
-                      minWidth: String(list.$load.pageCount).length + 'ch',
+                      minWidth: String(list.$load.pageCount ?? 1).length + 'ch',
                     }"
                     >{{ list.$page }}</span
                   >
@@ -479,7 +482,7 @@ function addItem(meta: ModelType, route: string) {
   }
 
   // Phones: the right-hand group joins the title's line, and the search starts the next.
-  @media (max-width: 599.98px) {
+  &.c-admin-table-toolbar--phone {
     .c-admin-table-toolbar--row:has(.c-admin-table-toolbar--model-name):has(
         .c-admin-table-toolbar--search
       ) {

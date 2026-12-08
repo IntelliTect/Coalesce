@@ -238,7 +238,7 @@ defineExpose({ pageTitle, metadata, listRoute });
 .c-admin-table-page {
   // Overscroll at the bottom, so opening or closing method panels and adding
   // or deleting rows doesn't make the page jump.
-  margin-bottom: 50vh;
+  margin-bottom: 30vh;
 
   .c-admin-table-page--methods {
     margin-top: 24px;

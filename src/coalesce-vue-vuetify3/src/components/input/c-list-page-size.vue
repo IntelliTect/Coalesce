@@ -61,7 +61,7 @@ const selectBinds = computed((): any => {
   font-size: 16px;
 
   > * {
-    margin: 0 0.5em !important;
+    margin: 0 0.5em;
   }
 
   .c-list-page-size--dropdown {

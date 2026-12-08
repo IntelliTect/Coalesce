@@ -111,6 +111,8 @@ Slot for injecting custom content after the built-in toolbar buttons (Create, Re
 
 In each row, everything after the last `spacer` stays right-aligned when the row wraps.
 
+Buttons show only their icons below Vuetify's `md` breakpoint. On phones (`xs`), the `columns`, `editable` (except while editing), `page-arrows`, `range`, `page-size` and `divider` parts are hidden, `page` shows as previous and next buttons, and a row with both `title` and `search` puts its right-aligned parts beside the title and the search on the next line.
+
 ``` ts
 // "one-row"
 [["title", "divider", "search", "add-filter", "columns", "reload", "page-arrows", "spacer",

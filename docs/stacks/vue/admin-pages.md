@@ -114,7 +114,7 @@ These apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/
 |-|-|-|
 | `toolbarLayout` | `one-row`, `two-row`, or rows of part names. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts) | `one-row` |
 | `pagination` | `toolbar`, `footer`, `both` | `footer` |
-| `fillHeight` | Fills the window below the app bar. Rows scroll inside, under pinned column headings, methods move to a menu, and pages default to 25 rows. | `false` |
+| `fillHeight` | Fills the window below the app bar. Rows scroll inside, under pinned column headings, and methods move to a menu. `c-admin-table-page` also defaults to 25 rows per page. | `false` |
 
 Long text in table cells is clamped to three lines. The full text shows as a tooltip. Column headings stay on one line.
 

@@ -322,6 +322,11 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       border-right: thin solid
         rgba(var(--v-border-color), var(--v-border-opacity));
     }
+    // The table's own edge closes the last column.
+    th:last-child,
+    td:last-child {
+      border-right: none;
+    }
     td {
       .v-field {
         font-size: 14px;
@@ -454,6 +459,8 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     overflow: hidden;
     max-width: 48ch;
     overflow-wrap: break-word;
+    // Inline and clipped, it would sit on the baseline with descender space below.
+    vertical-align: top;
   }
 
   // Compact rows stay one line high.

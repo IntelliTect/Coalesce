@@ -578,8 +578,21 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
     padding: 8px 12px;
   }
   > .c-admin-table--footer {
-    padding: 6px 8px 6px 16px;
+    padding: 6px 16px;
     border-top: $border;
+    // The pager's outer edges line up with the cells' text.
+    .c-list-page-size > :first-child {
+      margin-inline-start: 0;
+    }
+    // Phones hide the "Page Size" label, so the select comes first.
+    @media (max-width: 599.98px) {
+      .c-list-page-size > :nth-child(2) {
+        margin-inline-start: 0;
+      }
+    }
+    .c-list-page > :last-child {
+      margin-inline-end: 0;
+    }
   }
   .c-admin-table-toolbar--button-create {
     margin: 8px 16px;
@@ -590,6 +603,10 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 
   .c-table thead th {
     white-space: nowrap;
+  }
+  // Centers the last row icon over the footer's next-page arrow, in both modes.
+  .c-table .v-table tr td.c-admin-table--actions {
+    padding-inline-end: 8px;
   }
 
   // ---- Tonal: the table sits on its own surface inside the tint ----
@@ -675,6 +692,10 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 
     // Prevents unclickable space between wrapped lines in links that have to wrap to multiple lines:
     display: inline-block;
+    // Inline, so only the text is a link, but still clamped to the cell's line limit.
+    &.c-table--clamp {
+      display: -webkit-inline-box;
+    }
 
     &:hover {
       filter: brightness(1.2);

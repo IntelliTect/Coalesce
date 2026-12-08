@@ -264,7 +264,7 @@
                           </button>
                         </td>
                         <td
-                          class="c-audit-logs--property-value c-audit-logs--property-old"
+                          class="c-audit-logs--property-value c-audit-logs--property-new"
                         >
                           <div
                             v-observe-overflow
@@ -552,7 +552,10 @@ onBeforeUnmount(() => overflowObserver.disconnect());
 
 const vObserveOverflow: Directive<HTMLElement> = {
   mounted: (el) => overflowObserver.observe(el),
-  beforeUnmount: (el) => overflowObserver.unobserve(el),
+  beforeUnmount: (el) => {
+    overflowObserver.unobserve(el);
+    overflowingValues.delete(el.dataset.valueKey!);
+  },
 };
 
 const filter = (listVm.$params.filter = reactive({
@@ -597,8 +600,21 @@ defineExpose({
   // Matches c-admin-table's footer.
   .c-admin-audit-log-page--footer {
     flex: none;
-    padding: 6px 8px 6px 16px;
+    padding: 6px 16px;
     border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+    // The pager's outer edges line up with the cells' text.
+    .c-list-page-size > :first-child {
+      margin-inline-start: 0;
+    }
+    // Phones hide the "Page Size" label, so the select comes first.
+    @media (max-width: 599.98px) {
+      .c-list-page-size > :nth-child(2) {
+        margin-inline-start: 0;
+      }
+    }
+    .c-list-page > :last-child {
+      margin-inline-end: 0;
+    }
   }
   .c-admin-surface--tonal > .c-admin-audit-log-page--footer,
   .c-admin-surface--flat > .c-admin-audit-log-page--footer {

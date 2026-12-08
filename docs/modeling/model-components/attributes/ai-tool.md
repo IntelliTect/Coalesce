@@ -73,11 +73,11 @@ When describing model classes, the description should begin similar to the form 
 
 ## Registration
 
-For each type with tools, Coalesce generates a class in `/AITools/Generated` whose static `CreateAIFunctions()` creates its tools as `AIFunction`s. It also generates `AddCoalesceAITools()`, which registers all of them as keyed `AITool` services:
+For each type with tools, Coalesce generates a class in `/AITools/Generated` whose static `CreateAIFunctions()` creates its tools as `AIFunction`s. `AddCoalesceAITools` registers the tools of all of these classes in an assembly as keyed `AITool` services:
 
 ```csharp
 // Program.cs
-services.AddCoalesceAITools();
+services.AddCoalesceAITools(Assembly.GetExecutingAssembly());
 ```
 
 Each call resolves its services from `AIFunctionArguments.Services`, so give the agent the current request's `IServiceProvider`:

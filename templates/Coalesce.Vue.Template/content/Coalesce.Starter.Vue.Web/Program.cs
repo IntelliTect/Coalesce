@@ -35,8 +35,8 @@ using Hangfire.SqlServer;
 using Microsoft.AspNetCore.Authorization;
 #endif
 #if AIChat
+using System.Reflection;
 using Coalesce.Starter.Vue.Data.Services;
-using Coalesce.Starter.Vue.Web.AITools;
 #endif
 
 CoalesceOptions.PreventAspNetBrowserRefresh();
@@ -171,7 +171,7 @@ services.AddHangfireServer(c =>
 
 #if AIChat
 // Register the tools of all Coalesce-generated AI tool classes
-services.AddCoalesceAITools();
+services.AddCoalesceAITools(Assembly.GetExecutingAssembly());
 
 services.AddScoped<AIAgentService>();
 builder.AddAzureOpenAIClient(connectionName: "OpenAI").AddChatClient(deploymentName: "chat");

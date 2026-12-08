@@ -48,7 +48,7 @@ public abstract class AIToolsBase<T>(CrudContext context)
 public static class AIToolsBase
 {
     /// <summary>
-    /// The key of the keyed <c>AITool</c> services that the generated <c>AddCoalesceAITools</c> registers.
+    /// The key of the keyed <c>AITool</c> services that <see cref="CoalesceServiceCollectionExtensions.AddCoalesceAITools"/> registers.
     /// </summary>
     public const string ServiceKey = "IntelliTect.Coalesce.AITools";
 

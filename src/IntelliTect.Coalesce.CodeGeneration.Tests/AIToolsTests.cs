@@ -77,10 +77,7 @@ public class AIToolsTests
     public async Task AddCoalesceAITools_RegistersUniquelyNamedTools()
     {
         var services = new ServiceCollection();
-        CodeGenTestBase.WebAssembly.Value
-            .GetType("MyProject.AITools.AIToolsRegistration", throwOnError: true)!
-            .GetMethod("AddCoalesceAITools")!
-            .Invoke(null, [services]);
+        services.AddCoalesceAITools(CodeGenTestBase.WebAssembly.Value);
         using var serviceProvider = services.BuildServiceProvider();
 
         var names = serviceProvider.GetKeyedServices<AITool>(AIToolsBase.ServiceKey).Select(t => t.Name).ToList();

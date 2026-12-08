@@ -1,50 +1,50 @@
 <template>
   <div class="admin-look" :class="{ 'admin-look--fill': look.fillHeight }">
-    <v-defaults-provider
-      :defaults="{
-        VSelect: { density: 'compact', variant: 'outlined', hideDetails: true },
-      }"
-    >
-      <div class="admin-look__controls">
-        <v-btn-toggle
-          v-model="page"
-          mandatory
-          divided
-          density="compact"
-          variant="outlined"
-        >
-          <v-btn value="table" size="small">Table</v-btn>
-          <v-btn value="editor" size="small">Editor</v-btn>
-          <v-btn value="audit" size="small">Audit log</v-btn>
-        </v-btn-toggle>
-        <v-select
-          v-if="page != 'audit'"
-          v-model="type"
-          :items="types"
-          label="Type"
-          class="admin-look__type"
-        />
-        <v-select
-          :model-value="activePreset"
-          :items="presets"
-          item-value="key"
-          label="Preset"
-          placeholder="Custom"
-          persistent-placeholder
-          @update:model-value="
-            (key: string) =>
-              Object.assign(look, presets.find((p) => p.key == key)!.props)
+    <div class="admin-look__controls">
+      <label>
+        page
+        <select v-model="page">
+          <option value="table">table</option>
+          <option value="editor">editor</option>
+          <option value="audit">audit log</option>
+        </select>
+      </label>
+      <label v-if="page != 'audit'">
+        type
+        <select v-model="type">
+          <option v-for="t in types" :key="t.value" :value="t.value">
+            {{ t.title }}
+          </option>
+        </select>
+      </label>
+      <label>
+        preset
+        <select
+          :value="activePreset ?? ''"
+          @change="
+            Object.assign(
+              look,
+              presets.find(
+                (p) => p.key == ($event.target as HTMLSelectElement).value,
+              )!.props,
+            )
           "
-        />
-        <v-select
-          v-for="k in knobs"
-          :key="k.prop"
-          v-model="look[k.prop]"
-          :items="k.options.map((o) => ({ value: o, title: optionTitle(o) }))"
-          :label="k.prop"
-        />
-      </div>
-    </v-defaults-provider>
+        >
+          <option value="" disabled>custom</option>
+          <option v-for="p in presets" :key="p.key" :value="p.key">
+            {{ p.title }}
+          </option>
+        </select>
+      </label>
+      <label v-for="k in knobs" :key="k.prop">
+        {{ k.prop }}
+        <select v-model="look[k.prop]">
+          <option v-for="o in k.options" :key="String(o)" :value="o">
+            {{ optionTitle(o) }}
+          </option>
+        </select>
+      </label>
+    </div>
 
     <c-admin-table-page
       v-if="page == 'table'"
@@ -227,19 +227,32 @@ watch(
 
 <style lang="scss">
 .admin-look {
+  // A wide table scrolls inside the page instead of widening the examples layout.
+  contain: inline-size;
+
   .admin-look__controls {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 12px;
+    gap: 4px 12px;
+    margin-bottom: 8px;
+    font-size: 11px;
+    line-height: 1;
+    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 
-    .v-select {
-      flex: 0 0 auto;
-      width: 132px;
+    label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
     }
-    .admin-look__type {
-      width: 170px;
+    select {
+      height: 20px;
+      padding: 0 2px;
+      font-size: 12px;
+      color: rgb(var(--v-theme-on-surface));
+      background: rgb(var(--v-theme-surface));
+      border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+      border-radius: 3px;
+      appearance: auto;
     }
   }
 

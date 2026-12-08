@@ -16,5 +16,7 @@ import LabHost from "./LabHost.vue";
 import { config, tablePageProps } from "./state";
 
 const props = defineProps<{ type: string }>();
-const meta = ($metadata.types as Record<string, ModelType>)[props.type];
+const meta = ($metadata.types as unknown as Record<string, ModelType>)[
+  props.type
+];
 </script>

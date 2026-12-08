@@ -17,5 +17,7 @@ import LabHost from "./LabHost.vue";
 import { editorPageProps } from "./state";
 
 const props = defineProps<{ type: string; id?: string }>();
-const meta = ($metadata.types as Record<string, ModelType>)[props.type];
+const meta = ($metadata.types as unknown as Record<string, ModelType>)[
+  props.type
+];
 </script>

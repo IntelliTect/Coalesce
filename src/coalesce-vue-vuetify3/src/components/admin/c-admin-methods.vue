@@ -54,10 +54,10 @@
           v-bind="menuProps"
           class="c-admin-methods c-admin-methods--menu-button"
           variant="text"
-          prepend-icon="fa fa-bolt"
           append-icon="fa fa-caret-down"
         >
-          Actions
+          <v-icon :start="$vuetify.display.mdAndUp">fa fa-bolt</v-icon>
+          <span class="hidden-sm-and-down">Actions</span>
         </v-btn>
       </template>
       <v-list density="compact" max-width="380" class="c-admin-methods--menu">

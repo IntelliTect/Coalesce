@@ -40,7 +40,6 @@
     <c-list-filter-chips
       class="c-admin-table--chips"
       :list="viewModel"
-      :pinned="props.quickFilters ? facetKeys : undefined"
       :add-button="false"
     />
 
@@ -273,8 +272,6 @@ const rawProps = withDefaults(
     titlePlacement?: AdminTitlePlacement;
     /** Which controls the toolbar shows, in which order: a named layout, or rows of part names. */
     toolbarLayout?: AdminTableToolbarLayout;
-    /** Always show chips for enum and boolean properties, ready to set. */
-    quickFilters?: boolean;
     /** Where page controls appear. */
     pagination?: AdminPagination;
     /** Fill the height given by the parent, scrolling the rows inside with the column headings pinned. */
@@ -289,7 +286,6 @@ const rawProps = withDefaults(
     density: "default",
     titlePlacement: "toolbar",
     toolbarLayout: "one-row",
-    quickFilters: false,
     pagination: "footer",
     fillHeight: false,
     methods: "below",
@@ -324,19 +320,6 @@ const forwardedSlots = computed(
     Object.keys(slots).filter(
       (name) => name == "toolbar-actions" || name.startsWith("part-"),
     ) as any[],
-);
-
-// Enum and boolean properties, always shown in the filter bar with `quickFilters`.
-const facetKeys = computed(() =>
-  Object.values(metadata.value.props)
-    .filter(
-      (p) =>
-        p.role == "value" &&
-        (p.type == "enum" || p.type == "boolean") &&
-        !p.noFilter &&
-        ((p.hidden ?? 0) & HiddenAreas.List) == 0,
-    )
-    .map((p) => p.name),
 );
 
 // ---- Column heading menus
@@ -638,6 +621,11 @@ $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
     }
     .c-admin-table--footer {
       border-top: none;
+    }
+    // With no edge to inset from, line up with the page header.
+    .c-admin-toolbar--plain .c-admin-table-toolbar--row,
+    > .c-admin-table--chips {
+      padding-inline: 0;
     }
   }
 

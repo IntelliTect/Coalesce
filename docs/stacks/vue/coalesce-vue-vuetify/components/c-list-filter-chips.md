@@ -6,7 +6,7 @@ A filter bar for a [ListViewModel](/stacks/vue/layers/viewmodels.md): each activ
 
 <!-- MARKER:summary-end -->
 
-Each chip describes its filter, such as "First Name starts with “An”", "Gender is Male or Female", or "Reported By is Jane Doe". The editor fits the property's type:
+Each chip describes its filter, such as "First Name: starts with “An”", "Gender: Male or Female", or "Reported By: Jane Doe". The editor fits the property's type:
 
 | Type | Editor |
 |-|-|

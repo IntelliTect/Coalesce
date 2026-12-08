@@ -22,12 +22,24 @@
           :closable="f.isActive"
           :close-label="'Remove ' + f.displayName + ' filter'"
           :title="
-            f.isActive ? f.displayName + ' ' + chipText(f, Infinity) : undefined
+            f.isActive
+              ? f.displayName +
+                ':' +
+                chipParts(f, Infinity)
+                  .map((p) => p.text)
+                  .join('')
+              : undefined
           "
           @click:close="f.remove()"
         >
-          <span class="c-list-filter-chips--label">{{ f.displayName }}</span>
-          <template v-if="f.isActive">&nbsp;{{ chipText(f) }}</template>
+          <span class="c-list-filter-chips--label">{{
+            f.isActive ? f.displayName + ":" : f.displayName
+          }}</span>
+          <template v-if="f.isActive">
+            <span v-for="(p, i) in chipParts(f)" :key="i" :class="p.class">{{
+              p.text
+            }}</span>
+          </template>
           <v-icon v-else end size="x-small">fa fa-caret-down</v-icon>
         </v-chip>
       </template>
@@ -134,67 +146,77 @@ function clear() {
 
 // ---- Chip text
 
-/** Describes a filter, naming up to `limit` of its values and counting the rest. */
-function chipText(f: FilterInfo, limit = 2) {
-  const join = (parts: string[], sep: string) =>
-    parts.length > limit
-      ? parts.slice(0, limit).join(sep) + ` +${parts.length - limit} more`
-      : parts.join(sep);
+type ChipPart = { text: string; class?: string };
 
+/** The chip text after the filter's name, naming up to `limit` of its values and counting the rest. */
+function chipParts(f: FilterInfo, limit = 2): ChipPart[] {
+  const [op, values, sep] = chipText(f);
+  const parts: ChipPart[] = [];
+  if (op) parts.push({ text: " " + op, class: "c-list-filter-chips--op" });
+  values.slice(0, limit).forEach((v, i) => {
+    const space = i ? sep : " ";
+    if (v == null) {
+      parts.push({ text: space });
+      parts.push({ text: "empty", class: "c-list-filter-chips--empty" });
+    } else {
+      parts.push({ text: space + v });
+    }
+  });
+  if (values.length > limit) {
+    parts.push({ text: ` +${values.length - limit} more` });
+  }
+  return parts;
+}
+
+/** A filter's operator (none for equals), its values (null for empty), and the word between values. */
+function chipText(f: FilterInfo): [string, (string | null)[], string] {
   const raw = String(props.list.$params.filter?.[f.key] ?? "");
-  if (raw == "null") return "is empty";
+  if (raw == "null") return ["", [null], ""];
   const meta = props.list.$metadata.props[f.key] as Property | undefined;
   try {
     if (f.selectFor) {
-      return (
-        "is " +
-        join(
-          raw.split(",").map((k) => recordName(f, k)),
-          " or ",
-        )
-      );
+      return ["", raw.split(",").map((k) => recordName(f, k)), " or "];
     }
     switch (meta?.type) {
       case "string":
         // The server reads any * as "starts with" the rest.
         return raw.includes("*")
-          ? `starts with “${raw.replaceAll("*", "")}”`
-          : `is “${raw}”`;
+          ? ["starts with", [`“${raw.replaceAll("*", "")}”`], ""]
+          : ["", [`“${raw}”`], ""];
       case "boolean":
-        return raw == "true" ? "is Yes" : "is No";
+        return ["", [raw == "true" ? "Yes" : "No"], ""];
       case "collection":
-        return (
-          "has " +
-          join(
-            raw.split(",").map((v) => itemDisplay(v, meta.itemType)),
-            " and ",
-          )
-        );
+        return [
+          "has",
+          raw.split(",").map((v) => itemDisplay(v, meta.itemType)),
+          " and ",
+        ];
       case "date":
         // A day without a time matches the whole day.
-        return (
-          "on " +
-          (valueDisplay(raw, {
-            ...meta,
-            dateKind: meta.dateKind == "time" ? "time" : "date",
-          }) ?? raw)
-        );
+        return [
+          "on",
+          [
+            valueDisplay(raw, {
+              ...meta,
+              dateKind: meta.dateKind == "time" ? "time" : "date",
+            }) ?? raw,
+          ],
+          "",
+        ];
       case undefined:
-        return "is " + raw;
+        return ["", [raw], ""];
       default:
-        return (
-          "is " +
-          join(
-            raw
-              .split(",")
-              .map((v) => (v == "null" ? "empty" : itemDisplay(v, meta))),
-            " or ",
-          )
-        );
+        return [
+          "",
+          raw
+            .split(",")
+            .map((v) => (v == "null" ? null : itemDisplay(v, meta))),
+          " or ",
+        ];
     }
   } catch {
     // An unparsable value, e.g. one typed into the URL by hand.
-    return "is " + raw;
+    return ["", [raw], ""];
   }
 }
 
@@ -267,6 +289,13 @@ watchEffect(() => {
 }
 .c-list-filter-chips--label {
   font-weight: 600;
+}
+.c-list-filter-chips--op,
+.c-list-filter-chips--empty {
+  opacity: var(--v-medium-emphasis-opacity);
+}
+.c-list-filter-chips--empty {
+  font-style: italic;
 }
 .c-list-filter-chips--chip-unset {
   border-style: dashed;

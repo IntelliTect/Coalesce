@@ -24,11 +24,11 @@ describe("CListFilterChips", () => {
     await flushPromises();
 
     expect(chipTexts(wrapper)).toEqual([
-      "Company is 3 or 7",
-      "Email is empty",
-      "First Name starts with “Bo”",
-      "Gender is Male or Female",
-      "Person Id is abc",
+      "Company: 3 or 7",
+      "Email: empty",
+      "First Name: starts with “Bo”",
+      "Gender: Male or Female",
+      "Person Id: abc",
     ]);
   });
 
@@ -80,6 +80,6 @@ describe("CListFilterChips", () => {
     await flushPromises();
 
     expect(list.$params.filter).toEqual({ firstName: "Ann*" });
-    expect(chipTexts(wrapper)).toEqual(["First Name starts with “Ann”"]);
+    expect(chipTexts(wrapper)).toEqual(["First Name: starts with “Ann”"]);
   });
 });

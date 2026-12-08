@@ -161,7 +161,6 @@ const groups: {
         label: "Toolbar layout",
         options: ["two-row", "one-row"],
       },
-      { prop: "quickFilters", label: "Quick filters", options: [false, true] },
       {
         prop: "pagination",
         label: "Pagination",

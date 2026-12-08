@@ -58,6 +58,22 @@
               />
 
               <template v-else-if="part == 'editable' && editable !== null">
+                <v-btn
+                  class="c-admin-table-toolbar--button-editable"
+                  :color="editable && !toolbar.color ? 'primary' : undefined"
+                  :variant="
+                    editable ? (toolbar.color ? 'outlined' : 'flat') : 'text'
+                  "
+                  :title="editable ? 'Make Read-only' : 'Make Editable'"
+                  @click="editable = !editable"
+                >
+                  <v-icon :start="$vuetify.display.mdAndUp">
+                    {{ editable ? "fa fa-check" : "$edit" }}
+                  </v-icon>
+                  <span class="hidden-sm-and-down">
+                    {{ editable ? "Done" : "Edit" }}
+                  </span>
+                </v-btn>
                 <c-admin-create-btn
                   v-if="editable && hasAddRow"
                   :list
@@ -65,18 +81,6 @@
                   variant="tonal"
                   @add="(meta: ModelType) => emit('add-row', meta)"
                 ></c-admin-create-btn>
-                <v-btn
-                  class="c-admin-table-toolbar--button-editable"
-                  :color="editable && !toolbar.color ? 'primary' : undefined"
-                  :variant="
-                    editable ? (toolbar.color ? 'outlined' : 'flat') : 'text'
-                  "
-                  :prepend-icon="editable ? 'fa fa-check' : '$edit'"
-                  :title="editable ? 'Make Read-only' : 'Make Editable'"
-                  @click="editable = !editable"
-                >
-                  {{ editable ? "Done" : "Edit" }}
-                </v-btn>
               </template>
 
               <slot
@@ -107,7 +111,7 @@
                 class="c-admin-table-toolbar--search"
                 hide-details
                 prepend-inner-icon="fa fa-search"
-                :placeholder="'Search ' + metadata.displayName.toLowerCase()"
+                placeholder="Search"
                 aria-label="Search"
                 variant="solo-filled"
                 flat
@@ -135,6 +139,41 @@
                 <c-list-range-display :list="list" />
               </span>
 
+              <!-- On phones the full pager is too wide to share a line. -->
+              <div
+                v-else-if="
+                  part == 'page-arrows' ||
+                  (part == 'page' && $vuetify.display.xs)
+                "
+                class="c-admin-table-toolbar--page-arrows"
+              >
+                <v-btn
+                  icon="$prev"
+                  size="small"
+                  aria-label="Previous page"
+                  title="Previous page"
+                  :disabled="!list.$hasPreviousPage"
+                  @click="list.$previousPage()"
+                />
+                <span class="c-admin-table-toolbar--page-number">
+                  <template v-if="!$vuetify.display.xs">Page&nbsp;</template>
+                  <span
+                    :style="{
+                      minWidth: String(list.$load.pageCount).length + 'ch',
+                    }"
+                    >{{ list.$page }}</span
+                  >
+                </span>
+                <v-btn
+                  icon="$next"
+                  size="small"
+                  aria-label="Next page"
+                  title="Next page"
+                  :disabled="!list.$hasNextPage"
+                  @click="list.$nextPage()"
+                />
+              </div>
+
               <c-list-page
                 v-else-if="part == 'page'"
                 class="c-admin-table-toolbar--page"
@@ -157,6 +196,7 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, PropType, toRef } from "vue";
 import { HiddenAreas, ListViewModel, ModelType } from "coalesce-vue";
+import { useDisplay } from "vuetify";
 import { useAdminTable } from "./useAdminTable";
 import { useAdminExtensions } from "../../composables/useAdminExtensions";
 import {
@@ -259,11 +299,12 @@ const namedLayouts: Record<"one-row" | "two-row", string[][]> = {
       "search",
       "add-filter",
       "columns",
+      "reload",
+      "page-arrows",
       "spacer",
       "range",
       "page",
       "page-size",
-      "reload",
       "actions",
       "methods",
       "editable",
@@ -273,6 +314,17 @@ const namedLayouts: Record<"one-row" | "two-row", string[][]> = {
 };
 
 const pagingParts = ["range", "page", "page-size"];
+// Little use on a phone: few columns fit, grid editing needs room, the footer pages,
+// the pager already counts pages, and a divider costs a line its last button.
+const phoneHiddenParts = [
+  "columns",
+  "editable",
+  "page-arrows",
+  "range",
+  "page-size",
+  "divider",
+];
+const display = useDisplay();
 const pageHeaderParts = ["create", "actions", "methods"];
 
 /** Rows of parts, each split into a start group and a right-aligned end group after its last spacer. */
@@ -286,6 +338,15 @@ const rows = computed(() => {
         tidy(
           row.filter((part, i) => {
             if (!pagingInToolbar && pagingParts.includes(part)) return false;
+            // The full page controls replace the arrows.
+            if (pagingInToolbar && part == "page-arrows") return false;
+            if (
+              display.xs.value &&
+              phoneHiddenParts.includes(part) &&
+              // Done stays until editing ends.
+              !(part == "editable" && editable.value)
+            )
+              return false;
             if (props.titlePlacement != "toolbar") {
               if (part == "title") return false;
               // The divider that separated the title.
@@ -351,13 +412,9 @@ function addItem(meta: ModelType, route: string) {
     min-height: 56px;
     padding: 8px 12px;
   }
+  // Its parts wrap one at a time with the row's, so the end group can share their last line.
   .c-admin-table-toolbar--start {
-    display: flex;
-    align-items: center;
-    flex: 1 1 auto;
-    gap: 6px;
-    min-width: 0;
-    flex-wrap: wrap;
+    display: contents;
   }
   // Wraps to its own line as a block, staying right-aligned.
   .c-admin-table-toolbar--end {
@@ -367,8 +424,13 @@ function addItem(meta: ModelType, route: string) {
     margin-left: auto;
     flex-wrap: wrap;
   }
+  // The title keeps its space when phones drop the divider after it.
   .c-admin-table-toolbar--model-name {
     padding-left: 4px;
+    margin-inline-end: 6px;
+  }
+  .c-admin-table-toolbar--model-name + .c-admin-table-toolbar--divider {
+    margin-inline-start: 0;
   }
   .c-admin-table-toolbar--divider {
     height: 24px;
@@ -376,8 +438,9 @@ function addItem(meta: ModelType, route: string) {
     margin: 0 6px;
   }
   .c-admin-table-toolbar--search {
-    flex: 0 1 280px;
-    min-width: 160px;
+    // Lines break by the basis, so the search shrinks before its neighbors wrap.
+    flex: 1 0 120px;
+    max-width: 220px;
     .v-field {
       border-radius: 8px;
     }
@@ -387,6 +450,19 @@ function addItem(meta: ModelType, route: string) {
     font-size: 14px;
     margin: 0 8px;
     opacity: 0.8;
+  }
+  .c-admin-table-toolbar--page-arrows {
+    display: flex;
+    align-items: center;
+  }
+  .c-admin-table-toolbar--page-number {
+    font-size: 14px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    // Sized to the last page's number, so the next arrow doesn't move.
+    > span {
+      display: inline-block;
+    }
   }
   .c-list-page,
   .c-list-page-size {
@@ -400,6 +476,28 @@ function addItem(meta: ModelType, route: string) {
   // Workaround a vuetify bug where the caret will be white.
   input[type="text"] {
     caret-color: currentColor !important;
+  }
+
+  // Phones: the right-hand group joins the title's line, and the search starts the next.
+  @media (max-width: 599.98px) {
+    .c-admin-table-toolbar--row:has(.c-admin-table-toolbar--model-name):has(
+        .c-admin-table-toolbar--search
+      ) {
+      > .c-admin-table-toolbar--start > * {
+        order: 2;
+      }
+      > .c-admin-table-toolbar--start > .c-admin-table-toolbar--model-name {
+        order: 0;
+      }
+      > .c-admin-table-toolbar--end,
+      &::after {
+        order: 1;
+      }
+      &::after {
+        content: "";
+        flex-basis: 100%;
+      }
+    }
   }
 
   &.c-admin-table-toolbar--compact .c-admin-table-toolbar--row {

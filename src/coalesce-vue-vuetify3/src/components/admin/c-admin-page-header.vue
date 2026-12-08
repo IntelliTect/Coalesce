@@ -95,6 +95,8 @@ defineProps<{
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
+    // Stays right-aligned when it wraps under the title.
+    margin-left: auto;
   }
   .c-admin-page-header--description {
     margin-top: 2px;

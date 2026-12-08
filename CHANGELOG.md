@@ -11,12 +11,13 @@
 ## Frontend
 - Added `adminExtensions` option to `createCoalesceVuetify()`, allowing per-type or global extension components to be injected into admin pages. Supported extension points: `tableToolbarActions`, `editorToolbarActions`, `editorActions`, `tableRowActions`, `tablePageHeader`, and `editorPageHeader`. Each corresponding component also exposes a slot for conventional per-instance customization.
 - Added `adminOverrides` option to `createCoalesceVuetify()`, allowing custom Vue components to replace the default input and/or display components used in admin pages (`c-admin-editor`, `c-admin-method`, `c-table`) for specific model properties, method parameters, or method return values.
-- Admin pages: added props for their look and layout: `variant`, `density`, `titlePlacement` (including a page header), `methods` (an Actions menu with dialogs), and for tables `toolbarLayout`, `quickFilters`, `pagination` and `fillHeight`. They read app-wide defaults from Vuetify's `defaults`. Page components gained `#title`, `#description` and `#append` slots and expose `metadata` and `listRoute`.
+- Admin pages: added props for their look and layout: `variant`, `density`, `titlePlacement` (including a page header), `methods` (an Actions menu with dialogs), and for tables `toolbarLayout`, `pagination` and `fillHeight`. They read app-wide defaults from Vuetify's `defaults`. Page components gained `#title`, `#description` and `#append` slots and expose `metadata` and `listRoute`.
 - `c-admin-table-toolbar`: added `layout`, which arranges the toolbar from named parts, with a `#part-<name>` slot for each part and for app-defined parts.
 - Added `c-list-filter-chips`, a filter bar with an editor for each filter that fits its type.
 - `c-table` and `c-loader-status`: added `fill`. `c-table`: added the `#header-append` slot and the `contextmenu:header` event.
 - `c-admin-table` column headings have a menu to sort, filter or hide the column.
 - `c-display` shows booleans as "Yes" and "No".
+- `c-admin-audit-log-page`: long property values are collapsed to two lines, with a link that opens the full old and new values in a dialog.
 - API callers (`ItemApiState`, `ListApiState`) are now awaitable. `await caller` now resolves to `caller.result` after the current operation is complete, or resolves immediately to the previous result if no operation is in progress.
 - `useAppUpdateCheck` now also listens for Vite's `vite:preloadError` event, showing the update notification when dynamic imports fail due to stale chunks after a deployment.
 - `useAppUpdateCheck` now persists the observed build in `sessionStorage` (keyed by a fingerprint of loaded script URLs), enabling detection of server updates after a browser discards and restores a tab from cached HTML.

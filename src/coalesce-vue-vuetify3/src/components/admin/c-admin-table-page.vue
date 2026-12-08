@@ -66,7 +66,6 @@
       :density="props.density"
       :title-placement="props.titlePlacement"
       :toolbar-layout="props.toolbarLayout"
-      :quick-filters="props.quickFilters"
       :pagination="props.pagination"
       :fill-height="props.fillHeight"
       :methods="effectiveMethods"
@@ -145,8 +144,6 @@ const rawProps = defineProps({
     type: [String, Array] as PropType<AdminTableToolbarLayout>,
     default: "one-row",
   },
-  /** Always show chips for enum and boolean properties, ready to set. */
-  quickFilters: { type: Boolean, default: false },
   /** Where page controls appear. */
   pagination: {
     type: String as PropType<AdminPagination>,
@@ -184,6 +181,8 @@ watch(
 
     listVM.value = new ListViewModel.typeLookup![rawProps.type]();
     listVM.value.$includes = "admin-list";
+    // A pageSize in the URL still wins.
+    if (props.fillHeight) listVM.value.$params.pageSize = 25;
   },
   { immediate: true },
 );

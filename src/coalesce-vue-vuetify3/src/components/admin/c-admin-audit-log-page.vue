@@ -240,26 +240,54 @@
                         <td
                           class="c-audit-logs--property-value c-audit-logs--property-old"
                         >
-                          {{ prop.oldValue }}
-
-                          <span
-                            v-if="prop.oldValueDescription"
-                            class="c-audit-logs--property-value-desc text-grey"
+                          <div
+                            v-observe-overflow
+                            :data-value-key="prop.id + '-old'"
+                            class="c-audit-logs--property-value-preview"
                           >
-                            ({{ prop.oldValueDescription }})
-                          </span>
+                            {{ prop.oldValue }}
+
+                            <span
+                              v-if="prop.oldValueDescription"
+                              class="c-audit-logs--property-value-desc text-grey"
+                            >
+                              ({{ prop.oldValueDescription }})
+                            </span>
+                          </div>
+                          <button
+                            v-if="overflowingValues.has(prop.id + '-old')"
+                            type="button"
+                            class="c-audit-logs--property-value-more"
+                            @click="showValues(auditLog, prop)"
+                          >
+                            Show more
+                          </button>
                         </td>
                         <td
                           class="c-audit-logs--property-value c-audit-logs--property-old"
                         >
-                          {{ prop.newValue }}
-
-                          <span
-                            v-if="prop.newValueDescription"
-                            class="c-audit-logs--property-value-desc text-grey"
+                          <div
+                            v-observe-overflow
+                            :data-value-key="prop.id + '-new'"
+                            class="c-audit-logs--property-value-preview"
                           >
-                            ({{ prop.newValueDescription }})
-                          </span>
+                            {{ prop.newValue }}
+
+                            <span
+                              v-if="prop.newValueDescription"
+                              class="c-audit-logs--property-value-desc text-grey"
+                            >
+                              ({{ prop.newValueDescription }})
+                            </span>
+                          </div>
+                          <button
+                            v-if="overflowingValues.has(prop.id + '-new')"
+                            type="button"
+                            class="c-audit-logs--property-value-more"
+                            @click="showValues(auditLog, prop)"
+                          >
+                            Show more
+                          </button>
                         </td>
                       </tr>
                     </tbody>
@@ -268,17 +296,70 @@
               </tr>
             </tbody>
           </v-table>
-
-          <v-divider />
-          <c-list-pagination :list="listVm" class="mt-4" />
         </c-loader-status>
       </v-card-text>
+
+      <c-list-pagination
+        :list="listVm"
+        class="c-admin-audit-log-page--footer"
+      />
     </v-card>
+
+    <v-dialog v-model="valuesDialog" max-width="1400" scrollable>
+      <v-card v-if="valuesDialogItem" class="c-audit-logs--values-dialog">
+        <v-card-title
+          class="c-audit-logs--values-dialog-title c-admin-card-title"
+        >
+          {{ valuesDialogItem.prop.propertyName }}
+          <v-spacer />
+          <v-btn
+            icon="fa fa-xmark"
+            variant="text"
+            size="small"
+            aria-label="Close"
+            @click="valuesDialog = false"
+          />
+        </v-card-title>
+        <v-card-subtitle class="pb-2">
+          {{ valuesDialogItem.log.type }} {{ valuesDialogItem.log.keyValue }}
+        </v-card-subtitle>
+        <v-divider />
+        <v-card-text class="c-audit-logs--values-dialog-body">
+          <div
+            v-for="side in ['old', 'new'] as const"
+            :key="side"
+            class="c-audit-logs--values-dialog-pane"
+          >
+            <div class="c-audit-logs--values-dialog-label">
+              {{ side == "old" ? "Old" : "New" }}
+            </div>
+            <div class="c-audit-logs--values-dialog-value">
+              {{ valuesDialogItem.prop[`${side}Value`] }}
+
+              <span
+                v-if="valuesDialogItem.prop[`${side}ValueDescription`]"
+                class="text-grey"
+              >
+                ({{ valuesDialogItem.prop[`${side}ValueDescription`] }})
+              </span>
+            </div>
+          </div>
+        </v-card-text>
+      </v-card>
+    </v-dialog>
   </v-container>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, toRaw } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  shallowRef,
+  toRaw,
+  type Directive,
+} from "vue";
 import {
   adminSurface,
   adminToolbarColor,
@@ -443,6 +524,37 @@ function timeDiffClass(current: AuditLogBase, older?: AuditLogBase) {
   return diff == 0 ? "text-grey" : diff > 0 ? "text-success" : "text-error";
 }
 
+type AuditLogProperty = AuditLogBase["properties"][number];
+
+// ---- Long values show two lines, with Show more opening both in full
+const valuesDialog = ref(false);
+const valuesDialogItem = shallowRef<{
+  log: AuditLogBase;
+  prop: AuditLogProperty;
+}>();
+
+function showValues(log: AuditLogBase, prop: AuditLogProperty) {
+  valuesDialogItem.value = { log, prop };
+  valuesDialog.value = true;
+}
+
+const overflowingValues = reactive(new Set<string>());
+
+const overflowObserver = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const el = target as HTMLElement;
+    const key = el.dataset.valueKey!;
+    if (el.scrollHeight > el.clientHeight) overflowingValues.add(key);
+    else overflowingValues.delete(key);
+  }
+});
+onBeforeUnmount(() => overflowObserver.disconnect());
+
+const vObserveOverflow: Directive<HTMLElement> = {
+  mounted: (el) => overflowObserver.observe(el),
+  beforeUnmount: (el) => overflowObserver.unobserve(el),
+};
+
 const filter = (listVm.$params.filter = reactive({
   type: "",
   keyValue: "",
@@ -481,6 +593,16 @@ defineExpose({
 .c-admin-audit-log-page {
   .c-admin-audit-log-page--body {
     padding: 0;
+  }
+  // Matches c-admin-table's footer.
+  .c-admin-audit-log-page--footer {
+    flex: none;
+    padding: 6px 8px 6px 16px;
+    border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+  }
+  .c-admin-surface--tonal > .c-admin-audit-log-page--footer,
+  .c-admin-surface--flat > .c-admin-audit-log-page--footer {
+    border-top: none;
   }
 
   &.c-admin-audit-log-page--fill {
@@ -583,8 +705,31 @@ defineExpose({
   }
   .c-audit-logs--property-value {
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     overflow: auto;
     min-width: 100px;
+  }
+  .c-audit-logs--property-value-preview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .c-audit-logs--property-value-more {
+    // The browser's link color, like the other links on admin pages; it adapts to dark mode.
+    color: LinkText;
+    background: none;
+    border: none;
+    font: inherit;
+    padding: 0;
+    // The cell keeps whitespace for the values; here it would indent the text by a space.
+    white-space: normal;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   th,
@@ -603,5 +748,45 @@ defineExpose({
   tr:hover td {
     background: rgba(0, 0, 0, 0.1);
   }
+}
+
+.c-audit-logs--values-dialog-title {
+  display: flex;
+  align-items: center;
+}
+.c-audit-logs--values-dialog-body.v-card-text {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+  overflow: hidden;
+
+  @media (max-width: 800px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+.c-audit-logs--values-dialog-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.c-audit-logs--values-dialog-label {
+  flex: none;
+  margin-bottom: 6px;
+  font-weight: bold;
+  font-size: 14px;
+}
+.c-audit-logs--values-dialog-value {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>

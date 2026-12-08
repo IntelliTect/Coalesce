@@ -63,11 +63,7 @@ Compact rows stay one line high, and the toolbar is shorter.
 
 <Prop def="toolbarLayout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
 
-Which controls the toolbar shows, in which order. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts).
-
-<Prop def="quickFilters?: boolean = false" lang="ts" />
-
-The toolbar has a Filter button, and active filters show as [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md) under it. `quickFilters` also always shows chips for enum and boolean properties, ready to set.
+Which controls the toolbar shows, in which order. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts). Its Filter button adds filters, which show as [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md) under it.
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 
@@ -75,7 +71,7 @@ Where the page controls appear.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 
-Fill the window below the app bar. Rows scroll inside, under pinned column headings.
+Fill the window below the app bar. Rows scroll inside, under pinned column headings. When the page creates its own list, it shows 25 rows per page unless the URL sets `pageSize`.
 
 See [Appearance and Layout](/stacks/vue/admin-pages.md#appearance-and-layout) for the values and how to set them app-wide.
 

@@ -36,7 +36,7 @@ Which controls appear, in which order. See [Layouts](#layouts).
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 
-The toolbar shows the `range`, `page` and `page-size` parts only for `toolbar` and `both`.
+The toolbar shows the `range`, `page` and `page-size` parts only for `toolbar` and `both`, and the `page-arrows` part only for `footer`.
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
@@ -105,6 +105,7 @@ Slot for injecting custom content after the built-in toolbar buttons (Create, Re
 | `range` | [c-list-range-display](/stacks/vue/coalesce-vue-vuetify/components/c-list-range-display.md) |
 | `page` | [c-list-page](/stacks/vue/coalesce-vue-vuetify/components/c-list-page.md) |
 | `page-size` | [c-list-page-size](/stacks/vue/coalesce-vue-vuetify/components/c-list-page-size.md) |
+| `page-arrows` | Previous and next page buttons around the page number |
 | `spacer` | Pushes what follows to the right |
 | `divider` | A vertical divider |
 
@@ -112,8 +113,8 @@ In each row, everything after the last `spacer` stays right-aligned when the row
 
 ``` ts
 // "one-row"
-[["title", "divider", "search", "add-filter", "columns", "spacer",
-  "range", "page", "page-size", "editable", "reload", "actions", "methods", "create"]]
+[["title", "divider", "search", "add-filter", "columns", "reload", "page-arrows", "spacer",
+  "range", "page", "page-size", "actions", "methods", "editable", "create"]]
 
 // "two-row", the arrangement of Coalesce 6
 [["title", "divider", "create", "reload", "editable", "actions", "methods",

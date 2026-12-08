@@ -26,7 +26,9 @@
       @update:model-value="list.$page = +$event"
     ></v-text-field>
     <span class="text-no-wrap hidden-sm-and-up">{{ list.$page }}</span>
-    <span v-if="list.$load.pageCount !== -1" class="text-no-wrap ml-0"
+    <span
+      v-if="list.$load.pageCount !== -1"
+      class="c-list-page--count text-no-wrap"
       >of {{ list.$load.pageCount }}</span
     >
 
@@ -68,31 +70,24 @@ const effectivePage = computed(() => {
   font-size: 16px;
   // margin: 0 10px;
   > * {
-    margin: 0 0.5em !important;
+    margin: 0 0.5em;
+  }
+  > .c-list-page--count {
+    margin-left: 0;
   }
 
   $height: 30px;
   .current-page {
-    width: 100px;
+    width: 80px;
 
-    .v-input__slot {
-      height: unset !important;
-      min-height: unset !important;
-
-      input {
-        padding: 6px 0 !important;
-      }
-
-      .v-input__append-inner {
-        margin-top: 4px;
-      }
-
-      // https://css-tricks.com/snippets/css/turn-off-number-input-spinners/
-      input[type="number"]::-webkit-inner-spin-button,
-      input[type="number"]::-webkit-outer-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-      }
+    // https://css-tricks.com/snippets/css/turn-off-number-input-spinners/
+    input[type="number"] {
+      appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
   }
 }

@@ -9,7 +9,6 @@ export interface LabProps {
   density: "default" | "compact";
   titlePlacement: "toolbar" | "page" | "none";
   toolbarLayout: "two-row" | "one-row";
-  quickFilters: boolean;
   pagination: "toolbar" | "footer" | "both";
   fillHeight: boolean;
   methods: "below" | "menu";
@@ -26,7 +25,6 @@ export const defaults: LabProps = {
   density: "default",
   titlePlacement: "toolbar",
   toolbarLayout: "one-row",
-  quickFilters: false,
   pagination: "footer",
   fillHeight: false,
   methods: "below",
@@ -68,7 +66,6 @@ export const presets: {
       variant: "flat",
       color: "",
       titlePlacement: "page",
-      quickFilters: true,
       methods: "menu",
     },
   },
@@ -82,7 +79,6 @@ export const presets: {
       color: "",
       density: "compact",
       titlePlacement: "page",
-      quickFilters: true,
       methods: "menu",
     },
   },

@@ -6,6 +6,8 @@ A full-featured page for interacting with Coalesce's [Audit Logging](/topics/aud
 
 <!-- MARKER:summary-end -->
 
+Long property values show two lines, with a Show more link that opens the full old and new values side by side.
+
 ## Examples
 
 ``` ts

@@ -252,18 +252,19 @@ describe("CAdminTableToolbar", () => {
           [".c-admin-table-toolbar--page", "page"],
           [".c-list-page-size", "page-size"],
           [".c-admin-table-toolbar--button-reload", "reload"],
+          [".c-admin-table-toolbar--page-arrows", "page-arrows"],
         ]
           .filter(([selector]) => row.find(selector).exists())
           .map(([, name]) => name),
       );
     }
 
-    test("one-row default puts every control in one row, without paging", async () => {
+    test("one-row default puts every control in one row, with page arrows for paging", async () => {
       const list = await loadedList();
       const wrapper = mount(() => <CAdminTableToolbar list={list} />);
 
       expect(rowParts(wrapper)).toEqual([
-        ["title", "search", "columns", "reload"],
+        ["title", "search", "columns", "reload", "page-arrows"],
       ]);
     });
 

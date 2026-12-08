@@ -13,9 +13,9 @@
           floating
           color="secondary"
         >
-          <v-icon start>fa fa-filter</v-icon>
+          <v-icon :start="$vuetify.display.mdAndUp">fa fa-filter</v-icon>
         </v-badge>
-        Filter
+        <span class="hidden-sm-and-down">Filter</span>
       </v-btn>
     </template>
     <v-card class="c-list-filter-add--menu" min-width="260">

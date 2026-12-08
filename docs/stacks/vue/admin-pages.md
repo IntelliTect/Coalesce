@@ -113,9 +113,8 @@ These apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/
 | Prop | Values | Default |
 |-|-|-|
 | `toolbarLayout` | `one-row`, `two-row`, or rows of part names. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts) | `one-row` |
-| `quickFilters` | Always show chips for enum and boolean properties, ready to set | `false` |
 | `pagination` | `toolbar`, `footer`, `both` | `footer` |
-| `fillHeight` | Fills the window below the app bar. Rows scroll inside, under pinned column headings, and methods move to a menu. | `false` |
+| `fillHeight` | Fills the window below the app bar. Rows scroll inside, under pinned column headings, methods move to a menu, and pages default to 25 rows. | `false` |
 
 Long text in table cells is clamped to three lines. The full text shows as a tooltip. Column headings stay on one line.
 
@@ -168,7 +167,7 @@ import { createVuetify } from "vuetify";
 
 const vuetify = createVuetify({
   defaults: {
-    CAdminTablePage: { variant: "flat", quickFilters: true, titlePlacement: "page" },
+    CAdminTablePage: { variant: "flat", titlePlacement: "page" },
     CAdminEditorPage: { variant: "flat", titlePlacement: "page" },
     CAdminAuditLogPage: { variant: "flat" },
   },

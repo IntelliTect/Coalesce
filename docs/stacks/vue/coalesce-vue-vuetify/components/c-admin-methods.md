@@ -45,3 +45,7 @@ Fills the card's toolbar with this [color](https://vuetifyjs.com/en/styles/color
 <Prop def="variant?: 'elevated' | 'outlined' | 'tonal' | 'flat' = 'outlined'" lang="ts" />
 
 Sets how the card around the content looks. `elevated` gives it a shadow, `outlined` a border, `tonal` a tinted background, and `flat` none of these.
+
+<Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
+
+Sets how much room the card's toolbar and the methods' fields take. `compact` makes the toolbar shorter and the fields tighter.

@@ -20,29 +20,17 @@
         <slot name="description" :metadata="metadata" />
       </template>
       <template #actions>
-        <slot name="toolbar-actions" :list="listVM" :editable="editable">
-          <component
-            :is="toolbarActionsExtension"
-            v-if="toolbarActionsExtension"
-            :list="listVM"
-            :editable="editable"
-          />
-        </slot>
-        <c-admin-methods
-          v-if="effectiveMethods == 'menu'"
-          :model="listVM"
-          :area="HiddenAreas.List"
-          methods="menu"
-          auto-reload-model
-        />
-        <c-admin-create-btn
-          v-if="!editable"
+        <c-admin-table-actions
           :list="listVM"
-          label="Create"
-          color="primary"
-          variant="flat"
-          @add="(_meta: any, route: string) => router.push(route)"
-        />
+          :parts="tablePageHeaderParts"
+          :editable="editable"
+          :methods="effectiveMethods"
+          :density="props.density"
+        >
+          <template v-if="$slots['toolbar-actions']" #default="slotProps">
+            <slot name="toolbar-actions" v-bind="slotProps" />
+          </template>
+        </c-admin-table-actions>
       </template>
     </c-admin-page-header>
 
@@ -89,6 +77,7 @@
       :area="HiddenAreas.List"
       :color="props.color"
       :variant="props.variant"
+      :density="props.density"
       auto-reload-model
     ></c-admin-methods>
 
@@ -111,9 +100,10 @@ import {
   type AdminTitlePlacement,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
-import { useAdminTable } from "./useAdminTable";
+import { tablePageHeaderParts } from "./useAdminTable";
+import { getAdminListRoute } from "./util";
 import CAdminPageHeader from "./c-admin-page-header.vue";
-import CAdminCreateBtn from "./c-admin-create-btn.vue";
+import CAdminTableActions from "./c-admin-table-actions.vue";
 
 defineOptions({
   name: "c-admin-table-page",
@@ -198,13 +188,9 @@ const metadata = computed((): ModelType => {
 
 const editable = ref(false);
 
-const { getListRoute } = useAdminTable(listVM);
 const { resolve } = useAdminExtensions();
 const tablePageHeaderExtension = computed(() =>
   resolve(metadata.value, "tablePageHeader"),
-);
-const toolbarActionsExtension = computed(() =>
-  resolve(metadata.value, "tableToolbarActions"),
 );
 
 const effectiveMethods = computed(() =>
@@ -229,7 +215,7 @@ const pageTitle = computed(() => {
 });
 
 /** The admin list route for this type, or `undefined` if the app hasn't registered one. */
-const listRoute = computed(() => getListRoute(metadata.value));
+const listRoute = computed(() => getAdminListRoute(router, metadata.value));
 
 defineExpose({ pageTitle, metadata, listRoute });
 </script>

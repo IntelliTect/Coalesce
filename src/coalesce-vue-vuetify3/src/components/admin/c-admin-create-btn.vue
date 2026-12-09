@@ -2,7 +2,7 @@
   <template v-if="creatableTypes.every((t) => !t.route)">
     <!-- do nothing - no create route -->
   </template>
-  <v-menu v-if="creatableTypes.length > 1">
+  <v-menu v-else-if="creatableTypes.length > 1">
     <template #activator="{ props }">
       <v-btn
         v-bind="{ ...$attrs, ...props }"
@@ -49,5 +49,3 @@ const emit = defineEmits<{
 
 const { creatableTypes } = useAdminTable(toRef(props, "list"));
 </script>
-
-<style lang="scss"></style>

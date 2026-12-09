@@ -12,6 +12,7 @@
     :model="model"
     :area="HiddenAreas.Edit"
     methods="menu"
+    :density="density"
     auto-reload-model
   />
   <c-admin-editor-save-btn
@@ -37,7 +38,10 @@ import { computed } from "vue";
 import { HiddenAreas, type ViewModel } from "coalesce-vue";
 import { useAdminEditor } from "./useAdminEditor";
 import { useAdminExtensions } from "../../composables/useAdminExtensions";
-import type { AdminMethods } from "../../composables/useAdminDefaults";
+import type {
+  AdminDensity,
+  AdminMethods,
+} from "../../composables/useAdminDefaults";
 import CAdminEditorSaveBtn from "./c-admin-editor-save-btn.vue";
 import CIconLabel from "../display/c-icon-label.vue";
 
@@ -51,8 +55,9 @@ const props = withDefaults(
     model: ViewModel;
     deletable?: boolean;
     methods?: AdminMethods;
+    density?: AdminDensity;
   }>(),
-  { deletable: true, methods: "panels" },
+  { deletable: true, methods: "panels", density: "default" },
 );
 
 const emit = defineEmits<{ deleted: [] }>();

@@ -8,7 +8,7 @@
     <v-toolbar
       class="c-admin-methods--toolbar"
       :class="toolbar.class"
-      density="compact"
+      :density="props.density == 'compact' ? 'compact' : 'comfortable'"
       :color="toolbar.color"
     >
       <v-toolbar-title class="c-admin-card-title"> Actions </v-toolbar-title>
@@ -29,12 +29,16 @@
           </div>
         </v-expansion-panel-title>
         <v-expansion-panel-text>
-          <c-admin-method
-            :model="model"
-            :for="method"
-            :autoReloadModel="autoReloadModel"
+          <v-defaults-provider
+            :defaults="compactFields"
+            :disabled="props.density != 'compact'"
           >
-          </c-admin-method>
+            <c-admin-method
+              :model="model"
+              :for="method"
+              :autoReloadModel="autoReloadModel"
+            />
+          </v-defaults-provider>
         </v-expansion-panel-text>
       </v-expansion-panel>
     </v-expansion-panels>
@@ -78,12 +82,17 @@
           :subtitle="active.description"
           @close="active = null"
         />
-        <c-admin-method
-          :model="model"
-          :for="active"
-          :autoReloadModel="autoReloadModel"
-          fill-height
-        />
+        <v-defaults-provider
+          :defaults="compactFields"
+          :disabled="props.density != 'compact'"
+        >
+          <c-admin-method
+            :model="model"
+            :for="active"
+            :autoReloadModel="autoReloadModel"
+            fill-height
+          />
+        </v-defaults-provider>
       </v-card>
     </v-dialog>
   </div>
@@ -105,6 +114,7 @@ import {
   adminSurface,
   adminToolbarColor,
   useAdminDefaults,
+  type AdminDensity,
   type AdminMethods,
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
@@ -127,17 +137,20 @@ const rawProps = withDefaults(
 
     /** How the card around the panels looks. */
     variant?: AdminVariant;
+    density?: AdminDensity;
   }>(),
   {
     color: "primary",
     methods: "panels",
     variant: "outlined",
+    density: "default",
   },
 );
 const props = useAdminDefaults(rawProps, "CAdminMethods");
 
 const surface = computed(() => adminSurface(props.variant));
 const toolbar = computed(() => adminToolbarColor(props.color));
+const compactFields = { global: { density: "compact" } };
 
 const viewModel = computed((): AnyViewModel => {
   const model = props.model;

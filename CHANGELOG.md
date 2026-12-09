@@ -40,6 +40,7 @@
 - Fixed `purgeStaleCacheEntries` crashing at module import when `localStorage`/`sessionStorage` are `undefined` (e.g. Node 26 without `--localstorage-file`, Vitest with jsdom on Node 26).
 - Fixed `c-datetime-picker` and `c-select` ignoring a passed `append-inner-icon`, and `c-datetime-picker` ignoring a passed `placeholder`. An empty `append-inner-icon` removes the icon.
 - Fixed `c-datetime-picker` with `openOn="icon"` dropping a passed `click:append-inner` listener.
+- Fixed the admin table's Create button showing when the app has no `coalesce-admin-item` route.
 - Fixed readonly `c-select` showing a pointer cursor on its icon and preventing its selected item's text from being selected.
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.
 - Fixed ViewModels throwing "Attempted to load a X ViewModel with a X object" after Vite HMR re-evaluates generated metadata.

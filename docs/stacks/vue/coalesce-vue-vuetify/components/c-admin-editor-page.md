@@ -51,7 +51,7 @@ Sets how the card around the content looks. `elevated` gives it a shadow, `outli
 
 <Prop def="density?: 'default' | 'compact' = 'default'" lang="ts" />
 
-Sets how much room the toolbar and the fields take. `compact` makes the toolbar shorter and the fields tighter.
+Sets how much room the toolbars and the fields take. `compact` makes the editor's and the methods' toolbars shorter and their fields tighter.
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 

@@ -36,6 +36,7 @@
         :model="model"
         :deletable="props.deletable"
         :methods="props.methods"
+        :density="props.density"
         @deleted="emit('deleted')"
       >
         <template v-if="$slots['toolbar-actions']" #default="slotProps">

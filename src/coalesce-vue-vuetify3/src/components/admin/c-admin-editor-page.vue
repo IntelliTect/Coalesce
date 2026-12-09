@@ -21,6 +21,7 @@
         <c-admin-editor-actions
           :model="viewModel"
           :methods="props.methods"
+          :density="props.density"
           @deleted="onDeleted"
         >
           <template v-if="$slots['toolbar-actions']" #default="slotProps">
@@ -69,6 +70,7 @@
       auto-reload-model
       :color="props.color"
       :variant="props.variant"
+      :density="props.density"
     />
 
     <slot name="append" :model="viewModel" />

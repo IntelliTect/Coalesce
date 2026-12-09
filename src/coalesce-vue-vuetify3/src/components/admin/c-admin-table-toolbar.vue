@@ -40,14 +40,19 @@
                 {{ metadata.displayName }}
               </div>
 
-              <c-admin-create-btn
-                v-else-if="part == 'create' && !editable"
+              <c-admin-table-actions
+                v-else-if="isActionPart(part)"
                 :list
-                label="Create"
-                :color="toolbar.color ? undefined : 'primary'"
-                :variant="toolbar.color ? 'outlined' : 'flat'"
-                @add="addItem"
-              ></c-admin-create-btn>
+                :parts="[part]"
+                :editable
+                :color="props.color"
+                :methods="props.methods"
+                :density="props.density"
+              >
+                <template v-if="$slots['toolbar-actions']" #default="p">
+                  <slot name="toolbar-actions" v-bind="p" />
+                </template>
+              </c-admin-table-actions>
 
               <v-btn
                 v-else-if="part == 'reload'"
@@ -82,28 +87,6 @@
                   @add="(meta: ModelType) => emit('add-row', meta)"
                 ></c-admin-create-btn>
               </template>
-
-              <slot
-                v-else-if="part == 'actions'"
-                name="toolbar-actions"
-                :list="list"
-                :editable="editable"
-              >
-                <component
-                  :is="toolbarActionsExtension"
-                  v-if="toolbarActionsExtension"
-                  :list="list"
-                  :editable="editable"
-                />
-              </slot>
-
-              <c-admin-methods
-                v-else-if="part == 'methods' && props.methods == 'menu'"
-                :model="list"
-                :area="HiddenAreas.List"
-                methods="menu"
-                auto-reload-model
-              />
 
               <v-text-field
                 v-else-if="part == 'search'"
@@ -191,10 +174,13 @@
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, PropType, toRef } from "vue";
-import { HiddenAreas, ListViewModel, ModelType } from "coalesce-vue";
+import { ListViewModel, ModelType } from "coalesce-vue";
 import { useDisplay } from "vuetify";
-import { useAdminTable } from "./useAdminTable";
-import { useAdminExtensions } from "../../composables/useAdminExtensions";
+import {
+  tablePageHeaderParts,
+  useAdminTable,
+  type TableActionPart,
+} from "./useAdminTable";
 import {
   adminToolbarColor,
   useAdminDefaults,
@@ -206,10 +192,10 @@ import {
 } from "../../composables/useAdminDefaults";
 
 import CAdminCreateBtn from "./c-admin-create-btn.vue";
+import CAdminTableActions from "./c-admin-table-actions.vue";
 import CIconLabel from "../display/c-icon-label.vue";
 import CAdminTableColumns from "./c-admin-table-columns.vue";
 import CListFilterAdd from "../input/c-list-filter-add.vue";
-import { useRouter } from "vue-router";
 
 defineOptions({
   name: "c-admin-table-toolbar",
@@ -259,11 +245,9 @@ const emit = defineEmits<{
 const hasAddRow = !!getCurrentInstance()?.vnode.props?.onAddRow;
 
 const { metadata } = useAdminTable(toRef(rawProps, "list"));
-const { resolve } = useAdminExtensions();
 
-const toolbarActionsExtension = computed(() =>
-  resolve(metadata.value, "tableToolbarActions"),
-);
+const isActionPart = (part: string): part is TableActionPart =>
+  part == "actions" || part == "methods" || part == "create";
 
 const toolbar = computed(() => adminToolbarColor(props.color));
 
@@ -320,7 +304,6 @@ const phoneHiddenParts = [
   "divider",
 ];
 const { xs } = useDisplay();
-const pageHeaderParts = ["create", "actions", "methods"];
 
 /** Rows of parts, each split into a start group and a right-aligned end group after its last spacer. */
 const rows = computed(() => {
@@ -348,7 +331,7 @@ const rows = computed(() => {
             }
             if (
               props.titlePlacement == "page" &&
-              pageHeaderParts.includes(part)
+              tablePageHeaderParts.includes(part as TableActionPart)
             )
               return false;
             return true;
@@ -384,11 +367,6 @@ function tidy(row: string[]) {
       next != "spacer"
     );
   });
-}
-
-const router = useRouter();
-function addItem(meta: ModelType, route: string) {
-  router.push(route);
 }
 </script>
 

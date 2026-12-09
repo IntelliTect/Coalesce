@@ -117,7 +117,6 @@ export interface SaveParameters<
   fields?: PropNames<T["$metadata"]>[] | null;
 }
 export class SaveParameters<
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   T extends Model<ModelType>,
 > extends DataSourceParameters {
   constructor(data?: Partial<SaveParameters<T>>) {
@@ -2141,7 +2140,6 @@ export abstract class ApiState<
 
       try {
         delete this._cancelToken;
-        this.wasSuccessful = false;
         const result =
           typeof error === "object" && "response" in error
             ? (error.response as
@@ -2151,7 +2149,13 @@ export abstract class ApiState<
 
         let resultJson;
         this.__rawResponse.value = result;
-        if (result && (resultJson = await parseApiResult(result.data))) {
+        try {
+          resultJson = result && (await parseApiResult(result.data));
+        } finally {
+          // Not before the await: a render in between would show the failure without its message.
+          this.wasSuccessful = false;
+        }
+        if (resultJson) {
           this.setResponseProps(resultJson);
         } else {
           this.message = getMessageForError(error);

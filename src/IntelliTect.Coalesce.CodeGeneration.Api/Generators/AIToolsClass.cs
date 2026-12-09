@@ -36,13 +36,7 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
 
         b.Append($"public async Task<object> {function.MethodName}(");
         WriteParameters(b, parameters);
-        var methodBlock = b.Block(")");
-
-        var invokeArgs = string.Join(", ", parameters.Select(p => p.Name));
-        b.Line($"if (!_isScoped) return await InvokeScoped<object>({function.MethodName}, [{invokeArgs}]);");
-        b.Line();
-
-        return methodBlock;
+        return b.Block(")");
     }
 
     private ToolHints GetHints(AIFunctionInfo function)
@@ -101,11 +95,11 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
             var approvalParam = anyApproval ? ", bool requireApproval = false" : "";
             using (b.Block($"static AIFunction CreateAIFunction(string methodName, string name, bool? readOnly = null, bool? destructive = null, bool? idempotent = null, bool? openWorld = null{approvalParam})"))
             {
-                b.Line("var function = AIFunctionFactory.Create(");
+                b.Line("AIFunction function = new ScopedAIFunction(AIFunctionFactory.Create(");
                 using (b.Indented())
                 {
                     b.Line($"typeof({className}).GetMethod(methodName)!,");
-                    b.Line($"args => AIToolsBase.CreateInstance<{className}>(args.Services),");
+                    b.Line($"args => args.Context![typeof({className})]!,");
                     b.Line("new AIFunctionFactoryOptions");
                     b.Line("{");
                     using (b.Indented())
@@ -114,7 +108,7 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
                         b.Line("SerializerOptions = AIToolsBase.JsonSerializerOptions,");
                         b.Line("AdditionalProperties = AIToolsBase.CreateHints(readOnly, destructive, idempotent, openWorld),");
                     }
-                    b.Line("});");
+                    b.Line("}));");
                 }
 
                 if (anyApproval)
@@ -127,6 +121,30 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
                 else
                 {
                     b.Line("return function;");
+                }
+            }
+        }
+
+        b.Line();
+        // Runs each call on a new instance in a new service scope. The instance reaches the inner function through Context.
+        using (b.Block("private sealed class ScopedAIFunction(AIFunction innerFunction) : DelegatingAIFunction(innerFunction)"))
+        {
+            // Generated code has no nullable context, so no "?" annotations.
+            b.Line("protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, System.Threading.CancellationToken cancellationToken)");
+            using (b.Indented())
+            {
+                b.Line($"=> AIToolsBase.InvokeScopedAsync(arguments.Services, typeof({className}), (target, services) => base.InvokeCoreAsync(");
+                using (b.Indented())
+                {
+                    b.Line("new AIFunctionArguments(arguments)");
+                    b.Line("{");
+                    using (b.Indented())
+                    {
+                        b.Line("Services = services,");
+                        b.Line($"Context = new Dictionary<object, object>(arguments.Context ?? new Dictionary<object, object>()) {{ [typeof({className})] = target }},");
+                    }
+                    b.Line("},");
+                    b.Line("cancellationToken));");
                 }
             }
         }

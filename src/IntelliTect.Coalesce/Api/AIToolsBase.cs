@@ -24,26 +24,6 @@ public abstract class AIToolsBase<T>(CrudContext context)
     protected ClassViewModel GeneratedForClassViewModel { get; } = context.ReflectionRepository.GetClassViewModel<T>()!;
 
     protected IServiceProvider ServiceProvider => Context.ServiceProvider!;
-
-    protected bool _isScoped;
-
-    /// <summary>
-    /// Invokes a tool on a new instance of this class in a new service scope, after <see cref="CoalesceOptions.OnAIToolExecuting"/>.
-    /// </summary>
-    protected async Task<TResult> InvokeScoped<TResult>(Delegate action, object?[] args)
-    {
-        // A scope per call keeps state like DbContext change tracking from being shared between the model's calls.
-        await using var scope = ServiceProvider.CreateAsyncScope();
-        var scopedInstance = (AIToolsBase<T>)ActivatorUtilities.CreateInstance(scope.ServiceProvider, GetType());
-        scopedInstance._isScoped = true;
-
-        if (Context.Options.OnAIToolExecuting is { } onExecuting)
-        {
-            await onExecuting(new() { ServiceProvider = scope.ServiceProvider, Target = scopedInstance });
-        }
-
-        return await (Task<TResult>)action.Method.Invoke(scopedInstance, args)!;
-    }
 }
 
 public static class AIToolsBase
@@ -90,10 +70,29 @@ public static class AIToolsBase
     };
 
     /// <summary>
-    /// Creates the instance of a generated AI tool class that one of its AI functions is invoked on.
+    /// Runs a tool on a new instance of a generated AI tool class in a new service scope, after <see cref="CoalesceOptions.OnAIToolExecuting"/>.
+    /// <paramref name="invoke"/> receives the instance and the scope's services.
     /// </summary>
-    public static TTools CreateInstance<TTools>(IServiceProvider? services)
-        where TTools : class
-        => ActivatorUtilities.CreateInstance<TTools>(services
-            ?? throw new InvalidOperationException($"AIFunctionArguments.Services is required to invoke the tools of {typeof(TTools).Name}."));
+    public static async ValueTask<object?> InvokeScopedAsync(
+        IServiceProvider? services,
+        Type toolsType,
+        Func<object, IServiceProvider, ValueTask<object?>> invoke)
+    {
+        if (services is null)
+        {
+            throw new InvalidOperationException($"AIFunctionArguments.Services is required to invoke the tools of {toolsType.Name}.");
+        }
+
+        // A scope per call keeps state like DbContext change tracking from being shared between the model's calls.
+        await using var scope = services.CreateAsyncScope();
+        var target = ActivatorUtilities.CreateInstance(scope.ServiceProvider, toolsType);
+
+        var coalesceOptions = scope.ServiceProvider.GetRequiredService<CrudContext>().Options;
+        if (coalesceOptions.OnAIToolExecuting is { } onExecuting)
+        {
+            await onExecuting(new() { ServiceProvider = scope.ServiceProvider, Target = target });
+        }
+
+        return await invoke(target, scope.ServiceProvider);
+    }
 }

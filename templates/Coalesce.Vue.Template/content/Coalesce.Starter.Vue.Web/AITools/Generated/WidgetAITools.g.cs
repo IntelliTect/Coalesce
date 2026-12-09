@@ -26,8 +26,6 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
         [Description("The values to update. Only provide value of the fields that need to be changed.")]
         WidgetParameter dto)
     {
-        if (!_isScoped) return await InvokeScoped<object>(SaveWidget, [dto]);
-
         var dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Starter.Vue.Data.Models.Widget, Coalesce.Starter.Vue.Data.Models.Widget>();
         var behaviors = behaviorsFactory.GetBehaviors<Coalesce.Starter.Vue.Data.Models.Widget>(GeneratedForClassViewModel);
 
@@ -43,8 +41,6 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
     public async Task<object> DeleteWidget(
         int widgetId)
     {
-        if (!_isScoped) return await InvokeScoped<object>(DeleteWidget, [widgetId]);
-
         var dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Starter.Vue.Data.Models.Widget, Coalesce.Starter.Vue.Data.Models.Widget>();
         var behaviors = behaviorsFactory.GetBehaviors<Coalesce.Starter.Vue.Data.Models.Widget>(GeneratedForClassViewModel);
 
@@ -57,8 +53,6 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
     public async Task<object> GetWidget(
         int widgetId)
     {
-        if (!_isScoped) return await InvokeScoped<object>(GetWidget, [widgetId]);
-
         if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return "Unauthorized.";
 
         var _dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Starter.Vue.Data.Models.Widget, Coalesce.Starter.Vue.Data.Models.Widget>();
@@ -77,8 +71,6 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
         [Description("Leave empty if you need whole objects, or provide any of these field names to trim the response: WidgetId,Name,Category,InventedOn,ModifiedBy,ModifiedById,ModifiedOn,CreatedBy,CreatedById,CreatedOn")]
         string[] fields)
     {
-        if (!_isScoped) return await InvokeScoped<object>(ListWidget, [search, page, countOnly, fields]);
-
         if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return new ListResult<WidgetResponse>(errorMessage: "Unauthorized.");
 
         var _dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Starter.Vue.Data.Models.Widget, Coalesce.Starter.Vue.Data.Models.Widget>();
@@ -105,16 +97,28 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
 
         static AIFunction CreateAIFunction(string methodName, string name, bool? readOnly = null, bool? destructive = null, bool? idempotent = null, bool? openWorld = null)
         {
-            var function = AIFunctionFactory.Create(
+            AIFunction function = new ScopedAIFunction(AIFunctionFactory.Create(
                 typeof(WidgetAITools).GetMethod(methodName)!,
-                args => AIToolsBase.CreateInstance<WidgetAITools>(args.Services),
+                args => args.Context![typeof(WidgetAITools)]!,
                 new AIFunctionFactoryOptions
                 {
                     Name = name,
                     SerializerOptions = AIToolsBase.JsonSerializerOptions,
                     AdditionalProperties = AIToolsBase.CreateHints(readOnly, destructive, idempotent, openWorld),
-                });
+                }));
             return function;
         }
+    }
+
+    private sealed class ScopedAIFunction(AIFunction innerFunction) : DelegatingAIFunction(innerFunction)
+    {
+        protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, System.Threading.CancellationToken cancellationToken)
+            => AIToolsBase.InvokeScopedAsync(arguments.Services, typeof(WidgetAITools), (target, services) => base.InvokeCoreAsync(
+                new AIFunctionArguments(arguments)
+                {
+                    Services = services,
+                    Context = new Dictionary<object, object>(arguments.Context ?? new Dictionary<object, object>()) { [typeof(WidgetAITools)] = target },
+                },
+                cancellationToken));
     }
 }

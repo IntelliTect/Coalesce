@@ -2,10 +2,15 @@
 using IntelliTect.Coalesce.Api;
 using IntelliTect.Coalesce.Testing;
 using IntelliTect.Coalesce.Testing.TargetClasses.TestDbContext;
+using IntelliTect.Coalesce.Testing.Util;
+using IntelliTect.Coalesce.TypeDefinition;
+using IntelliTect.Coalesce.Validation;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
 
@@ -118,6 +123,55 @@ public class AIToolsTests
     }
 
     [Test]
+    public async Task AddCoalesceAITools_UsesTypesThatLoaded()
+    {
+        var services = new ServiceCollection();
+        services.AddCoalesceAITools(new TypeLoadFailingAssembly(ComplexModelToolsType, null));
+        using var serviceProvider = services.BuildServiceProvider();
+
+        var names = serviceProvider.GetKeyedServices<AITool>(AIToolsBase.ServiceKey).Select(t => t.Name).ToList();
+
+        await Assert.That(names).Contains("save_complex_model");
+    }
+
+    [Test]
+    public async Task Validation_RejectsUnsupportedAIToolSettings()
+    {
+        // Compiled here, so that the symbol discovery used by other tests doesn't find these invalid models.
+        var compilation = ReflectionRepositoryFactory.GetCompilation([CSharpSyntaxTree.ParseText("""
+            using IntelliTect.Coalesce;
+            using IntelliTect.Coalesce.Api.DataSources;
+            using Microsoft.EntityFrameworkCore;
+
+            namespace AIToolValidation;
+
+            [Coalesce]
+            public class AppDbContext : DbContext
+            {
+                public DbSet<HintOnClass> HintOnClass { get; set; }
+            }
+
+            [AITool("Has hints", SaveEnabled = true, ReadOnly = true)]
+            public class HintOnClass
+            {
+                public int Id { get; set; }
+
+                [AITool("Needs approval", RequireApproval = true)]
+                public class ApprovalDataSource(CrudContext<AppDbContext> context)
+                    : StandardDataSource<HintOnClass, AppDbContext>(context);
+            }
+            """)]);
+
+        var repository = new ReflectionRepository();
+        repository.DiscoverCoalescedTypes([new SymbolTypeViewModel(repository, compilation.GetTypeByMetadataName("AIToolValidation.AppDbContext")!)]);
+
+        var errors = string.Join(Environment.NewLine, ValidateContext.Validate(repository).Where(r => r.IsError).Select(r => r.Message));
+
+        await Assert.That(errors).Contains("AIToolAttribute on AIToolValidation.HintOnClass can't set ReadOnly");
+        await Assert.That(errors).Contains("ApprovalDataSource can't set RequireApproval");
+    }
+
+    [Test]
     public async Task CreateAIFunctions_SetsHintsAndApproval()
     {
         var functions = ((IReadOnlyList<AIFunction>)ComplexModelToolsType.GetMethod("CreateAIFunctions")!.Invoke(null, null)!)
@@ -125,21 +179,21 @@ public class AIToolsTests
 
         var save = functions["save_complex_model"];
         await Assert.That(save).IsTypeOf<ApprovalRequiredAIFunction>();
-        await Assert.That(save.AdditionalProperties[AIToolsBase.ReadOnlyHintKey]).IsEqualTo(false);
-        await Assert.That(save.AdditionalProperties[AIToolsBase.DestructiveHintKey]).IsEqualTo(true);
-        await Assert.That(save.AdditionalProperties[AIToolsBase.IdempotentHintKey]).IsEqualTo(false);
+        await Assert.That((bool?)save.AdditionalProperties[AIToolsBase.ReadOnlyHintKey]).IsFalse();
+        await Assert.That((bool?)save.AdditionalProperties[AIToolsBase.DestructiveHintKey]).IsTrue();
+        await Assert.That((bool?)save.AdditionalProperties[AIToolsBase.IdempotentHintKey]).IsFalse();
         await Assert.That(save.AdditionalProperties.ContainsKey(AIToolsBase.OpenWorldHintKey)).IsFalse();
 
         var delete = functions["delete_complex_model"];
         await Assert.That(delete).IsTypeOf<ApprovalRequiredAIFunction>();
-        await Assert.That(delete.AdditionalProperties[AIToolsBase.DestructiveHintKey]).IsEqualTo(true);
-        await Assert.That(delete.AdditionalProperties[AIToolsBase.IdempotentHintKey]).IsEqualTo(true);
+        await Assert.That((bool?)delete.AdditionalProperties[AIToolsBase.DestructiveHintKey]).IsTrue();
+        await Assert.That((bool?)delete.AdditionalProperties[AIToolsBase.IdempotentHintKey]).IsTrue();
 
         // Methods have only the hints set on their attribute.
         var staticMethod = functions["complex_model_method_with_string_array_parameter_and_return"];
         await Assert.That(staticMethod).IsNotTypeOf<ApprovalRequiredAIFunction>();
         await Assert.That(staticMethod.AdditionalProperties.Keys).IsEquivalentTo([AIToolsBase.ReadOnlyHintKey, AIToolsBase.IdempotentHintKey]);
-        await Assert.That(staticMethod.AdditionalProperties[AIToolsBase.ReadOnlyHintKey]).IsEqualTo(true);
+        await Assert.That((bool?)staticMethod.AdditionalProperties[AIToolsBase.ReadOnlyHintKey]).IsTrue();
 
         await Assert.That(functions["complex_model_post_with_implicit_di_parameters"]).IsTypeOf<ApprovalRequiredAIFunction>();
         await Assert.That(functions["complex_model_method_with_optional_params"].AdditionalProperties).IsEmpty();
@@ -181,5 +235,10 @@ public class AIToolsTests
             _rootProvider.Dispose();
             _connection.Dispose();
         }
+    }
+
+    private sealed class TypeLoadFailingAssembly(params Type[] loadedTypes) : Assembly
+    {
+        public override Type[] GetTypes() => throw new ReflectionTypeLoadException(loadedTypes, [new TypeLoadException()]);
     }
 }

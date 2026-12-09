@@ -124,7 +124,8 @@
                 @click="filterColumn(header.prop!)"
               />
               <v-list-item
-                v-if="effectiveColumns.length > 1 && !$vuetify.display.xs"
+                v-if="effectiveColumns.length > 1"
+                class="c-admin-table--hide-column"
                 title="Hide column"
                 prepend-icon="fa fa-eye-slash"
                 @click="hideColumn(header.prop!)"
@@ -639,6 +640,12 @@ onMounted(() => {
     &:hover {
       filter: brightness(1.2);
     }
+  }
+}
+// The Columns menu, which shows and hides columns, isn't in the toolbar on phones.
+@media (max-width: #{$breakpoint-sm - 0.02px}) {
+  .v-list-item.c-admin-table--hide-column {
+    display: none;
   }
 }
 </style>

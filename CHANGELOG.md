@@ -6,19 +6,19 @@
 - Removed the `coalesce_generate` MCP tool, which was created back when agents didn't support terminal auto-approvals. Update your projects' agent guidance to instead run `dotnet coalesce` in your `.Web` project.
 - The default `color` of `c-datetime-picker` is now `primary` instead of `secondary`. Pass `color="secondary"` to restore the previous appearance.
 - `ListViewModel.$startAutoSave`/`$useAutoSave` options are now typed against the list's item type, so `predicate` receives an item rather than the list, matching runtime behavior.
-- Admin pages have a refreshed look, and their markup and CSS classes changed: `c-admin-table-toolbar` is a `v-sheet` with a Filter button and a Columns menu instead of the Columns & Filters menu, and its filters show in a `c-list-filter-chips` outside it, `c-admin-editor` rows and `c-admin-method` parameters no longer use `v-row`/`v-col`, and `c-admin-audit-log-page`'s card has the class `c-admin-audit-log-page--card`. Styles or selectors that target admin page internals may need updating.
+- Admin pages have a refreshed look, with new markup and CSS classes. Styles that target their internals may need updating.
 
 ## Frontend
 - Added `adminExtensions` option to `createCoalesceVuetify()`, allowing per-type or global extension components to be injected into admin pages. Supported extension points: `tableToolbarActions`, `editorToolbarActions`, `editorActions`, `tableRowActions`, `tablePageHeader`, and `editorPageHeader`. Each corresponding component also exposes a slot for conventional per-instance customization.
 - Added `adminOverrides` option to `createCoalesceVuetify()`, allowing custom Vue components to replace the default input and/or display components used in admin pages (`c-admin-editor`, `c-admin-method`, `c-table`) for specific model properties, method parameters, or method return values.
-- Admin pages: added props for their look and layout: `variant`, `density`, `titlePlacement` (including a page header), `methods` (an Actions menu with dialogs), `toolbarLayout` and `pagination` for tables, and `fillHeight` for tables and the audit log. Apps can set them for every page with Vuetify's `defaults`. The table and editor pages gained `#title`, `#description` and `#append` slots and expose `metadata` and `listRoute`.
-- `c-admin-table-toolbar`: added `layout`, which arranges the toolbar from named parts, with a `#part-<name>` slot for each part and for app-defined parts.
+- Admin pages: added `variant`, `density`, `titlePlacement`, `methods`, `toolbarLayout`, `pagination` and `fillHeight`, which apps can also set with Vuetify's `defaults`. The table and editor pages gained `#title`, `#description` and `#append` slots.
+- `c-admin-table-toolbar`: added `layout`, which arranges the toolbar from named parts, each with a `#part-<name>` slot.
 - Added `c-list-filter-chips`, a filter bar with an editor for each filter that fits its type.
 - `c-table`, `c-loader-status` and `c-admin-method`: added `fillHeight`. `c-table`: added the `#header-append` slot and the `contextmenu:header` event.
-- `c-table` clamps long text to three lines and 48 characters, with the full text as a tooltip. In edit mode it is a grid of borderless inputs, and its loading bar overlays the table instead of pushing it down.
+- `c-table` clamps long text to three lines, with the full text in a tooltip, and edits as a grid of borderless inputs.
 - `c-admin-table` column headings have a menu to sort, filter or hide the column.
 - `c-display` shows booleans as "Yes" and "No".
-- `c-admin-audit-log-page`: long property values are collapsed to two lines, with a link that opens the full old and new values in a dialog.
+- `c-admin-audit-log-page`: long property values collapse to two lines, with a dialog for the full values.
 - API callers (`ItemApiState`, `ListApiState`) are now awaitable. `await caller` now resolves to `caller.result` after the current operation is complete, or resolves immediately to the previous result if no operation is in progress.
 - `useAppUpdateCheck` now also listens for Vite's `vite:preloadError` event, showing the update notification when dynamic imports fail due to stale chunks after a deployment.
 - `useAppUpdateCheck` now persists the observed build in `sessionStorage` (keyed by a fingerprint of loaded script URLs), enabling detection of server updates after a browser discards and restores a tab from cached HTML.
@@ -34,14 +34,14 @@
 - `$makeCaller` accepts an args invoker without an args factory when given method metadata, creating the args object from the method's parameter metadata. Generated ViewModel method callers now use this, emitting the args type as an annotation instead of a runtime factory.
 - `c-display`: now auto-refreshes date distance formatting (`format: { distance: true }`) using an adaptive refresh interval based on the displayed distance.
 - Date distance formatting accepts `strict: true` to format with `formatDistanceToNowStrict`, with optional `unit` and `roundingMethod`.
-- Added `ListViewModel.$effectivePage`, which is `$page` limited to the last page. `$previousPage()` and `$nextPage()` step from it, so `$previousPage()` on a page past the end goes to the page before the last one.
+- Added `ListViewModel.$effectivePage`, `$page` limited to the last page. `$previousPage()` and `$nextPage()` step from it.
 - Fixed `parseJSONDate` incorrectly adding 1900 to years 0-99 due to JavaScript's `Date` constructor behavior (e.g. "0001-01-01" was parsed as year 1901).
 - Fixed `$save` invocations downgrading type discriminators to their base types on nested polymorphic objects.
 - Fixed `purgeStaleCacheEntries` crashing at module import when `localStorage`/`sessionStorage` are `undefined` (e.g. Node 26 without `--localstorage-file`, Vitest with jsdom on Node 26).
 - Fixed `c-datetime-picker` and `c-select` ignoring a passed `append-inner-icon`, and `c-datetime-picker` ignoring a passed `placeholder`. An empty `append-inner-icon` removes the icon.
 - Fixed `c-datetime-picker` with `openOn="icon"` dropping a passed `click:append-inner` listener.
 - Fixed the admin table's Create button showing when the app has no `coalesce-admin-item` route.
-- Fixed a failed API call setting `wasSuccessful` to `false` a moment before its `message`, which made `c-loader-status` animate a multi-line error to the wrong height.
+- Fixed a failed API call setting `wasSuccessful` before `message`, which made `c-loader-status` errors animate to the wrong height.
 - Fixed readonly `c-select` showing a pointer cursor on its icon and preventing its selected item's text from being selected.
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.
 - Fixed ViewModels throwing "Attempted to load a X ViewModel with a X object" after Vite HMR re-evaluates generated metadata.
@@ -56,7 +56,7 @@
 - Fixed generated DTO `MapToModelOrNew` mapping a polymorphic property onto an existing instance of the wrong concrete type. It now constructs a new instance of the correct type when the incoming type differs from the existing one, while continuing to update in place when the types match.
 - Fixed bulk saves running every delete after every save, which caused unique index violations when an entity was deleted and replaced by a new one with the same unique values. Deletes now run before saves unless a saved type has a foreign key to the deleted type.
 - Fixed generated controllers throwing `ArgumentNullException` when an optional collection method parameter with a default value is omitted by the client.
-- Fixed list requests failing with a server error when `orderBy` and `orderByDescending` are set to the same field. The list now sorts by whichever of the two comes first.
+- Fixed list requests failing when `orderBy` and `orderByDescending` name the same field.
 - Fixed generated Semantic Kernel `save_*` functions, and other functions with object parameters, failing with "Object of type 'System.String' cannot be converted" when the model gives an enum value by name. To fix existing projects, pass `KernelPluginBase.JsonSerializerOptions` to `KernelPluginFactory.CreateFromType` where plugins are registered.
 
 ## Template Changes

@@ -85,7 +85,7 @@ Slot for injecting custom content after the built-in toolbar buttons (Create, Re
 
 ## Events
 
-`add-row` - Add row was clicked. Add row shows next to Done while `editable` is true, only when this event has a listener. Receives the type to add: the list's type or a type derived from it.
+`add-row` - Add row was clicked. Add row shows next to Done while `editable` is true, only when this event has a listener. Receives the type to add, which can be a type derived from the list's.
 
 ## Layouts
 

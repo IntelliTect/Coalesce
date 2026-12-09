@@ -438,7 +438,7 @@ Getter/setter wrapper for `$params.page`. Controls the page that will be request
 
 <Prop def="readonly $effectivePage: number" lang="ts" />
 
-The page to show the user: `$page`, or the last page reported by `$load` if `$page` is past it.
+Gives `$page`, or the last page reported by `$load` if `$page` is past it.
 
 
 <Prop def="$pageSize: number" lang="ts" />

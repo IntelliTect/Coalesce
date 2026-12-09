@@ -16,7 +16,7 @@ To this end, there are three different methods of defining models that support C
 - [Custom Methods](/modeling/model-components/methods.md) for operations that go beyond simple CRUD.
 - [Data Sources](/modeling/model-components/data-sources.md) and [Behaviors](/modeling/model-components/behaviors.md) to customize read operations and create/update/delete operations, respectively.
 - Generated [TypeScript ViewModels](/stacks/vue/layers/viewmodels.md#viewmodels) and [TypeScript ListViewModels](/stacks/vue/layers/viewmodels.md#listviewmodels)
-- Generated [Semantic Kernel plugins](/modeling/model-components/attributes/semantic-kernel.md) for CRUD operations
+- Generated [AI tools](/modeling/model-components/attributes/ai-tool.md) for CRUD operations
 - [Admin pages](/stacks/vue/overview.md#admin-views) with full CRUD support
 
 

@@ -1,4 +1,4 @@
-import { type ComponentPublicInstance, effectScope } from "vue";
+import { type ComponentPublicInstance, effectScope, watch } from "vue";
 import axios, {
   AxiosError,
   type AxiosAdapter,
@@ -78,6 +78,29 @@ describe("error handling", () => {
     await expect(new PersonApiClient().get(1)).rejects.toThrow(
       "Unexpected text/html string response from server.",
     );
+  });
+
+  test("a failure and its message are set together", async () => {
+    mockEndpoint("/ComplexModel/get", () => ({
+      wasSuccessful: false,
+      message: "Not found",
+    }));
+    const vm = new ComplexModelViewModel();
+
+    const seen: (string | null)[] = [];
+    const scope = effectScope();
+    scope.run(() =>
+      watch(
+        () => vm.$load.wasSuccessful,
+        (v) => v === false && seen.push(vm.$load.message),
+      ),
+    );
+
+    await vm.$load(1).catch(() => {});
+    await delay(1);
+    scope.stop();
+
+    expect(seen).toEqual(["Not found"]);
   });
 });
 

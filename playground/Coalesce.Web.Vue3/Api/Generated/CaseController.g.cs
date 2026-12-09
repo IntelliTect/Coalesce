@@ -440,7 +440,7 @@ namespace Coalesce.Web.Vue3.Api
             var _params = new
             {
                 Id = id,
-                Files = files == null ? null : files.Select(f => new IntelliTect.Coalesce.Models.File { Name = f.FileName, ContentType = f.ContentType, Length = f.Length, Content = f.OpenReadStream() }).ToList()
+                Files = files == null ? null : files.Select(f => new IntelliTect.Coalesce.Models.File { Name = f.FileName, ContentType = f.ContentType, Length = f.Length, Content = f.OpenReadStream() })?.ToList()
             };
 
             var dataSource = dataSourceFactory.GetDataSource<Coalesce.Domain.Case, Coalesce.Domain.Case>("Default");

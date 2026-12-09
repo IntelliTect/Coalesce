@@ -7,6 +7,7 @@ import {
   ViewModel,
   ModelValueProperty,
   ModelType,
+  type Property,
 } from "coalesce-vue";
 import { Router } from "vue-router";
 
@@ -56,6 +57,22 @@ export function getRefNavRoute(
   }
 }
 
+/** The admin editor route for a model instance, or undefined if the admin routes aren't registered. */
+export function getAdminItemRoute(router: Router, item: Model) {
+  const meta = item.$metadata as ModelType;
+  if (meta.type != "model") return undefined;
+  const id = (item as any)[meta.keyProp.name];
+  if (id == null) return undefined;
+  try {
+    return router.resolve({
+      name: "coalesce-admin-item",
+      params: { type: meta.name, id: String(mapToDto(id, meta.keyProp)) },
+    }).fullPath;
+  } catch {
+    return undefined;
+  }
+}
+
 export function copyParamsToNewViewModel(
   vm: ViewModel,
   params: ListParameters,
@@ -75,4 +92,29 @@ export function copyParamsToNewViewModel(
       }
     }
   }
+}
+
+/** The admin list route for a type, or `undefined` if the app hasn't registered one. */
+export function getAdminListRoute(router: Router, meta: ModelType) {
+  try {
+    // Throws if coalesce-admin-list is not a mapped route.
+    return router.resolve({
+      name: "coalesce-admin-list",
+      params: { type: meta.name },
+    }).fullPath;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The property admin tables, filters and method results show for `prop`: a foreign key's navigation property, or `prop` itself. */
+export function shownProperty(prop: Property): Property {
+  return prop.role == "foreignKey" && prop.navigationProp
+    ? prop.navigationProp
+    : prop;
+}
+
+/** A foreign key that's shown as its navigation property instead. */
+export function isShownAsNavigation(prop: Property) {
+  return shownProperty(prop) !== prop;
 }

@@ -96,10 +96,21 @@ public class CoalesceOptions
     /// A hook that will be called before the execution of each Coalesce-generated Semantic Kernel Plugin.
     /// </summary>
     public Func<KernelPluginExecutingContext, Task>? OnKernelPluginExecuting { get; set; }
+
+    /// <summary>
+    /// A hook that will be called before the execution of each tool of a Coalesce-generated AI tool class.
+    /// </summary>
+    public Func<AIToolExecutingContext, Task>? OnAIToolExecuting { get; set; }
 }
 
 
 public class KernelPluginExecutingContext
+{
+    public required IServiceProvider ServiceProvider { get; init; }
+    public required object Target { get; init; }
+}
+
+public class AIToolExecutingContext
 {
     public required IServiceProvider ServiceProvider { get; init; }
     public required object Target { get; init; }

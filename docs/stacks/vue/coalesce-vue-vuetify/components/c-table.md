@@ -6,6 +6,8 @@ A table component for displaying the contents of a [ListViewModel](/stacks/vue/l
 
 <!-- MARKER:summary-end -->
 
+Long text in a cell is clamped to three lines and 48 characters wide, with the full text as a tooltip. In edit mode, read-only cells show one line.
+
 ## Example Usage
 
 A simple table, rendering the items of a [ListViewModel](/stacks/vue/layers/viewmodels.md):
@@ -60,6 +62,28 @@ If true, properties in each table cell will be rendered with [c-input](/stacks/v
 
 If true, properties in each table cell will be rendered with [c-admin-display](/stacks/vue/coalesce-vue-vuetify/components/c-admin-display.md) instead of [c-display](/stacks/vue/coalesce-vue-vuetify/components/c-display.md).
 
+<Prop def="fillHeight?: boolean" lang="ts" />
+
+Fill the height given by the parent. Rows scroll inside, under pinned column headings. The parent must give the table a bounded height, for example as a flex item in a column of fixed height.
+
+<Prop def="tableProps?: VTable['$props']" lang="ts" />
+
+Props passed to the [v-table](https://vuetifyjs.com/en/components/tables/), e.g. `{ density: 'compact' }`.
+
+<Prop def="loaders?: { [flags: string]: ApiCaller | ApiCaller[] }" lang="ts" />
+
+More loaders for the [c-loader-status](/stacks/vue/coalesce-vue-vuetify/components/c-loader-status.md) around the table, beside the list's own `$load`.
+
 ## Slots
 
+`item-prepend` - A slot rendered before the `td` elements of each row. Receives the row's `item`.
+
 `item-append` - A slot rendered after the `td` elements on each row that render the properties of each item in the table. Should be provided zero or more additional `td` elements. The number should match the number of additional headers provided to the `extraHeaders` prop.
+
+`header-append` - A slot rendered at the end of each column heading, after its sort indicator. Receives a `TableHeader` as `header`. `header.prop` is the column's property name.
+
+## Events
+
+`click:item` - A row was clicked, other than on a link or button in it.
+
+`contextmenu:header` - A column heading was right-clicked. Receives the mouse event and the `header`.

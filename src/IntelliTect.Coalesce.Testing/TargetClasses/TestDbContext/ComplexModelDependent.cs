@@ -11,5 +11,6 @@ public class ComplexModelDependent
 
     [Coalesce]
     [SemanticKernel("SameMethodNameAsMethodOnDifferentType")]
+    [AITool("SameMethodNameAsMethodOnDifferentType")]
     public CaseDtoStandalone SameMethodNameAsMethodOnDifferentType(CaseDtoStandalone input) => input;
 }

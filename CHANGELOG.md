@@ -6,10 +6,19 @@
 - Removed the `coalesce_generate` MCP tool, which was created back when agents didn't support terminal auto-approvals. Update your projects' agent guidance to instead run `dotnet coalesce` in your `.Web` project.
 - The default `color` of `c-datetime-picker` is now `primary` instead of `secondary`. Pass `color="secondary"` to restore the previous appearance.
 - `ListViewModel.$startAutoSave`/`$useAutoSave` options are now typed against the list's item type, so `predicate` receives an item rather than the list, matching runtime behavior.
+- Admin pages have a new look, markup and CSS classes. Styles that target their internals may need updating.
 
 ## Frontend
 - Added `adminExtensions` option to `createCoalesceVuetify()`, allowing per-type or global extension components to be injected into admin pages. Supported extension points: `tableToolbarActions`, `editorToolbarActions`, `editorActions`, `tableRowActions`, `tablePageHeader`, and `editorPageHeader`. Each corresponding component also exposes a slot for conventional per-instance customization.
 - Added `adminOverrides` option to `createCoalesceVuetify()`, allowing custom Vue components to replace the default input and/or display components used in admin pages (`c-admin-editor`, `c-admin-method`, `c-table`) for specific model properties, method parameters, or method return values.
+- Admin pages: added `variant`, `density`, `titlePlacement`, `methods`, `toolbarLayout`, `pagination` and `fillHeight`. Apps can set them for every page with Vuetify's `defaults`. The table and editor pages gained `#title`, `#description` and `#append` slots.
+- `c-admin-table-toolbar`: the new `layout` prop arranges the toolbar from named parts. Each part has a `#part-<name>` slot.
+- Added the `c-list-filter-chips` filter bar. Each filter's editor fits its type.
+- `c-table`, `c-loader-status` and `c-admin-method`: added `fillHeight`. `c-table`: added the `#header-append` slot and the `contextmenu:header` event.
+- `c-table` clamps long text to three lines and shows the full text in a tooltip. In edit mode it's a grid of borderless inputs.
+- `c-admin-table` column headings have a menu to sort, filter or hide the column.
+- `c-display` shows booleans as "Yes" and "No".
+- `c-admin-audit-log-page`: long property values collapse to two lines, and a link opens the full values in a dialog.
 - API callers (`ItemApiState`, `ListApiState`) are now awaitable. `await caller` now resolves to `caller.result` after the current operation is complete, or resolves immediately to the previous result if no operation is in progress.
 - `useAppUpdateCheck` now also listens for Vite's `vite:preloadError` event, showing the update notification when dynamic imports fail due to stale chunks after a deployment.
 - `useAppUpdateCheck` now persists the observed build in `sessionStorage` (keyed by a fingerprint of loaded script URLs), enabling detection of server updates after a browser discards and restores a tab from cached HTML.
@@ -26,9 +35,15 @@
 - `$makeCaller` accepts an args invoker without an args factory when given method metadata, creating the args object from the method's parameter metadata. Generated ViewModel method callers now use this, emitting the args type as an annotation instead of a runtime factory.
 - `c-display`: now auto-refreshes date distance formatting (`format: { distance: true }`) using an adaptive refresh interval based on the displayed distance.
 - Date distance formatting accepts `strict: true` to format with `formatDistanceToNowStrict`, with optional `unit` and `roundingMethod`.
+- Added `ListViewModel.$effectivePage`, which is `$page` limited to the last page. `$previousPage()` and `$nextPage()` step from it.
 - Fixed `parseJSONDate` incorrectly adding 1900 to years 0-99 due to JavaScript's `Date` constructor behavior (e.g. "0001-01-01" was parsed as year 1901).
 - Fixed `$save` invocations downgrading type discriminators to their base types on nested polymorphic objects.
 - Fixed `purgeStaleCacheEntries` crashing at module import when `localStorage`/`sessionStorage` are `undefined` (e.g. Node 26 without `--localstorage-file`, Vitest with jsdom on Node 26).
+- Fixed `c-datetime-picker` and `c-select` ignoring a passed `append-inner-icon`, and `c-datetime-picker` ignoring a passed `placeholder`. An empty `append-inner-icon` removes the icon.
+- Fixed `c-datetime-picker` with `openOn="icon"` dropping a passed `click:append-inner` listener.
+- Fixed the admin table's Create button showing when the app has no `coalesce-admin-item` route.
+- Fixed a failed API call setting `wasSuccessful` before `message`.
+- Fixed readonly `c-select` showing a pointer cursor on its icon and preventing its selected item's text from being selected.
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.
 - Fixed ViewModels throwing "Attempted to load a X ViewModel with a X object" after Vite HMR re-evaluates generated metadata.
 
@@ -37,13 +52,19 @@
 - Added `IntelliTect.Coalesce.MultiTenancy` package, extracting the template's multi-tenancy database mechanics into a reusable library to reduce boilerplate duplication in projects.
 - Open generic data sources whose single type parameter is constrained to a base class are now automatically available as data sources for that base class and all derived entity types.
 - Added `headerComment` generator configuration option to emit custom comments at the start of all generated files. Supports cascading hierarchical configuration—define on a parent generator and child generators automatically inherit the value.
+- Added `[AITool]`, which generates Microsoft.Extensions.AI tools for models, data sources and methods, as an alternative to `[SemanticKernel]` for Microsoft Agent Framework or any `IChatClient`. `services.AddCoalesceAITools(assembly)` registers the generated tools as keyed `AITool` services, and `CoalesceOptions.OnAIToolExecuting` runs before each tool call. CRUD and data source tools carry MCP-style read-only, destructive and idempotent hints, methods carry the hints set on their `[AITool]`, and `[AITool(RequireApproval = true)]` wraps a tool in `ApprovalRequiredAIFunction`.
 - Added `SearchAttribute.Includes` and `SearchAttribute.Excludes` to scope search participation by the request `includes` value in `ApplyListSearchTerm`.
 - `[DefaultOrderBy(Suppress = true)]` can now be placed on a collection navigation property to suppress the default sorting of that collection in the generated response DTO.
+- A list filter value of `"null"` on a string property now matches `null` or empty values instead of the text `null`.
 - Fixed generated DTO `MapToModelOrNew` mapping a polymorphic property onto an existing instance of the wrong concrete type. It now constructs a new instance of the correct type when the incoming type differs from the existing one, while continuing to update in place when the types match.
 - Fixed bulk saves running every delete after every save, which caused unique index violations when an entity was deleted and replaced by a new one with the same unique values. Deletes now run before saves unless a saved type has a foreign key to the deleted type.
+- Fixed generated controllers throwing `ArgumentNullException` when an optional collection method parameter with a default value is omitted by the client.
+- Fixed list requests failing when `orderBy` and `orderByDescending` name the same field.
+- Fixed generated Semantic Kernel `save_*` functions, and other functions with object parameters, failing with "Object of type 'System.String' cannot be converted" when the model gives an enum value by name. To fix existing projects, pass `KernelPluginBase.JsonSerializerOptions` to `KernelPluginFactory.CreateFromType` where plugins are registered.
 
 ## Template Changes
 - Upgraded to Aspire 17. The AppHost is now a `Microsoft.NET.Sdk` project that references `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` instead of using `Aspire.AppHost.Sdk`, and registers projects with `AddDotnetProject` instead of `AddProject<T>`. Running the AppHost requires the [Aspire CLI](https://aspire.dev/get-started/install-cli/). The AI chat feature uses `Aspire.Azure.AI.Extensions.OpenAI` in place of the discontinued `Aspire.Azure.AI.OpenAI`, which registers an `OpenAIClient` instead of an `AzureOpenAIClient`, so Semantic Kernel is now registered with `AddOpenAIChatCompletion`. To migrate an existing project, follow [Aspire's upgrade guide](https://aspire.dev/whats-new/upgrade-aspire/).
+- The AI Chat feature uses Microsoft Agent Framework and `[AITool]` instead of Semantic Kernel and `[SemanticKernel]`. `AIAgentService` runs a `ChatClientAgent` over the registered `IChatClient`, with the generated tools registered as keyed `AITool` services. Chat histories saved by the Semantic Kernel version start a new conversation.
 - `VDatePicker` now defaults to `controlVariant: "modal"`.
 - Removed the Vuetify 4 CSS layer ordering workaround from `index.html`. `main.ts` now imports `vuetify/styles` before anything else, so Vuetify's layer order is declared before any component styles load. To migrate an existing project, move `import "vuetify/styles";` to the top of `main.ts`, delete the `<style>` block of `@layer` declarations from `index.html`, and upgrade `vite` to `^8.4.0`.
 - Terraform now targets `hashicorp/azurerm` `~> 5.8`. `azurerm_ai_services` is replaced by `azurerm_cognitive_account` (`kind = "AIServices"`), and the container apps subnet uses `service_endpoint` blocks instead of `service_endpoints`.
@@ -54,7 +75,9 @@
      .UseCoalesceMultiTenancy<ITenanted>(t => t.TenantId, () => TenantIdOrThrow)
      ```
   3. Delete the `ConfigureTenancy` method, the `TenantInterceptor` class, and the `TenantIdValueGenerator` class from your `AppDbContext`. The `ITenanted` interface and `TenantedBase` class remain in your project — they are not provided by the library.
+- The AI chat feature now deploys `gpt-6-luna` (`2026-09-22`) instead of the deprecated `gpt-4.1` in both the AppHost and Terraform, and `AIAgentService` sets `ChatOptions.Reasoning` to `ReasoningEffort.None`, which gpt-6 models require for function calling on Chat Completions.
 - Fixed projects created with AI Chat but without Hangfire failing to build.
+- Fixed several passkey bugs: `RenamePasskey`/`DeletePasskey` returning HTTP 500 for a null `credentialId`, the "Add a new passkey" button showing on unsupported browsers, browsers lacking `PublicKeyCredential.toJSON` being treated as supported, a stale passkey credential overriding a password or code sign-in after navigating back to `/SignIn`, and an expired passkey sign-in request silently reloading `/SignIn`.
 
 # 6.5.2
 - Fix `c-input` using numeric enum values instead of string values for string-serialized enums (`[JsonStringEnumConverter]`), causing the selected item to not be found in the dropdown.

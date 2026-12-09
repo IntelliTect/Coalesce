@@ -143,6 +143,10 @@ Specify if space should be reserved for the progress indicator. If set to false,
 
 Positions the progress bar absolutely. This can be useful in compact interfaces where extra space for the progress bar is undesirable, allowing the progress bar to potentially overlap content while active.
 
+<Prop def="fillHeight?: boolean" lang="ts" />
+
+Fill the height given by the parent, and give that height to the content.
+
 <Prop def="height: number = 10" lang="ts" />
 
 Specifies the height in pixels of the [v-progress-linear](https://vuetifyjs.com/en/components/progress-linear) used to indicate progress.

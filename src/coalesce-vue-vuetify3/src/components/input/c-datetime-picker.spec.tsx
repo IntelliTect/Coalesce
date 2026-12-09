@@ -149,6 +149,37 @@ describe("CDatetimePicker", () => {
     expect(wrapper.find("input").element.readOnly).toBeTruthy();
   });
 
+  test("placeholder defaults to the date format", async () => {
+    const wrapper = mount(() => <CDatetimePicker dateKind="date" />);
+
+    expect(wrapper.find("input").attributes("placeholder")).toBe("M/d/yyyy");
+  });
+
+  test("passed placeholder wins", async () => {
+    const wrapper = mount(() => (
+      <CDatetimePicker dateKind="date" placeholder="Any date" />
+    ));
+
+    expect(wrapper.find("input").attributes("placeholder")).toBe("Any date");
+  });
+
+  test.each([
+    ["kebab", { "append-inner-icon": "fa fa-star" }],
+    ["camel", { appendInnerIcon: "fa fa-star" }],
+  ])("passed append-inner-icon wins (%s)", async (_, attrs) => {
+    const wrapper = mount(() => <CDatetimePicker {...attrs} />);
+
+    const icon = wrapper.find(".v-field__append-inner .v-icon");
+    expect(icon.classes()).toContain("fa-star");
+    expect(icon.classes()).not.toContain("fa-calendar-alt");
+  });
+
+  test("empty append-inner-icon removes the icon", async () => {
+    const wrapper = mount(() => <CDatetimePicker append-inner-icon="" />);
+
+    expect(wrapper.find(".v-field__append-inner .v-icon").exists()).toBe(false);
+  });
+
   test("opens picker menu", async () => {
     const date = new Date(18478289085);
     const wrapper = mountApp(() => (
@@ -801,6 +832,24 @@ describe("CDatetimePicker", () => {
       await icon.trigger("click");
       await flushPromises();
       expect(menuState()).toBe("closed");
+    });
+
+    test("icon: a passed click:append-inner listener still runs", async () => {
+      const onClick = vi.fn();
+      const wrapper = mountApp(() => (
+        <CDatetimePicker
+          model={model}
+          for="systemDateOnly"
+          openOn="icon"
+          onClick:appendInner={onClick}
+        />
+      )).findComponent(CDatetimePicker);
+      await flushPromises();
+
+      await wrapper.find(".v-field__append-inner .v-icon").trigger("click");
+      await flushPromises();
+      expect(onClick).toHaveBeenCalledOnce();
+      expect(menuState()).toBe("open");
     });
 
     test("focus: focusing the field opens the menu", async () => {

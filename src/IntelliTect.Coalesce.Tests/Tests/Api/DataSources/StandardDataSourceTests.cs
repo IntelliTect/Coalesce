@@ -416,6 +416,13 @@ public class StandardDataSourceTests : TestDbContextFixture
     [Arguments(true, null, null)]
     [Arguments(true, null, "")]
 
+    // String "null" input should match null or empty values
+    [Arguments(true, null, "null")]
+    [Arguments(true, "", "null")]
+    [Arguments(true, null, " NULL ")]
+    [Arguments(false, "propVal", "null")]
+    [Arguments(false, "null", "null")]
+
     [Arguments(true, "propVal", "prop*")]
     [Arguments(false, null, "prop")]
     [Arguments(false, "propVal", "proppVal")]
@@ -507,6 +514,22 @@ public class StandardDataSourceTests : TestDbContextFixture
                 OrderBy = $"ComplexModelId.FooBar ASC"
             }))
             .AssertOrder(m => m.ComplexModelId, 1, 2);
+    }
+
+    [Test]
+    public async Task ApplyListClientSpecifiedSorting_SameFieldInBothDirections_UsesTheFirst()
+    {
+        var source = Source<ComplexModel>()
+            .AddModel(new ComplexModel { ComplexModelId = 1, String = "def" })
+            .AddModel(new ComplexModel { ComplexModelId = 2, String = "abc" });
+
+        await source
+            .Query(s => s.ApplyListSorting(s.Query(), new ListParameters
+            {
+                OrderBy = nameof(ComplexModel.String),
+                OrderByDescending = nameof(ComplexModel.String),
+            }))
+            .AssertOrder(m => m.ComplexModelId, 2, 1);
     }
 
     [Test]

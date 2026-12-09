@@ -120,9 +120,13 @@ This can be overridden on individual custom methods using `ExecuteAttribute.Vali
 
 Defaults to `true`.
 
+<Prop def="public Func<AIToolExecutingContext, Task>? OnAIToolExecuting { get; set; }" lang="c#" />
+
+A hook that will be called before the execution of each Coalesce-generated [AI tool](/modeling/model-components/attributes/ai-tool.md). This allows for per-scope initialization, such as setting a tenant ID on a DbContext.
+
 <Prop def="public Func<KernelPluginExecutingContext, Task>? OnKernelPluginExecuting { get; set; }" lang="c#" />
 
-A hook that will be called before the execution of each Coalesce-generated [Semantic Kernel plugins](/modeling/model-components/attributes/semantic-kernel.md). This allows for per-scope initialization, such as setting a tenant ID on a DbContext.
+The equivalent of `OnAIToolExecuting` for Semantic Kernel plugins generated from `[SemanticKernel]`.
 
 
 ## Middleware & Helpers

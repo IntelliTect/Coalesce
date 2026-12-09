@@ -1,3 +1,4 @@
+using IntelliTect.Coalesce.Api;
 using IntelliTect.Coalesce.Api.Behaviors;
 using IntelliTect.Coalesce.Api.Controllers;
 using IntelliTect.Coalesce.Api.DataSources;
@@ -12,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -156,6 +158,58 @@ public static class CoalesceServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers the tools of the generated AI tool classes in <paramref name="assembly"/> as keyed <c>AITool</c> services under <see cref="AIToolsBase.ServiceKey"/>.
+    /// </summary>
+    public static IServiceCollection AddCoalesceAITools(this IServiceCollection services, Assembly assembly)
+    {
+        if (services == null) throw new ArgumentNullException(nameof(services));
+
+        if (services.Any(d => !d.IsKeyedService && d.ImplementationInstance is AIToolsAssembly registered && registered.Assembly == assembly))
+        {
+            return services;
+        }
+        services.AddSingleton(new AIToolsAssembly(assembly));
+
+        Type?[] types;
+        try
+        {
+            types = assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            types = ex.Types;
+        }
+
+        var toolsTypes = types.OfType<Type>().Where(t =>
+            t.BaseType is { IsGenericType: true } baseType && baseType.GetGenericTypeDefinition() == typeof(AIToolsBase<>));
+
+        foreach (var toolsType in toolsTypes)
+        {
+            // CreateAIFunctions is generated, and AITool found by name, because this assembly doesn't reference Microsoft.Extensions.AI.
+            var createAIFunctions = toolsType.GetMethod("CreateAIFunctions", BindingFlags.Public | BindingFlags.Static)
+                ?? throw new InvalidOperationException($"{toolsType} has no public static CreateAIFunctions method.");
+
+            foreach (var tool in (IEnumerable)createAIFunctions.Invoke(null, null)!)
+            {
+                services.AddKeyedSingleton(GetAIToolType(tool.GetType()), AIToolsBase.ServiceKey, tool);
+            }
+        }
+
+        return services;
+
+        static Type GetAIToolType(Type type)
+        {
+            for (var t = type; t is not null; t = t.BaseType)
+            {
+                if (t.FullName == "Microsoft.Extensions.AI.AITool") return t;
+            }
+            throw new InvalidOperationException($"{type} does not derive from Microsoft.Extensions.AI.AITool.");
+        }
+    }
+
+    private sealed record AIToolsAssembly(Assembly Assembly);
 
     private class ConfigureMvc : IConfigureOptions<MvcOptions>
     {

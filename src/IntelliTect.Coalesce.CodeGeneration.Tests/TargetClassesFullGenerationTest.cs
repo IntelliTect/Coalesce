@@ -73,6 +73,9 @@ public class TargetClassesFullGenerationTest(VueSuiteFixture fixture) : CodeGenT
             "KernelPlugins": {
                 "disabled": true
             },
+            "AITools": {
+                "disabled": true
+            },
             "Scripts": {
                 "targetDirectory": "../",
                 "headerComment": "Generated code from CreateVitestTargets. Do not edit directly."

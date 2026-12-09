@@ -101,20 +101,20 @@ list.$dataSource = new Person.DataSources.NamesStartingWith();
 list.$load(1);
 ```
 
-### Semantic Kernel (AI)
+### AI Tools
 
-<Beta/> 
+<Beta/>
 
-Data sources can be exposed as [Semantic Kernel plugins](/modeling/model-components/attributes/semantic-kernel.md) by applying the `[SemanticKernel]` attribute. This will generate the data source's get and list functionality into kernel functions that can be invoked by an LLM. When the attribute is placed on a [parameter](#custom-parameters), it provides a description of that parameter to the LLM.
+Data sources can be exposed as [AI tools](/modeling/model-components/attributes/ai-tool.md) by applying the `[AITool]` attribute. This will generate the data source's get and list functionality into functions that can be invoked by an LLM. When the attribute is placed on a [parameter](#custom-parameters), it provides a description of that parameter to the LLM.
 
 ```cs
 [Coalesce]
-[SemanticKernel("Retrieves products available for sale")]
+[AITool("Retrieves products available for sale")]
 public class AvailableProducts : StandardDataSource<Product, AppDbContext>
 {
     public AvailableProducts(CrudContext<AppDbContext> context) : base(context) { }
 
-    [SemanticKernel("Filter by product category")]
+    [AITool("Filter by product category")]
     public string? Category { get; set; }
 
     public override IQueryable<Product> GetQuery(IDataSourceParameters parameters)

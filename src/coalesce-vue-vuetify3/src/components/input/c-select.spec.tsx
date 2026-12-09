@@ -381,6 +381,25 @@ describe("CSelect", () => {
       expect(wrapper.find("label").text()).toEqual("custom label");
       expect(wrapper.find(".v-field__clearable").exists()).toBeTruthy();
     });
+
+    test("append-inner-icon", async () => {
+      const wrapper = mountApp(() => (
+        <CSelect for="Test" append-inner-icon="fa fa-star"></CSelect>
+      ));
+
+      const icon = wrapper.find(".v-field__append-inner .v-icon");
+      expect(icon.classes()).toContain("fa-star");
+    });
+
+    test("empty append-inner-icon removes the icon", async () => {
+      const wrapper = mountApp(() => (
+        <CSelect for="Test" append-inner-icon=""></CSelect>
+      ));
+
+      expect(wrapper.find(".v-field__append-inner .v-icon").exists()).toBe(
+        false,
+      );
+    });
   });
 
   describe("clearable defaults to required state of FK", () => {
@@ -1158,6 +1177,24 @@ describe("CSelect", () => {
         )).findComponent(CSelect<ComplexModel>);
 
         assertNonInteractive(wrapper);
+      });
+
+      test("selected item text can be selected", async () => {
+        model.singleTest = new Test({ testId: 101, testName: "foo 101" });
+        const wrapper = mountApp(() => (
+          <CSelect
+            model={model}
+            for="singleTest"
+            {...{ [prop]: true }}
+          ></CSelect>
+        )).findComponent(CSelect<ComplexModel>);
+
+        const event = new MouseEvent("mousedown", {
+          bubbles: true,
+          cancelable: true,
+        });
+        wrapper.find(".v-select__selection-text").element.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
       });
 
       test("chips not removable in multiple select", async () => {

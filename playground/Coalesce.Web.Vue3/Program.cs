@@ -2,6 +2,7 @@ using Coalesce.Domain;
 using Coalesce.Domain.Services;
 using Coalesce.Domain.WebShared;
 using IntelliTect.Coalesce;
+using IntelliTect.Coalesce.Api;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Console;
 using Microsoft.SemanticKernel;
@@ -62,7 +63,7 @@ services.AddSwaggerGen(c =>
 services.AddScoped<IWeatherService, WeatherService>();
 
 foreach (var pluginType in Assembly.GetExecutingAssembly().GetTypes().Where(t => t.BaseType?.Name == "KernelPluginBase`1"))
-    services.AddScoped(sp => KernelPluginFactory.CreateFromType(pluginType, pluginType.Name, sp));
+    services.AddScoped(sp => KernelPluginFactory.CreateFromType(pluginType, KernelPluginBase.JsonSerializerOptions, pluginType.Name, sp));
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["Azure:OpenAI:Deployment"]))
 {

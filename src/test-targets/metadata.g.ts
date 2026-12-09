@@ -2534,6 +2534,33 @@ export const ComplexModel = domain.types.ComplexModel = {
         role: "value",
       },
     },
+    getMethodWithOptionalCollection: {
+      name: "getMethodWithOptionalCollection",
+      displayName: "Get Method With Optional Collection",
+      transportType: "item",
+      httpMethod: "GET",
+      isStatic: true,
+      params: {
+        ids: {
+          name: "ids",
+          displayName: "Ids",
+          type: "collection",
+          itemType: {
+            name: "$collectionItem",
+            displayName: "",
+            role: "value",
+            type: "number",
+          },
+          role: "value",
+        },
+      },
+      return: {
+        name: "$return",
+        displayName: "Result",
+        type: "number",
+        role: "value",
+      },
+    },
     methodWithDictionariesType: {
       name: "methodWithDictionariesType",
       displayName: "Method With Dictionaries Type",

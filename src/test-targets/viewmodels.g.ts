@@ -879,6 +879,16 @@ export class ComplexModelListViewModel extends ListViewModel<$models.ComplexMode
     return methodWithStringArrayParameterAndReturn
   }
   
+  public get getMethodWithOptionalCollection() {
+    const getMethodWithOptionalCollection = this.$apiClient.$makeCaller(
+      this.$metadata.methods.getMethodWithOptionalCollection,
+      (c, ids?: number[] | null) => c.getMethodWithOptionalCollection(ids),
+      (c, args: {ids: number[] | null}) => c.getMethodWithOptionalCollection(args.ids))
+    
+    Object.defineProperty(this, 'getMethodWithOptionalCollection', {value: getMethodWithOptionalCollection});
+    return getMethodWithOptionalCollection
+  }
+  
   public get downloadAttachmentStatic() {
     const downloadAttachmentStatic = this.$apiClient.$makeCaller(
       this.$metadata.methods.downloadAttachmentStatic,

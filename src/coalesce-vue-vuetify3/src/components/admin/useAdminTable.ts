@@ -9,6 +9,14 @@ import {
 import { MaybeRef, unref, computed } from "vue";
 import { useRouter } from "vue-router";
 
+export type TableActionPart = "actions" | "methods" | "create";
+/** The table toolbar's parts that a page header shows instead, with `titlePlacement="page"`. */
+export const tablePageHeaderParts: readonly TableActionPart[] = [
+  "actions",
+  "methods",
+  "create",
+];
+
 export function useAdminTable(list: MaybeRef<ListViewModel>) {
   const metadata = computed((): ModelType => unref(list).$metadata);
 

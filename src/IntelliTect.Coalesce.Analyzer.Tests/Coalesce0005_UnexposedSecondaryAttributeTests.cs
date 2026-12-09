@@ -62,6 +62,18 @@ public class Coalesce0005_UnexposedSecondaryAttributeTests : CSharpAnalyzerVerif
     }
 
     [Test]
+    public async Task ExecuteAttributeWithAIToolAttribute_NoError()
+    {
+        await VerifyAnalyzerAsync("""
+            public class PersonService
+            {
+                [AITool, Execute]
+                public void DoSomething() { }
+            }
+            """);
+    }
+
+    [Test]
     public async Task ExecuteAttributeOnServiceClass_ReportsError()
     {
         await VerifyAnalyzerAndCodeFixAsync<Coalesce0005_UnexposedSecondaryAttributeCodeFixProvider>("""

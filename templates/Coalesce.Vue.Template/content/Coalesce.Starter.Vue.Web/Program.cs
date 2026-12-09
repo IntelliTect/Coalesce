@@ -36,7 +36,6 @@ using Microsoft.AspNetCore.Authorization;
 #endif
 #if AIChat
 using System.Reflection;
-using Microsoft.SemanticKernel;
 using Coalesce.Starter.Vue.Data.Services;
 #endif
 
@@ -79,7 +78,7 @@ services.AddDbContext<AppDbContext>(options => options
 
 #if (Tenancy && AIChat)
 services.AddCoalesce<AppDbContext>(
-    b => b.Configure(o => o.OnKernelPluginExecuting = async ctx =>
+    b => b.Configure(o => o.OnAIToolExecuting = async ctx =>
     {
         var crudCtx = ctx.ServiceProvider.GetRequiredService<CrudContext<AppDbContext>>();
         crudCtx.DbContext.TenantId = crudCtx.User.GetTenantId();
@@ -171,13 +170,11 @@ services.AddHangfireServer(c =>
 #endif
 
 #if AIChat
-// Dynamically register all Coalesce-generated kernel plugins
-foreach (var pluginType in Assembly.GetExecutingAssembly().GetTypes().Where(t => t.BaseType?.Name == "KernelPluginBase`1"))
-    services.AddScoped(sp => KernelPluginFactory.CreateFromType(pluginType, pluginType.Name, sp));
+// Register the tools of all Coalesce-generated AI tool classes
+services.AddCoalesceAITools(Assembly.GetExecutingAssembly());
 
 services.AddScoped<AIAgentService>();
 builder.AddAzureOpenAIClient(connectionName: "OpenAI").AddChatClient(deploymentName: "chat");
-services.AddOpenAIChatCompletion(modelId: "chat");
 #endif
 
 #endregion

@@ -1,4 +1,4 @@
-import { computed, Ref } from "vue";
+import { computed, nextTick, reactive, Ref } from "vue";
 import {
   mapToDto,
   ModelReferenceNavigationProperty,
@@ -174,4 +174,80 @@ export function useListFilters(list: Ref<ListViewModel | undefined | null>) {
     activeCount,
     getFilterInfo,
   };
+}
+
+interface FilterBarState {
+  /** A filter picked to add, shown as a chip until its editor closes, even before it has a value. */
+  pendingKey: string | null;
+  /** The filter whose editor is open. */
+  openKey: string | null;
+}
+
+const states = new WeakMap<ListViewModel, FilterBarState>();
+
+/** State shared by a list's filter chips and its Filter button, which can sit apart, e.g. in a toolbar. */
+export function useFilterBarState(list: ListViewModel) {
+  let state = states.get(list);
+  if (!state) {
+    state = reactive({ pendingKey: null, openKey: null });
+    states.set(list, state);
+  }
+  return state;
+}
+
+/** Opens a filter's editor, adding its chip if the filter bar doesn't show one. */
+export async function openFilter(list: ListViewModel, key: string) {
+  const state = useFilterBarState(list);
+  state.pendingKey = key;
+  // The chip has to render before its editor can open.
+  await nextTick();
+  state.openKey = key;
+}
+
+export type FilterKind =
+  | "select"
+  | "text"
+  | "boolean"
+  | "enum"
+  | "enum-all"
+  | "number"
+  | "values"
+  | "time"
+  | "date";
+
+/** A filter's value as it's sent to the server: `"null"` filters for empty values, and `null` is no filter. */
+export function getFilterValue(list: ListViewModel, key: string) {
+  const v = list.$params.filter?.[key];
+  return v === undefined ? null : v === null ? "null" : String(v);
+}
+
+export function setFilterValue(
+  list: ListViewModel,
+  key: string,
+  value: string | null,
+) {
+  const filter = (list.$params.filter ??= {});
+  if (value == null || value === "") delete filter[key];
+  else filter[key] = value;
+}
+
+/** The property's own metadata. use-list-filters widens some types for its inputs. */
+export function filterProp(list: ListViewModel, key: string) {
+  return list.$metadata.props[key] as Property | undefined;
+}
+
+/** Which editor a filter gets, and how its chip reads. */
+export function filterKind(list: ListViewModel, f: FilterInfo): FilterKind {
+  if (f.selectFor) return "select";
+  const m = filterProp(list, f.key);
+  if (!m) return "text";
+  if (m.type == "collection") {
+    // The server matches a collection only when it has every value.
+    return m.itemType.type == "enum" ? "enum-all" : "values";
+  }
+  if (m.type == "boolean") return "boolean";
+  if (m.type == "enum") return "enum";
+  if (m.type == "number") return "number";
+  if (m.type == "date") return m.dateKind == "time" ? "time" : "date";
+  return "text";
 }

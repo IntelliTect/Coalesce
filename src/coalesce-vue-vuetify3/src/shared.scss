@@ -1,3 +1,5 @@
+@use "./variables" as *;
+
 .hide-non-error-details {
   .v-input:not(.keep-non-error-details) {
     .v-input__details,
@@ -76,5 +78,212 @@
   &::-moz-color-swatch {
     border-radius: 4px;
     max-height: calc(100% - 9px);
+  }
+}
+
+// ---- Admin surfaces (`variant` on the admin components) ----
+// Two classes, to outrank the card's own Vuetify styles without !important.
+.c-admin-surface.c-admin-surface--outlined {
+  border: $border;
+  border-radius: 12px;
+}
+.c-admin-surface.c-admin-surface--tonal {
+  background: rgba(var(--v-theme-primary), 0.07);
+  border-radius: $tonal-radius;
+
+  .v-theme--dark & {
+    background: rgba(var(--v-theme-primary), 0.22);
+  }
+  .v-expansion-panel {
+    background: transparent;
+  }
+  .c-admin-toolbar--plain {
+    border-bottom: none;
+  }
+  .c-admin-form .v-field--variant-outlined {
+    background: rgb(var(--v-theme-surface));
+  }
+
+  // A table and its toolbar each sit on their own block inside the tint.
+  &:has(.c-admin-grid) {
+    padding: 4px 8px 8px;
+  }
+  .c-admin-table-toolbar {
+    border-radius: $tonal-inner-radius;
+    margin: 4px 0;
+  }
+  .c-admin-grid {
+    border-radius: $tonal-inner-radius;
+    overflow: hidden;
+    background: rgb(var(--v-theme-surface));
+  }
+}
+.c-admin-surface.c-admin-surface--flat {
+  background: transparent;
+  border-radius: 0;
+
+  .v-expansion-panel {
+    background: transparent;
+  }
+
+  .c-admin-grid {
+    border-top: $border;
+    border-bottom: $border;
+  }
+  &:has(.c-admin-grid) .c-admin-toolbar--plain {
+    border-bottom: none;
+  }
+  // With no edge to inset from, line up with the page header.
+  .c-admin-toolbar--plain .c-admin-table-toolbar--row {
+    padding-inline: 0;
+  }
+}
+.c-admin-surface:not(.c-admin-surface--elevated) .v-expansion-panel__shadow {
+  display: none;
+}
+.c-admin-surface > .c-admin-page--description {
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: $border;
+}
+.c-admin-surface--tonal > .c-admin-footer,
+.c-admin-surface--flat > .c-admin-footer {
+  border-top: none;
+}
+
+// ---- Admin card titles: toolbar and dialog headings ----
+:is(.v-toolbar-title, .v-card-title, div).c-admin-card-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.c-admin-card-title.c-admin-card-title--secondary {
+  font-weight: 400;
+}
+.v-toolbar .c-admin-card-title {
+  flex: 0 1 auto;
+  margin-inline-start: $toolbar-title-inset;
+}
+
+// ---- Admin toolbars (`color`) ----
+.c-admin-toolbar--plain {
+  border-bottom: $border;
+}
+:is(.v-sheet, .v-toolbar).c-admin-toolbar--plain {
+  background: transparent;
+  color: inherit;
+}
+.c-admin-toolbar--solid {
+  // !important to outrank the text-* class a colored button gets, which could match the toolbar.
+  :is(.v-btn--variant-text, .v-btn--variant-outlined, .v-btn--variant-plain) {
+    color: inherit !important;
+  }
+  .v-field {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    color: inherit;
+  }
+  .v-field__outline {
+    --v-field-border-opacity: 0;
+  }
+}
+
+// ---- Admin pages ----
+.c-admin-page {
+  // Overscroll at the bottom, so opening or closing method panels and adding
+  // or deleting rows doesn't make the page jump.
+  margin-bottom: 30vh;
+
+  > .c-admin-methods {
+    margin-top: 24px;
+  }
+}
+.c-admin-page--fill {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--v-layout-top, 0px) - var(--v-layout-bottom, 0px));
+  margin-bottom: 0;
+
+  > * {
+    flex: none;
+  }
+  > .v-card {
+    @include fill-height;
+  }
+}
+
+// ---- Admin dialogs ----
+.c-admin-dialog-header {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+}
+.c-admin-dialog-header--subtitle {
+  padding-bottom: 8px;
+}
+
+// ---- Admin form rows (c-admin-editor, c-admin-method) ----
+// Sized by the container rather than the window, so the same rows fit a full page,
+// a dialog or a drawer.
+.c-admin-form {
+  container-type: inline-size;
+  // Containment gives no intrinsic width, which would collapse a shrink-to-fit parent.
+  min-width: min(100%, 280px);
+}
+// The rows of one group share a label column. Its width fits the longest label, up to 180px.
+.c-admin-form--rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.c-admin-form--row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: 4px;
+  align-items: start;
+  padding: 6px 0;
+}
+.c-admin-form--label {
+  font-weight: bold;
+  font-size: 14px;
+  line-height: 20px;
+}
+.c-admin-form--value:only-child {
+  grid-column: 1 / -1;
+}
+@container (min-width: #{$form-wide}) {
+  .c-admin-form--rows {
+    grid-template-columns: fit-content(180px) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .c-admin-form--label {
+    // Wide enough for a method's "Result" label, so the column doesn't jump when it appears.
+    min-width: 64px;
+    text-align: right;
+    padding-top: $label-offset;
+  }
+}
+
+// A menu item highlighted from the keyboard; see use-menu-keyboard.ts.
+.v-list-item.c-menu-keyboard--highlighted > .v-list-item__overlay {
+  opacity: var(--v-focus-opacity);
+}
+
+// Pagination under an admin table or the audit log.
+.c-admin-footer {
+  padding: 6px 16px;
+  border-top: $border;
+  // The pager's outer edges line up with the cells' text.
+  .c-list-page-size > :first-child {
+    margin-inline-start: 0;
+  }
+  @media (max-width: #{$breakpoint-sm - 0.02px}) {
+    .c-list-page-size > .c-list-page-size--label + * {
+      margin-inline-start: 0;
+    }
+  }
+  .c-list-page > :last-child {
+    margin-inline-end: 0;
   }
 }

@@ -980,7 +980,7 @@ namespace Coalesce.Web.Vue3.Api
             var _method = GeneratedForClassViewModel!.MethodByName("MethodWithStringArrayParameter");
             var _params = new
             {
-                Strings = strings.ToList()
+                Strings = strings?.ToList()
             };
 
             if (Context.Options.ValidateAttributesForMethods)
@@ -1043,7 +1043,7 @@ namespace Coalesce.Web.Vue3.Api
             var _params = new
             {
                 Person = !Request.Form.HasAnyValue("person") ? null : person,
-                People = !Request.Form.HasAnyValue("people") ? null : people.ToList()
+                People = !Request.Form.HasAnyValue("people") ? null : people?.ToList()
             };
 
             if (Context.Options.ValidateAttributesForMethods)

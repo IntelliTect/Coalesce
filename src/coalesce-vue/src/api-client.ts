@@ -118,7 +118,6 @@ export interface SaveParameters<
   fields?: PropNames<T["$metadata"]>[] | null;
 }
 export class SaveParameters<
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   T extends Model<ModelType>,
 > extends DataSourceParameters {
   constructor(data?: Partial<SaveParameters<T>>) {
@@ -142,7 +141,7 @@ export interface FilterParameters extends DataSourceParameters {
 - Enums will match by string or numeric value. Multiple comma-delimited values will create a filter that will match on any of the provided values.
 - Dates with a time component will be matched exactly.
 - Dates with no time component will match any dates that fell on that day.
-- The values `null` and `"null"` match a `null` property value (except string properties).
+- The values `null` and `"null"` match a `null` property value. On string properties, they match `null` or an empty string.
 
 <!-- MARKER:end-filter-behaviors -->
   */
@@ -2169,7 +2168,6 @@ export abstract class ApiState<
 
       try {
         delete this._cancelToken;
-        this.wasSuccessful = false;
         const result =
           typeof error === "object" && "response" in error
             ? (error.response as
@@ -2179,7 +2177,13 @@ export abstract class ApiState<
 
         let resultJson;
         this.__rawResponse.value = result;
-        if (result && (resultJson = await parseApiResult(result.data))) {
+        try {
+          resultJson = result && (await parseApiResult(result.data));
+        } finally {
+          // Not before the await: a render in between would show the failure without its message.
+          this.wasSuccessful = false;
+        }
+        if (resultJson) {
           this.setResponseProps(resultJson);
         } else {
           this.message = getMessageForError(error);

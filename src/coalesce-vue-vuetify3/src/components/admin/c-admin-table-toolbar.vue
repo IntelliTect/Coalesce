@@ -1,110 +1,230 @@
 <template>
-  <v-toolbar
-    extended
+  <v-sheet
     class="c-admin-table-toolbar"
-    density="comfortable"
-    :color="color"
-    elevation="4"
+    :class="[
+      toolbar.class,
+      {
+        'c-admin-table-toolbar--compact': props.density == 'compact',
+        'c-admin-table-toolbar--phone': xs,
+      },
+    ]"
+    :color="toolbar.color"
   >
-    <v-toolbar-title class="c-admin-table-toolbar--model-name hidden-xs-only">
-      {{ metadata.displayName }}
-    </v-toolbar-title>
+    <v-defaults-provider :defaults="{ VBtn: { variant: 'text' } }">
+      <div
+        v-for="(row, rowIndex) in rows"
+        :key="rowIndex"
+        class="c-admin-table-toolbar--row"
+      >
+        <div
+          v-for="(group, groupIndex) in row"
+          :key="groupIndex"
+          :class="
+            groupIndex == 0
+              ? 'c-admin-table-toolbar--start'
+              : 'c-admin-table-toolbar--end'
+          "
+        >
+          <template v-for="(part, partIndex) in group" :key="part + partIndex">
+            <v-spacer v-if="part == 'spacer'" />
+            <v-divider
+              v-else-if="part == 'divider'"
+              vertical
+              class="c-admin-table-toolbar--divider"
+            />
+            <slot v-else :name="`part-${part}`" v-bind="slotProps">
+              <div
+                v-if="part == 'title'"
+                class="c-admin-table-toolbar--model-name c-admin-card-title"
+              >
+                {{ metadata.displayName }}
+              </div>
 
-    <v-divider class="hidden-xs-only mx-4" vertical></v-divider>
+              <c-admin-table-actions
+                v-else-if="isActionPart(part)"
+                :list
+                :parts="[part]"
+                :editable
+                :color="props.color"
+                :methods="props.methods"
+                :density="props.density"
+              >
+                <template v-if="$slots['toolbar-actions']" #default="p">
+                  <slot name="toolbar-actions" v-bind="p" />
+                </template>
+              </c-admin-table-actions>
 
-    <c-admin-create-btn
-      :list
-      variant="text"
-      label="Create"
-      @add="addItem"
-    ></c-admin-create-btn>
+              <v-btn
+                v-else-if="part == 'reload'"
+                class="c-admin-table-toolbar--button-reload"
+                icon="$loading"
+                size="small"
+                aria-label="Reload"
+                title="Reload"
+                @click="list.$load()"
+              />
 
-    <v-btn
-      class="c-admin-table-toolbar--button-reload"
-      variant="text"
-      @click="list.$load()"
-    >
-      <v-icon start>$loading</v-icon>
-      <span class="hidden-sm-and-down">Reload</span>
-    </v-btn>
+              <template v-else-if="part == 'editable' && editable !== null">
+                <v-btn
+                  class="c-admin-table-toolbar--button-editable"
+                  :color="editable && !toolbar.color ? 'primary' : undefined"
+                  :variant="
+                    editable ? (toolbar.color ? 'outlined' : 'flat') : 'text'
+                  "
+                  :title="editable ? 'Make Read-only' : 'Make Editable'"
+                  @click="editable = !editable"
+                >
+                  <c-icon-label
+                    :icon="editable ? 'fa fa-check' : '$edit'"
+                    :label="editable ? 'Done' : 'Edit'"
+                  />
+                </v-btn>
+                <c-admin-create-btn
+                  v-if="editable && hasAddRow"
+                  :list
+                  label="Add row"
+                  variant="tonal"
+                  @add="(meta: ModelType) => emit('add-row', meta)"
+                ></c-admin-create-btn>
+              </template>
 
-    <v-btn
-      v-if="editable !== null"
-      class="c-admin-table-toolbar--button-editable"
-      variant="text"
-      :title="editable ? 'Make Read-only' : 'Make Editable'"
-      @click="editable = !editable"
-    >
-      <template v-if="!editable">
-        <v-icon start>$edit</v-icon>
-        <span class="hidden-sm-and-down">Edit</span>
-      </template>
-      <template v-else>
-        <v-icon start>fa fa-lock</v-icon>
-        <span class="hidden-sm-and-down">Lock</span>
-      </template>
-    </v-btn>
+              <v-text-field
+                v-else-if="part == 'search'"
+                v-model="list.$params.search"
+                class="c-admin-table-toolbar--search"
+                hide-details
+                prepend-inner-icon="fa fa-search"
+                placeholder="Search"
+                aria-label="Search"
+                variant="solo-filled"
+                flat
+                density="compact"
+                single-line
+                clearable
+              ></v-text-field>
 
-    <slot name="toolbar-actions" :list="list" :editable="editable">
-      <component
-        :is="toolbarActionsExtension"
-        v-if="toolbarActionsExtension"
-        :list="list"
-        :editable="editable"
-      />
-    </slot>
+              <c-list-filter-add
+                v-else-if="part == 'filter'"
+                :list="list"
+                class="c-admin-table-toolbar--button-filter"
+              />
 
-    <v-spacer></v-spacer>
+              <c-admin-table-columns
+                v-else-if="part == 'columns'"
+                v-model:selected-columns="selectedColumns"
+                :list="list"
+              />
 
-    <span v-if="list" class="c-admin-table-toolbar--range hidden-sm-and-down">
-      Showing <c-list-range-display :list="list" />
-    </span>
+              <span
+                v-else-if="part == 'range'"
+                class="c-admin-table-toolbar--range"
+              >
+                <c-list-range-display :list="list" />
+              </span>
 
-    <v-spacer></v-spacer>
+              <div
+                v-else-if="part == 'page-arrows' || (part == 'page' && xs)"
+                class="c-admin-table-toolbar--page-arrows"
+              >
+                <v-btn
+                  icon="$prev"
+                  size="small"
+                  aria-label="Previous page"
+                  title="Previous page"
+                  :disabled="!list.$hasPreviousPage"
+                  @click="list.$previousPage()"
+                />
+                <span class="c-admin-table-toolbar--page-number">
+                  <template v-if="!xs">Page&nbsp;</template>
+                  <span
+                    :style="{
+                      minWidth: String(list.$load.pageCount ?? 1).length + 'ch',
+                    }"
+                    >{{ list.$effectivePage }}</span
+                  >
+                </span>
+                <v-btn
+                  icon="$next"
+                  size="small"
+                  aria-label="Next page"
+                  title="Next page"
+                  :disabled="!list.$hasNextPage"
+                  @click="list.$nextPage()"
+                />
+              </div>
 
-    <c-list-page class="c-admin-table-toolbar--page" :list="list" />
+              <c-list-page
+                v-else-if="part == 'page'"
+                class="c-admin-table-toolbar--page"
+                :list="list"
+              />
 
-    <template #extension>
-      <v-text-field
-        v-model="list.$params.search"
-        class="c-admin-table-toolbar--search"
-        hide-details
-        prepend-inner-icon="fa fa-search"
-        label="Search"
-        density="comfortable"
-        single-line
-        clearable
-      ></v-text-field>
-
-      <v-divider class="hidden-xs-only mx-4 my-0" vertical></v-divider>
-
-      <c-list-filters
-        v-model:selected-columns="selectedColumns"
-        :list="list"
-        column-selection
-      />
-
-      <v-spacer></v-spacer>
-
-      <c-list-page-size :list="list" :items="pageSizes" />
-    </template>
-  </v-toolbar>
+              <c-list-page-size
+                v-else-if="part == 'page-size'"
+                :list="list"
+                :items="pageSizes"
+              />
+            </slot>
+          </template>
+        </div>
+      </div>
+    </v-defaults-provider>
+  </v-sheet>
 </template>
 
 <script setup lang="ts">
-import { computed, PropType, toRef } from "vue";
+import { computed, getCurrentInstance, PropType, toRef } from "vue";
 import { ListViewModel, ModelType } from "coalesce-vue";
-import { useAdminTable } from "./useAdminTable";
-import { useAdminExtensions } from "../../composables/useAdminExtensions";
+import { useDisplay } from "vuetify";
+import {
+  tablePageHeaderParts,
+  useAdminTable,
+  type TableActionPart,
+} from "./useAdminTable";
+import {
+  adminToolbarColor,
+  useAdminDefaults,
+  type AdminDensity,
+  type AdminMethods,
+  type AdminPagination,
+  type AdminTableToolbarLayout,
+  type AdminTitlePlacement,
+} from "../../composables/useAdminDefaults";
 
 import CAdminCreateBtn from "./c-admin-create-btn.vue";
-import { useRouter } from "vue-router";
+import CAdminTableActions from "./c-admin-table-actions.vue";
+import CIconLabel from "../display/c-icon-label.vue";
+import CAdminTableColumns from "./c-admin-table-columns.vue";
+import CListFilterAdd from "../input/c-list-filter-add.vue";
 
-const props = defineProps({
+defineOptions({
+  name: "c-admin-table-toolbar",
+});
+
+const rawProps = defineProps({
   list: { required: true, type: Object as PropType<ListViewModel> },
   pageSizes: { required: false, type: Array as PropType<number[]> },
-  color: { required: false, type: String, default: null },
+  color: { required: false, type: String, default: "primary" },
+  density: { type: String as PropType<AdminDensity>, default: "default" },
+  /** Which controls appear, in which order: a named layout, or rows of part names. */
+  layout: {
+    type: [String, Array] as PropType<AdminTableToolbarLayout>,
+    default: "one-row",
+  },
+  /** Where page controls appear. The toolbar shows them for `toolbar` and `both`. */
+  pagination: {
+    type: String as PropType<AdminPagination>,
+    default: "footer",
+  },
+  /** `page` and `none` leave the title out, and `page` also leaves out the parts a page header shows. */
+  titlePlacement: {
+    type: String as PropType<AdminTitlePlacement>,
+    default: "toolbar",
+  },
+  /** `menu` adds an Actions menu for the list's static methods. */
+  methods: { type: String as PropType<AdminMethods>, default: "panels" },
 });
+const props = useAdminDefaults(rawProps, "CAdminTableToolbar");
 
 const editable = defineModel<boolean | null>("editable", {
   default: null,
@@ -116,25 +236,213 @@ const selectedColumns = defineModel<string[] | null>("selectedColumns", {
   default: null,
 });
 
-const { metadata } = useAdminTable(toRef(props, "list"));
-const { resolve } = useAdminExtensions();
+const emit = defineEmits<{
+  /** Add a row inline, while editing. */
+  "add-row": [metadata: ModelType];
+}>();
 
-const toolbarActionsExtension = computed(() =>
-  resolve(metadata.value, "tableToolbarActions"),
-);
+// Add row only shows when the parent handles add-row.
+const hasAddRow = !!getCurrentInstance()?.vnode.props?.onAddRow;
 
-const router = useRouter();
-function addItem(meta: ModelType, route: string) {
-  router.push(route);
+const { metadata } = useAdminTable(toRef(rawProps, "list"));
+
+const isActionPart = (part: string): part is TableActionPart =>
+  part == "actions" || part == "methods" || part == "create";
+
+const toolbar = computed(() => adminToolbarColor(props.color));
+
+const slotProps = computed(() => ({
+  list: props.list,
+  editable: editable.value,
+}));
+
+const namedLayouts: Record<"one-row" | "two-row", string[][]> = {
+  "two-row": [
+    [
+      "title",
+      "divider",
+      "create",
+      "reload",
+      "editable",
+      "actions",
+      "methods",
+      "spacer",
+      "range",
+      "spacer",
+      "page",
+    ],
+    ["search", "divider", "filter", "columns", "spacer", "page-size"],
+  ],
+  "one-row": [
+    [
+      "title",
+      "divider",
+      "search",
+      "filter",
+      "columns",
+      "reload",
+      "page-arrows",
+      "spacer",
+      "range",
+      "page",
+      "page-size",
+      "actions",
+      "methods",
+      "editable",
+      "create",
+    ],
+  ],
+};
+
+const pagingParts = ["range", "page", "page-size"];
+const phoneHiddenParts = [
+  "columns",
+  "editable",
+  "page-arrows",
+  "range",
+  "page-size",
+  "divider",
+];
+const { xs } = useDisplay();
+
+/** Rows of parts, each split into a start group and a right-aligned end group after its last spacer. */
+const rows = computed(() => {
+  const layout = props.layout;
+  const pagingInToolbar = props.pagination != "footer";
+
+  const filter = (source: string[][]) =>
+    source
+      .map((row) =>
+        tidy(
+          row.filter((part, i) => {
+            if (!pagingInToolbar && pagingParts.includes(part)) return false;
+            if (pagingInToolbar && part == "page-arrows") return false;
+            if (
+              xs.value &&
+              phoneHiddenParts.includes(part) &&
+              // Done stays until editing ends.
+              !(part == "editable" && editable.value)
+            )
+              return false;
+            if (props.titlePlacement != "toolbar") {
+              if (part == "title") return false;
+              // The divider that separated the title.
+              if (part == "divider" && row[i - 1] == "title") return false;
+            }
+            if (
+              props.titlePlacement == "page" &&
+              tablePageHeaderParts.includes(part as TableActionPart)
+            )
+              return false;
+            return true;
+          }),
+        ),
+      )
+      .filter((row) => row.some((p) => p != "spacer" && p != "divider"));
+
+  const result = filter(
+    typeof layout == "string"
+      ? (namedLayouts[layout] ?? namedLayouts["one-row"])
+      : layout,
+  );
+
+  return result.map((row) => {
+    const lastSpacer = row.lastIndexOf("spacer");
+    if (lastSpacer < 0) return [row];
+    return [row.slice(0, lastSpacer), row.slice(lastSpacer + 1)];
+  });
+});
+
+/** Drops dividers that no longer separate anything. */
+function tidy(row: string[]) {
+  return row.filter((part, i) => {
+    if (part != "divider") return true;
+    const prev = row[i - 1];
+    const next = row[i + 1];
+    return (
+      prev != null &&
+      next != null &&
+      prev != "divider" &&
+      prev != "spacer" &&
+      next != "spacer"
+    );
+  });
 }
 </script>
 
 <style lang="scss">
-.c-admin-table-toolbar {
-  .c-admin-table-toolbar--model-name {
-    flex: 0 1 auto;
-  }
+@use "../../variables" as *;
 
+.c-admin-table-toolbar {
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+
+  .c-admin-table-toolbar--row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: $toolbar-height;
+    padding: 8px $toolbar-inset;
+  }
+  // Its parts wrap one at a time with the row's, so the end group can share their last line.
+  .c-admin-table-toolbar--start {
+    display: contents;
+  }
+  .c-admin-table-toolbar--end {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    flex-wrap: wrap;
+  }
+  // The title keeps its space when phones drop the divider after it.
+  .c-admin-table-toolbar--model-name {
+    padding-left: 4px;
+    margin-inline-end: 6px;
+  }
+  .c-admin-table-toolbar--model-name + .c-admin-table-toolbar--divider {
+    margin-inline-start: 0;
+  }
+  .c-admin-table-toolbar--divider {
+    height: 24px;
+    align-self: center;
+    margin: 0 6px;
+  }
+  .c-admin-table-toolbar--search {
+    // Lines break by the basis, so the search shrinks before its neighbors wrap.
+    flex: 1 0 120px;
+    max-width: 220px;
+    .v-field {
+      border-radius: 8px;
+    }
+  }
+  .c-admin-table-toolbar--range {
+    white-space: nowrap;
+    font-size: 14px;
+    margin: 0 8px;
+    opacity: 0.8;
+  }
+  .c-admin-table-toolbar--page-arrows {
+    display: flex;
+    align-items: center;
+  }
+  .c-admin-table-toolbar--page-number {
+    font-size: 14px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    // Sized to the last page's number, so the next arrow doesn't move.
+    > span {
+      display: inline-block;
+      text-align: center;
+    }
+  }
+  .c-list-page,
+  .c-list-page-size {
+    font-size: 14px;
+    white-space: nowrap;
+  }
   .v-btn {
     min-width: auto;
   }
@@ -143,13 +451,31 @@ function addItem(meta: ModelType, route: string) {
   input[type="text"] {
     caret-color: currentColor !important;
   }
-  .v-toolbar__extension {
-    height: 49px !important;
+
+  &.c-admin-table-toolbar--phone {
+    .c-admin-table-toolbar--row:has(.c-admin-table-toolbar--model-name):has(
+        .c-admin-table-toolbar--search
+      ) {
+      > .c-admin-table-toolbar--start > * {
+        order: 2;
+      }
+      > .c-admin-table-toolbar--start > .c-admin-table-toolbar--model-name {
+        order: 0;
+      }
+      > .c-admin-table-toolbar--end,
+      &::after {
+        order: 1;
+      }
+      &::after {
+        content: "";
+        flex-basis: 100%;
+      }
+    }
   }
 
-  .c-list-page,
-  .c-list-page-size {
-    margin-right: 8px;
+  &.c-admin-table-toolbar--compact .c-admin-table-toolbar--row {
+    min-height: $toolbar-height-compact;
+    padding-block: 4px;
   }
 }
 </style>

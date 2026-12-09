@@ -11,6 +11,12 @@
       ],
       "port": 54979,
       "url": "https://localhost:54979"
+    },
+    {
+      "name": "docs",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "docs", "dev", "--port", "5199", "--strictPort"],
+      "port": 5199
     }
   ]
 }

@@ -1,8 +1,18 @@
-# [SemanticKernel] 
+---
+deprecated: true
+---
+
+# [SemanticKernel]
 
 <Beta />
 
 `IntelliTect.Coalesce.SemanticKernelAttribute`
+
+::: warning
+Microsoft is retiring Semantic Kernel. Its successor is [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/), and Semantic Kernel 1.x now receives only critical bug and security fixes. See Microsoft's [migration guide](https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-semantic-kernel/).
+
+For new development, use [[AITool]](/modeling/model-components/attributes/ai-tool.md) instead. It generates the same functions as Microsoft.Extensions.AI tools, for Agent Framework or any `IChatClient`.
+:::
 
 Enables and configures the generation of [Microsoft Semantic Kernel](https://learn.microsoft.com/en-us/semantic-kernel/overview/) plugins for CRUD models, data sources, and custom methods. These generated [plugin classes](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/?pivots=programming-language-csharp) expose your application's functionality as functions that are callable by AI agents and other LLM applications.
 
@@ -13,7 +23,7 @@ This attribute can be applied to:
 - **[Methods](/modeling/model-components/methods.md)**: Exposes custom methods as Semantic Kernel functions
   - **Method Parameters**: Provides semantic descriptions for parameters on custom methods
 
-Coalesce itself does not directly provide the means to consume these kernel plugins. However, the project template has an [option](/topics/template-features.md#ai-chat) to include a simple AI Chat assistant as an introduction to consuming Semantic Kernel plugins and functions. For other use cases, consult the [Semantic Kernel](https://learn.microsoft.com/en-us/semantic-kernel/overview/) documentation.
+Coalesce itself does not directly provide the means to consume these kernel plugins. Consult the [Semantic Kernel](https://learn.microsoft.com/en-us/semantic-kernel/overview/) documentation.
 
 ## Example Usage
 
@@ -97,16 +107,17 @@ When describing model classes, the description should begin similar to the form 
 
 ## Registration
 
-Generated kernel plugins are automatically registered in your dependency injection container when using the Coalesce template. If you did not use the [AI Chat](/topics/template-features.md#ai-chat) option of the Coalesce template (which already includes the following code), you can register your plugins like so in Program.cs:
+Register the generated kernel plugins in Program.cs:
 
 ```csharp
-// Dynamic registration in Program.cs (template-generated code)
 foreach (var pluginType in Assembly.GetExecutingAssembly().GetTypes()
     .Where(t => t.BaseType?.Name == "KernelPluginBase`1"))
 {
-    services.AddScoped(sp => KernelPluginFactory.CreateFromType(pluginType, pluginType.Name, sp));
+    services.AddScoped(sp => KernelPluginFactory.CreateFromType(pluginType, KernelPluginBase.JsonSerializerOptions, pluginType.Name, sp));
 }
 ```
+
+`KernelPluginBase.JsonSerializerOptions` lets the plugins accept enum values by name inside object parameters, which is how Semantic Kernel describes enums to the model.
 
 Once registered, you can construct a `Kernel` with any number of these plugins. 
 

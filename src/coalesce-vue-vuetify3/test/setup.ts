@@ -12,3 +12,6 @@ process.stderr.write = ((chunk: any, encodingOrCb?: any, cb?: any): boolean => {
     return true;
   return originalStderrWrite(chunk, encodingOrCb, cb);
 }) as typeof process.stderr.write;
+
+// jsdom has no scrollIntoView, which Vuetify calls on a list's highlighted item.
+Element.prototype.scrollIntoView ??= function () {};

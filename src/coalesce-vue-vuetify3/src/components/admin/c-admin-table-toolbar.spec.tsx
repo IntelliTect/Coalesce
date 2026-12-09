@@ -2,6 +2,7 @@ import { CAdminTableToolbar } from "..";
 import { PersonListViewModel } from "@test-targets/viewmodels.g";
 import $metadata from "@test-targets/metadata.g";
 import { defineComponent, h } from "vue";
+import { VDefaultsProvider } from "vuetify/components";
 import { mockEndpoint, mount, mountWithCoalesceOptions } from "@test/util";
 
 describe("CAdminTableToolbar", () => {
@@ -231,6 +232,175 @@ describe("CAdminTableToolbar", () => {
       ));
 
       expect(slotEditable).toBeNull();
+    });
+  });
+
+  describe("layout", () => {
+    async function loadedList() {
+      const list = new PersonListViewModel();
+      await list.$load();
+      return list;
+    }
+
+    function rowParts(wrapper: any) {
+      return wrapper.findAll(".c-admin-table-toolbar--row").map((row: any) =>
+        [
+          [".c-admin-table-toolbar--model-name", "title"],
+          [".c-admin-table-toolbar--search", "search"],
+          [".c-admin-table-columns", "columns"],
+          [".c-admin-table-toolbar--range", "range"],
+          [".c-admin-table-toolbar--page", "page"],
+          [".c-list-page-size", "page-size"],
+          [".c-admin-table-toolbar--button-reload", "reload"],
+          [".c-admin-table-toolbar--page-arrows", "page-arrows"],
+        ]
+          .filter(([selector]) => row.find(selector).exists())
+          .map(([, name]) => name),
+      );
+    }
+
+    test("one-row default puts every control in one row, with page arrows for paging", async () => {
+      const list = await loadedList();
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+
+      expect(rowParts(wrapper)).toEqual([
+        ["title", "search", "columns", "reload", "page-arrows"],
+      ]);
+    });
+
+    test("two-row with paging in the toolbar reproduces the 6.x arrangement", async () => {
+      const list = await loadedList();
+      const wrapper = mount(() => (
+        <CAdminTableToolbar list={list} layout="two-row" pagination="both" />
+      ));
+
+      expect(rowParts(wrapper)).toEqual([
+        ["title", "range", "page", "reload"],
+        ["search", "columns", "page-size"],
+      ]);
+    });
+
+    test("two-row keeps two rows with the title and paging elsewhere", async () => {
+      const list = await loadedList();
+      const wrapper = mount(() => (
+        <CAdminTableToolbar
+          list={list}
+          layout="two-row"
+          titlePlacement="page"
+          pagination="footer"
+        />
+      ));
+
+      expect(rowParts(wrapper)).toEqual([["reload"], ["search", "columns"]]);
+    });
+
+    test("custom layout renders parts in order, with custom parts from slots", async () => {
+      const list = await loadedList();
+      const wrapper = mount(() => (
+        <CAdminTableToolbar
+          list={list}
+          layout={[["search", "my-part", "spacer", "reload"]]}
+        >
+          {{ "part-my-part": () => <span class="my-part">Mine</span> }}
+        </CAdminTableToolbar>
+      ));
+
+      const row = wrapper.find(".c-admin-table-toolbar--row");
+      expect(row.find(".c-admin-table-toolbar--start .my-part").exists()).toBe(
+        true,
+      );
+      expect(
+        row
+          .find(
+            ".c-admin-table-toolbar--end .c-admin-table-toolbar--button-reload",
+          )
+          .exists(),
+      ).toBe(true);
+      expect(row.find(".c-admin-table-toolbar--model-name").exists()).toBe(
+        false,
+      );
+    });
+
+    test("part slot replaces the default control", async () => {
+      const list = await loadedList();
+      const wrapper = mount(() => (
+        <CAdminTableToolbar list={list}>
+          {{ "part-reload": () => <button class="my-reload">R</button> }}
+        </CAdminTableToolbar>
+      ));
+
+      expect(wrapper.find(".my-reload").exists()).toBe(true);
+      expect(
+        wrapper.find(".c-admin-table-toolbar--button-reload").exists(),
+      ).toBe(false);
+    });
+
+    test("titlePlacement page leaves out the parts a page header shows", async () => {
+      const list = await loadedList();
+      const wrapper = mount(() => (
+        <CAdminTableToolbar list={list} titlePlacement="page" />
+      ));
+
+      expect(wrapper.find(".c-admin-table-toolbar--model-name").exists()).toBe(
+        false,
+      );
+      expect(
+        wrapper.find(".c-admin-table-toolbar--button-create").exists(),
+      ).toBe(false);
+      expect(wrapper.find(".c-admin-table-toolbar--search").exists()).toBe(
+        true,
+      );
+    });
+
+    test("app-wide Vuetify defaults apply, and passed props win", async () => {
+      const list = await loadedList();
+      const wrapper = mount(() => (
+        <VDefaultsProvider
+          defaults={{
+            CAdminTableToolbar: { layout: "two-row", pagination: "both" },
+            // A global default the toolbar doesn't understand falls back to its own.
+            global: { density: "comfortable" },
+          }}
+        >
+          <CAdminTableToolbar list={list} class="from-defaults" />
+          <CAdminTableToolbar list={list} class="passed" layout="one-row" />
+        </VDefaultsProvider>
+      ));
+
+      expect(
+        wrapper.findAll(".from-defaults .c-admin-table-toolbar--row"),
+      ).toHaveLength(2);
+      expect(
+        wrapper.findAll(".passed .c-admin-table-toolbar--row"),
+      ).toHaveLength(1);
+      expect(wrapper.find(".c-admin-table-toolbar--compact").exists()).toBe(
+        false,
+      );
+    });
+
+    test("page arrows show and step from the last page when $page is past it", async () => {
+      mockEndpoint("/Person/list", () => ({
+        wasSuccessful: true,
+        list: [],
+        page: 997,
+        pageCount: 3,
+        pageSize: 10,
+        totalCount: 30,
+      }));
+      const list = new PersonListViewModel();
+      list.$page = 997;
+      await list.$load();
+
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+      const arrows = wrapper.find(".c-admin-table-toolbar--page-arrows");
+
+      expect(
+        arrows.find(".c-admin-table-toolbar--page-number span").text(),
+      ).toBe("3");
+      expect(arrows.findAll("button")[1].attributes("disabled")).toBeDefined();
+
+      await arrows.findAll("button")[0].trigger("click");
+      expect(list.$page).toBe(2);
     });
   });
 });

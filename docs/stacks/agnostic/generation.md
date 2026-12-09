@@ -60,17 +60,11 @@ For each of your [Entity Models](/modeling/model-types/entities.md) and [Standal
 
 See [Generated C# DTOs](/stacks/agnostic/dtos.md) for more information.
 
-#### Semantic Kernel Plugins
-
-<Beta/> 
-
-For models, methods, and data sources annotated with the [[SemanticKernel]](/modeling/model-components/attributes/semantic-kernel.md) attribute, plugin classes are generated in the `/KernelPlugins/Generated` directory. These plugins expose your application's functionality as AI-callable functions that can be used with Microsoft Semantic Kernel for building AI-powered features.
-
 #### AI Tools
 
 <Beta/>
 
-For models, methods, and data sources annotated with the [[AITool]](/modeling/model-components/attributes/ai-tool.md) attribute, tool classes are generated in the `/AITools/Generated` directory. Their tools are Microsoft.Extensions.AI functions, for use with any `IChatClient` or with Microsoft Agent Framework.
+For models, methods, and data sources annotated with the [[AITool]](/modeling/model-components/attributes/ai-tool.md) attribute, tool classes are generated in the `/AITools/Generated` directory. Their tools are Microsoft.Extensions.AI functions, for use with any `IChatClient` or with Microsoft Agent Framework. Types annotated with the older `[SemanticKernel]` attribute get Semantic Kernel plugins in `/KernelPlugins/Generated`.
 
 ### Frontend - Vue
 

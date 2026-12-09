@@ -78,7 +78,7 @@ Coalesce builds the parts of your application that are mundane and monotonous to
 - [**Vue components**](/stacks/vue/coalesce-vue-vuetify/overview.md) — Data-driven inputs, dropdowns with search and paging, date pickers, tables, and more.
 - [**Admin pages**](/stacks/vue/admin-pages.md) — Full CRUD UI out of the box, no code required.
 - [**Security enforcement**](/topics/security.md) — Role-based, row-level, and property-level security declared in C# and enforced on every API response.
-- <Beta/> [**AI tools**](/modeling/model-components/attributes/ai-tool.md) and [**Semantic Kernel plugins**](/modeling/model-components/attributes/semantic-kernel.md) — AI-powered interaction with your application through LLM-based tools.
+- <Beta/> [**AI tools**](/modeling/model-components/attributes/ai-tool.md) — AI-powered interaction with your application through LLM-based tools.
 
 ## Getting Started
 

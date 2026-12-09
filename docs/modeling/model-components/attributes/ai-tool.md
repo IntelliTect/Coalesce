@@ -13,7 +13,7 @@ This attribute can be applied to:
 - **[Methods](/modeling/model-components/methods.md)**: Exposes custom methods, including [service](/modeling/model-types/services.md) methods, as tools
   - **Method Parameters**: Describes the parameter to the model
 
-It generates the same functions as [[SemanticKernel]](/modeling/model-components/attributes/semantic-kernel.md), without a dependency on Semantic Kernel. A type can have both attributes. The tool for a custom method is named after its type and the method, e.g. `person_change_first_name`, because tool names must be unique across all types.
+It replaces `[SemanticKernel]`, generating the same functions without a dependency on Semantic Kernel. A type can have both attributes. The tool for a custom method is named after its type and the method, e.g. `person_change_first_name`, because tool names must be unique across all types.
 
 The generated code uses Microsoft.Extensions.AI, which your project must reference, for example through Microsoft Agent Framework.
 

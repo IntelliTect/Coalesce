@@ -500,11 +500,11 @@ For downloads, prefer directly providing the underlying `Stream` to the `IFile` 
 For cloud storage providers where complex security logic is not needed, consider having clients consume the URL of the cloud resource directly rather than passing the file content through your own server.
 
 
-## Semantic Kernel (AI)
+## AI Tools
 
-<Beta/> 
+<Beta/>
 
-Methods can be exposed as [Semantic Kernel plugins](/modeling/model-components/attributes/semantic-kernel.md) by applying the `[SemanticKernel]` attribute, resulting in a generated function that is ready to be called by an LLM. This works for instance methods, static methods, and service methods.
+Methods can be exposed as [AI tools](/modeling/model-components/attributes/ai-tool.md) by applying the `[AITool]` attribute, resulting in a generated function that is ready to be called by an LLM. This works for instance methods, static methods, and service methods.
 
 When the attribute is placed on a [parameter](#parameters), it provides a description of that parameter to the LLM.
 
@@ -515,11 +515,11 @@ public class Person
     public string FirstName { get; set; }
     public string? Title { get; set; }
 
-    [SemanticKernel("Changes a person's first name, and optionally updates their title.")]
+    [AITool("Changes a person's first name, and optionally updates their title.")]
     public ItemResult<Person> ChangeFirstName(
-      AppDbContext db, 
-      string firstName, 
-      [SemanticKernel("A new title for the person. Provide null to leave the title unchanged.")]
+      AppDbContext db,
+      string firstName,
+      [AITool("A new title for the person. Provide null to leave the title unchanged.")]
       string? newTitle = null
     )
     {

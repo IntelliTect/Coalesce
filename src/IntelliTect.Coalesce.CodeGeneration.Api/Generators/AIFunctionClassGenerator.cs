@@ -1,3 +1,4 @@
+using IntelliTect.Coalesce.Api;
 using IntelliTect.Coalesce.Api.DataSources;
 using IntelliTect.Coalesce.CodeGeneration.Api.BaseGenerators;
 using IntelliTect.Coalesce.CodeGeneration.Generation;
@@ -290,7 +291,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             b.Line($"var _dataSource = dataSourceFactory.GetDataSource<{Model.BaseViewModel.FullyQualifiedName}, {Model.FullyQualifiedName}>({dsName.QuotedStringLiteralForCSharp()});");
         }
 
-        b.Line($"var _dataSourceParams = new DataSourceParameters {{ DataSource = {dsName.QuotedStringLiteralForCSharp()}}};");
+        b.Line($"var _dataSourceParams = new DataSourceParameters {{ DataSource = {dsName.QuotedStringLiteralForCSharp()}, Includes = {GetIncludes} }};");
         b.Line($"return await _dataSource.GetMappedItemAsync<{Model.ResponseDtoTypeName}>({pkVar}, _dataSourceParams);");
     }
 
@@ -365,7 +366,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             b.Line();
         }
 
-        b.Line($"var _listParams = new ListParameters {{ DataSource = {dsName.QuotedStringLiteralForCSharp()}, Search = search, Page = page, Fields = string.Join(',', fields), PageSize = 25 }};");
+        b.Line($"var _listParams = new ListParameters {{ DataSource = {dsName.QuotedStringLiteralForCSharp()}, Search = search, Page = page, Fields = string.Join(',', fields), PageSize = 25, Includes = {ListIncludes} }};");
         using (b.Block("if (countOnly)"))
         {
             b.Line("var result = await _dataSource.GetCountAsync(_listParams);");
@@ -401,14 +402,14 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         WriteDefaultDataSourceAndBehaviors(b);
 
         b.Lines(
-            "var kind = (await behaviors.DetermineSaveKindAsync(dto, dataSource, new DataSourceParameters())).Kind;",
+            "var kind = (await behaviors.DetermineSaveKindAsync(dto, dataSource, _dataSourceParams)).Kind;",
             "if (kind == SaveKind.Create && !GeneratedForClassViewModel.SecurityInfo.IsCreateAllowed(User))",
             $"    return \"Creation of {Model.DisplayName} items not allowed.\";",
             "if (kind == SaveKind.Update && !GeneratedForClassViewModel.SecurityInfo.IsEditAllowed(User))",
             $"    return \"Editing of {Model.DisplayName} items not allowed.\";"
         );
 
-        b.Line($"return await behaviors.SaveAsync<{Model.ParameterDtoTypeName}, {Model.ResponseDtoTypeName}>(dto, dataSource, new DataSourceParameters());");
+        b.Line($"return await behaviors.SaveAsync<{Model.ParameterDtoTypeName}, {Model.ResponseDtoTypeName}>(dto, dataSource, _dataSourceParams);");
     }
 
     private void WriteDeleteFunction(CSharpCodeBuilder b, List<AIFunctionInfo> functions)
@@ -433,7 +434,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             $"    return \"Deleting of {Model.DisplayName} items not allowed.\";"
         );
 
-        b.Line($"return await behaviors.DeleteAsync<{Model.ResponseDtoTypeName}>({pkVar}, dataSource, new DataSourceParameters());");
+        b.Line($"return await behaviors.DeleteAsync<{Model.ResponseDtoTypeName}>({pkVar}, dataSource, _dataSourceParams);");
     }
 
     private static string GetDiParameterName(ParameterViewModel param)
@@ -477,8 +478,13 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
     {
         b.Line($"var dataSource = dataSourceFactory.GetDefaultDataSource<{Model.BaseViewModel.FullyQualifiedName}, {Model.FullyQualifiedName}>();");
         b.Line($"var behaviors = behaviorsFactory.GetBehaviors<{Model.BaseViewModel.FullyQualifiedName}>(GeneratedForClassViewModel);");
+        b.Line($"var _dataSourceParams = new DataSourceParameters {{ Includes = {GetIncludes} }};");
         b.Line();
     }
+
+    private static string ListIncludes => AIToolsBase.ListIncludes.QuotedStringLiteralForCSharp();
+
+    private static string GetIncludes => AIToolsBase.GetIncludes.QuotedStringLiteralForCSharp();
 
     protected class CompositeDisposable(params IEnumerable<IDisposable> disposables) : IDisposable
     {

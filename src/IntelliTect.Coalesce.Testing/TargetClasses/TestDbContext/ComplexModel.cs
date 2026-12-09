@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 namespace IntelliTect.Coalesce.Testing.TargetClasses.TestDbContext;
 
 [SemanticKernel("ComplexModel", DeleteEnabled = true, SaveEnabled = true)]
-[AITool("ComplexModel", DeleteEnabled = true, SaveEnabled = true, RequireApproval = true)]
+[AITool("ComplexModel", DefaultDataSourceEnabled = true, DeleteEnabled = true, SaveEnabled = true, RequireApproval = true)]
 [CustomMetadataTarget("ClassLevel", Value = 42)]
 public class ComplexModel
 {

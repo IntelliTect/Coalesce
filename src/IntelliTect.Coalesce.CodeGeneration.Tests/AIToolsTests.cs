@@ -1,5 +1,6 @@
 #pragma warning disable MEAI001 // ApprovalRequiredAIFunction
 using IntelliTect.Coalesce.Api;
+using IntelliTect.Coalesce.Api.DataSources;
 using IntelliTect.Coalesce.Testing;
 using IntelliTect.Coalesce.Testing.TargetClasses.TestDbContext;
 using IntelliTect.Coalesce.Testing.Util;
@@ -199,6 +200,60 @@ public class AIToolsTests
         await Assert.That(functions["complex_model_method_with_optional_params"].AdditionalProperties).IsEmpty();
     }
 
+    [Test]
+    public async Task CrudFunctions_SetIncludes()
+    {
+        var recorder = new IncludesRecorder();
+        using var fixture = new Fixture(configure: (services, builder) =>
+        {
+            services.AddSingleton(recorder);
+            builder.UseDefaultDataSource(typeof(IncludesRecordingDataSource<,>));
+        });
+
+        await GetFunction(ComplexModelToolsType, "list_complex_model").InvokeAsync(new AIFunctionArguments
+        {
+            ["search"] = "",
+            ["page"] = 1,
+            ["countOnly"] = false,
+            ["fields"] = JsonElement.Parse("[]"),
+            Services = fixture.Services,
+        });
+        await Assert.That(recorder.Includes).IsEquivalentTo([AIToolsBase.ListIncludes]);
+
+        recorder.Includes.Clear();
+        await GetFunction(ComplexModelToolsType, "get_complex_model").InvokeAsync(new AIFunctionArguments
+        {
+            ["complexModelId"] = 1,
+            Services = fixture.Services,
+        });
+        await Assert.That(recorder.Includes).IsEquivalentTo([AIToolsBase.GetIncludes]);
+
+        recorder.Includes.Clear();
+        await GetFunction(ComplexModelToolsType, "save_complex_model").InvokeAsync(new AIFunctionArguments
+        {
+            ["dto"] = JsonElement.Parse(ComplexModelDtoJson),
+            Services = fixture.Services,
+        });
+        await Assert.That(recorder.Includes.Distinct()).IsEquivalentTo([AIToolsBase.GetIncludes]);
+    }
+
+    private sealed class IncludesRecorder
+    {
+        public List<string> Includes { get; } = [];
+    }
+
+    private sealed class IncludesRecordingDataSource<T, TContext>(CrudContext<TContext> context, IncludesRecorder recorder)
+        : StandardDataSource<T, TContext>(context)
+        where T : class
+        where TContext : DbContext
+    {
+        public override IQueryable<T> GetQuery(IDataSourceParameters parameters)
+        {
+            recorder.Includes.Add(parameters.Includes);
+            return base.GetQuery(parameters);
+        }
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly SqliteConnection _connection;
@@ -208,7 +263,7 @@ public class AIToolsTests
 
         public IServiceProvider Services => _scope.ServiceProvider;
 
-        public Fixture(CoalesceOptions coalesceOptions = null)
+        public Fixture(CoalesceOptions coalesceOptions = null, Action<IServiceCollection, CoalesceServiceBuilder> configure = null)
         {
             // SQLite because the in-memory provider can't save ComplexModel's JSON columns.
             // Foreign keys off so the DTO needn't reference a real Test.
@@ -221,7 +276,11 @@ public class AIToolsTests
 
             var services = new ServiceCollection();
             services.AddScoped(sp => new CrudContext(() => user, TimeZoneInfo.Utc, coalesceOptions: coalesceOptions, serviceProvider: sp));
-            services.AddCoalesce(b => b.AddContext<AppDbContext>());
+            services.AddCoalesce(b =>
+            {
+                b.AddContext<AppDbContext>();
+                configure?.Invoke(services, b);
+            });
             services.AddScoped(_ => CreateDbContext());
             _rootProvider = services.BuildServiceProvider();
             _scope = _rootProvider.CreateScope();

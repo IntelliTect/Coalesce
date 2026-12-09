@@ -47,6 +47,8 @@ public class AIAgentService(
                 When listing data, gather subsequent pages using the page parameter. If you don't do this, state so in your response.
                 """,
                 Tools = tools,
+                // gpt-6 models only allow function calling on Chat Completions with reasoning off.
+                Reasoning = new() { Effort = ReasoningEffort.None },
             },
             ChatHistoryProvider = new InMemoryChatHistoryProvider(new()
             {

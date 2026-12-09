@@ -8,7 +8,9 @@
     :class="{
       'c-select--is-menu-active': menuOpen,
       'c-select--multiple': effectiveMultiple,
+      'c-select--interactive': isInteractive,
     }"
+    append-inner-icon="$dropdown"
     v-bind="inputBindAttrs"
     :aria-expanded="menuOpen"
     :aria-controls="listboxId"
@@ -21,7 +23,6 @@
     :readonly="isReadonly"
     :clearable="isInteractive && isClearable"
     :placeholder="selectedKeysSet.size ? undefined : placeholder"
-    append-inner-icon="$dropdown"
     @click:clear.stop.prevent="onInput(null, true)"
     @keydown="onInputKey($event)"
     @click:control.stop.prevent="openMenu()"
@@ -40,6 +41,7 @@
           'v-select__selection--selected':
             index === selectionIndex && effectiveMultiple,
         }"
+        @mousedown="onSelectionMousedown"
       >
         <slot
           name="selected-item"
@@ -1173,6 +1175,12 @@ function onMenuContentBlur(event: FocusEvent): void {
   }
 }
 
+function onSelectionMousedown(event: MouseEvent): void {
+  // v-text-field prevents the default of any mousedown outside its <input>,
+  // which stops the selected item's text from being selected for copying.
+  if (!isInteractive.value) event.stopPropagation();
+}
+
 /** When a key is pressed on the top level input */
 function onInputKey(event: KeyboardEvent): void {
   if (!isInteractive.value) return;
@@ -1593,7 +1601,7 @@ defineExpose({
     }
   }
 
-  .v-field__append-inner > .v-icon {
+  &.c-select--interactive .v-field__append-inner > .v-icon {
     cursor: pointer;
   }
   &.c-select--is-menu-active .v-field__append-inner > .v-icon {

@@ -26,12 +26,13 @@ const { modelMeta: modelMetaRef, valueMeta } = useMetadataProps(props);
 
 function render() {
   const { model } = props;
+  const boundValue = props.modelValue ?? props.value;
 
-  if (model == null) {
-    // If no model was provided, just display nothing.
+  if (model == null && boundValue == null) {
+    // If no model or value was provided, just display nothing.
     // This isn't an error case - it just means the thing we're trying to display
     // is `null`-ish, and should be treated the same way that vue would treat {{null}}
-    return h("span");
+    return h(props.element);
   }
 
   const modelMeta = modelMetaRef.value;
@@ -41,16 +42,15 @@ function render() {
   }
 
   if (!meta) {
-    throw Error(
-      "Provided model has no $metadata property, and no specific value was provided via the 'for' component prop to c-display.",
-    );
+    // c-display handles bare values without metadata (e.g. dates), or throws.
+    return h(CDisplay, { ...props });
   }
 
   if ("params" in meta) {
     throw Error("Cannot display a method");
   }
 
-  if (modelMeta && "type" in modelMeta && modelMeta.type == "model") {
+  if (model && modelMeta && "type" in modelMeta && modelMeta.type == "model") {
     const pkValue = (model as any)[modelMeta.keyProp.name];
 
     // Display collection navigations as counts with links to the c-admin-table-page for the collection
@@ -102,7 +102,7 @@ function render() {
   }
 
   if (meta.type == "binary") {
-    const value = (model as any)[meta.name];
+    const value = boundValue ?? (model as any)?.[meta.name];
 
     if (value) {
       return h(

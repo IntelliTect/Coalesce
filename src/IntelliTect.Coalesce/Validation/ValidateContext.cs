@@ -96,6 +96,27 @@ internal static class ValidateContext
                 "AIToolAttribute on a model class must have at least one 'Enabled' property set."
             );
 
+            foreach (var target in dataSources.Prepend(model))
+            {
+                if (target.GetAttribute<AIToolAttribute>() is not { } classAta) continue;
+
+                assert.IsTrue(
+                    classAta.GetValue(a => a.ReadOnly, a => a.ReadOnlyHasValue) is null &&
+                    classAta.GetValue(a => a.Destructive, a => a.DestructiveHasValue) is null &&
+                    classAta.GetValue(a => a.Idempotent, a => a.IdempotentHasValue) is null &&
+                    classAta.GetValue(a => a.OpenWorld, a => a.OpenWorldHasValue) is null,
+                    $"AIToolAttribute on {target} can't set ReadOnly, Destructive, Idempotent or OpenWorld. They are only valid on methods."
+                );
+            }
+
+            foreach (var ds in dataSources)
+            {
+                assert.IsFalse(
+                    ds.GetAttributeValue<AIToolAttribute, bool>(a => a.RequireApproval) == true,
+                    $"AIToolAttribute on {ds} can't set RequireApproval. Data source tools only read data."
+                );
+            }
+
             assert.IsTrue(
                 dataSources.Count(s => s.IsDefaultDataSource) <= 1,
                 $"Cannot have multiple default data sources for {model}");

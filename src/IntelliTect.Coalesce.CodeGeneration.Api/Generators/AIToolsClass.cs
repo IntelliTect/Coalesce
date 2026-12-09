@@ -16,8 +16,6 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
 {
     private record ToolHints(bool? ReadOnly, bool? Destructive, bool? Idempotent, bool? OpenWorld, bool RequireApproval);
 
-    private readonly List<(AIFunctionInfo Function, ToolHints Hints)> _functions = [];
-
     protected override string ClassNameSuffix => "AITools";
 
     protected override string NamespaceSuffix => "AITools";
@@ -28,19 +26,11 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
 
     protected override IEnumerable<MethodViewModel> FunctionMethods => Model.AIToolMethods;
 
-    public override void BuildOutput(CSharpCodeBuilder b)
-    {
-        _functions.Clear();
-        base.BuildOutput(b);
-    }
-
     // Tool names must be unique across all types, so method names get the type name. CRUD and data source names already include it.
     protected override string GetMethodFunctionName(MethodViewModel method) => $"{Model.Name}{method.Name}".ToSnakeCase();
 
     protected override IDisposable WriteFunctionSignature(CSharpCodeBuilder b, AIFunctionInfo function, string? description, List<ParameterInfo> parameters)
     {
-        _functions.Add((function, GetHints(function)));
-
         b.Line();
         if (description is not null) b.Line($"[Description({description.QuotedStringLiteralForCSharp()})]");
 
@@ -48,8 +38,8 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
         WriteParameters(b, parameters);
         var methodBlock = b.Block(")");
 
-        var invokeParams = string.Concat(parameters.Select(p => ", " + p.Name));
-        b.Line($"if (!_isScoped) return await InvokeScoped<object>({function.MethodName}{invokeParams});");
+        var invokeArgs = string.Join(", ", parameters.Select(p => p.Name));
+        b.Line($"if (!_isScoped) return await InvokeScoped<object>({function.MethodName}, [{invokeArgs}]);");
         b.Line();
 
         return methodBlock;
@@ -61,14 +51,15 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
 
         switch (function.Kind)
         {
+            // OpenWorld is unknown: data sources and behaviors can call external systems.
             case AIFunctionKind.Get:
             case AIFunctionKind.List:
-                return new(ReadOnly: true, Destructive: null, Idempotent: true, OpenWorld: false, RequireApproval: false);
+                return new(ReadOnly: true, Destructive: null, Idempotent: true, OpenWorld: null, RequireApproval: false);
             case AIFunctionKind.Save:
                 // Without edit permission, save can only add new items.
-                return new(ReadOnly: false, Destructive: Model.SecurityInfo.IsEditAllowed(), Idempotent: false, OpenWorld: false, modelApproval);
+                return new(ReadOnly: false, Destructive: Model.SecurityInfo.IsEditAllowed(), Idempotent: false, OpenWorld: null, modelApproval);
             case AIFunctionKind.Delete:
-                return new(ReadOnly: false, Destructive: true, Idempotent: true, OpenWorld: false, modelApproval);
+                return new(ReadOnly: false, Destructive: true, Idempotent: true, OpenWorld: null, modelApproval);
             default:
                 var attr = function.Method!.GetAttribute<AIToolAttribute>()!;
                 return new(
@@ -80,10 +71,11 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
         }
     }
 
-    protected override void WriteAdditionalMembers(CSharpCodeBuilder b)
+    protected override void WriteAdditionalMembers(CSharpCodeBuilder b, IReadOnlyList<AIFunctionInfo> functions)
     {
         var className = $"{Model.Name}{ClassNameSuffix}";
-        var anyApproval = _functions.Any(f => f.Hints.RequireApproval);
+        var hintedFunctions = functions.Select(f => (Function: f, Hints: GetHints(f))).ToList();
+        var anyApproval = hintedFunctions.Any(f => f.Hints.RequireApproval);
 
         b.Line();
         using (b.Block("public static IReadOnlyList<AIFunction> CreateAIFunctions()"))
@@ -92,7 +84,7 @@ public class AIToolsClass(GeneratorServices services) : AIFunctionClassGenerator
             b.Line("[");
             using (b.Indented())
             {
-                foreach (var (function, hints) in _functions)
+                foreach (var (function, hints) in hintedFunctions)
                 {
                     var args = new List<string> { $"nameof({function.MethodName})", function.FunctionName.QuotedStringLiteralForCSharp() };
                     if (hints.ReadOnly is bool readOnly) args.Add($"readOnly: {Bool(readOnly)}");

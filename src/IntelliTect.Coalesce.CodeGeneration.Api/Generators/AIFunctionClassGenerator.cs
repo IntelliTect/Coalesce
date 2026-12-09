@@ -39,7 +39,13 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
     protected virtual IEnumerable<string> AdditionalNamespaces => [];
 
     /// <summary>Writes members of the generated class after its functions.</summary>
-    protected virtual void WriteAdditionalMembers(CSharpCodeBuilder b) { }
+    protected virtual void WriteAdditionalMembers(CSharpCodeBuilder b, IReadOnlyList<AIFunctionInfo> functions) { }
+
+    private IDisposable BeginFunction(CSharpCodeBuilder b, List<AIFunctionInfo> functions, AIFunctionInfo function, string? description, List<ParameterInfo> parameters)
+    {
+        functions.Add(function);
+        return WriteFunctionSignature(b, function, description, parameters);
+    }
 
     /// <summary>
     /// Writes a function's attributes and signature, and opens the block its body is written into.
@@ -128,8 +134,10 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
 
         if (dbContext is not null) b.Line($"protected {dbContext.FullyQualifiedName} Db => context.DbContext;");
 
-        WriteSaveFunction(b);
-        WriteDeleteFunction(b);
+        List<AIFunctionInfo> functions = [];
+
+        WriteSaveFunction(b, functions);
+        WriteDeleteFunction(b, functions);
 
         var dataSources = Model.ClientDataSources(Model.ReflectionRepository!).Where(ds => ds.HasAttribute<TAttribute>()).ToList();
         var hasMultipleDataSources = dataSources.Count > 1;
@@ -140,25 +148,25 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         )
         {
             hasMultipleDataSources |= dataSources.Count == 1;
-            WriteDataSourceGetItemFunction(b, null, hasMultipleDataSources);
-            WriteDataSourceListFunction(b, null, hasMultipleDataSources);
+            WriteDataSourceGetItemFunction(b, functions, null, hasMultipleDataSources);
+            WriteDataSourceListFunction(b, functions, null, hasMultipleDataSources);
         }
 
         foreach (var ds in dataSources)
         {
-            WriteDataSourceGetItemFunction(b, ds, hasMultipleDataSources);
-            WriteDataSourceListFunction(b, ds, hasMultipleDataSources);
+            WriteDataSourceGetItemFunction(b, functions, ds, hasMultipleDataSources);
+            WriteDataSourceListFunction(b, functions, ds, hasMultipleDataSources);
         }
 
         foreach (var method in FunctionMethods)
         {
-            WriteMethodFunction(b, method);
+            WriteMethodFunction(b, functions, method);
         }
 
-        WriteAdditionalMembers(b);
+        WriteAdditionalMembers(b, functions);
     }
 
-    private void WriteMethodFunction(CSharpCodeBuilder b, MethodViewModel method)
+    private void WriteMethodFunction(CSharpCodeBuilder b, List<AIFunctionInfo> functions, MethodViewModel method)
     {
         if (method.ResultType.IsFile)
         {
@@ -192,7 +200,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         }
 
         var description = GetDescription(method);
-        using var _ = WriteFunctionSignature(b, new(method.Name, GetMethodFunctionName(method), AIFunctionKind.Method, method), description, parameters);
+        using var _ = BeginFunction(b, functions, new(method.Name, GetMethodFunctionName(method), AIFunctionKind.Method, method), description, parameters);
 
         WriteMethodViewModelVar(b, method);
         b.Line($"if (!_method.SecurityInfo.IsExecuteAllowed(User)) return new {method.ApiActionReturnTypeDeclaration}(errorMessage: \"Unauthorized\");");
@@ -239,7 +247,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
 
     // future: add flags to KPA to enable/disable specific actions (read, list, ...?)
 
-    private void WriteDataSourceGetItemFunction(CSharpCodeBuilder b, ClassViewModel? ds, bool hasMultipleDataSources)
+    private void WriteDataSourceGetItemFunction(CSharpCodeBuilder b, List<AIFunctionInfo> functions, ClassViewModel? ds, bool hasMultipleDataSources)
     {
         string? description;
         string dsName;
@@ -267,7 +275,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         var methodName = hasMultipleDataSources ? $"Get{Model.Name}{dsName}" : $"Get{Model.Name}";
 
         var descriptionAttrPart = string.IsNullOrWhiteSpace(description) ? "" : " " + description.TrimEnd('.', ' ') + ".";
-        using var _ = WriteFunctionSignature(b, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.Get),
+        using var _ = BeginFunction(b, functions, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.Get),
             $"Gets a {Model.DisplayName} by its {Model.PrimaryKey.Name} value.{descriptionAttrPart}", parameters);
 
         b.Line("if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return \"Unauthorized.\";");
@@ -286,7 +294,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         b.Line($"return await _dataSource.GetMappedItemAsync<{Model.ResponseDtoTypeName}>({pkVar}, _dataSourceParams);");
     }
 
-    private void WriteDataSourceListFunction(CSharpCodeBuilder b, ClassViewModel? ds, bool hasMultipleDataSources)
+    private void WriteDataSourceListFunction(CSharpCodeBuilder b, List<AIFunctionInfo> functions, ClassViewModel? ds, bool hasMultipleDataSources)
     {
         string? description;
         string dsName;
@@ -329,7 +337,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         var resultType = $"ListResult<{Model.ResponseDtoTypeName}>";
 
         var descriptionAttrPart = string.IsNullOrWhiteSpace(description) ? "" : " " + description.TrimEnd('.', ' ') + ".";
-        using var _ = WriteFunctionSignature(b, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.List),
+        using var _ = BeginFunction(b, functions, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.List),
             $"Lists {Model.DisplayName} records.{descriptionAttrPart}", allParameters);
 
         b.Line($"if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return new {resultType}(errorMessage: \"Unauthorized.\");");
@@ -367,7 +375,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         b.Line($"return await _dataSource.GetMappedListAsync<{Model.ResponseDtoTypeName}>(_listParams);");
     }
 
-    private void WriteSaveFunction(CSharpCodeBuilder b)
+    private void WriteSaveFunction(CSharpCodeBuilder b, List<AIFunctionInfo> functions)
     {
         if (!Model.SecurityInfo.IsSaveAllowed()) return;
 
@@ -387,7 +395,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
                 : "Provide the value of all fields, even those that are not being changed.")
         };
 
-        using var _ = WriteFunctionSignature(b, new($"Save{Model.Name}", $"Save{Model.Name}".ToSnakeCase(), AIFunctionKind.Save),
+        using var _ = BeginFunction(b, functions, new($"Save{Model.Name}", $"Save{Model.Name}".ToSnakeCase(), AIFunctionKind.Save),
             string.Concat(descriptionParts), parameters);
 
         WriteDefaultDataSourceAndBehaviors(b);
@@ -403,7 +411,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         b.Line($"return await behaviors.SaveAsync<{Model.ParameterDtoTypeName}, {Model.ResponseDtoTypeName}>(dto, dataSource, new DataSourceParameters());");
     }
 
-    private void WriteDeleteFunction(CSharpCodeBuilder b)
+    private void WriteDeleteFunction(CSharpCodeBuilder b, List<AIFunctionInfo> functions)
     {
         if (!Model.SecurityInfo.IsDeleteAllowed()) return;
 
@@ -415,7 +423,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             new(Model.PrimaryKey.Type.FullyQualifiedName, pkVar)
         };
 
-        using var _ = WriteFunctionSignature(b, new($"Delete{Model.Name}", $"Delete{Model.Name}".ToSnakeCase(), AIFunctionKind.Delete),
+        using var _ = BeginFunction(b, functions, new($"Delete{Model.Name}", $"Delete{Model.Name}".ToSnakeCase(), AIFunctionKind.Delete),
             $"Deletes an existing {Model.DisplayName}.", parameters);
 
         WriteDefaultDataSourceAndBehaviors(b);

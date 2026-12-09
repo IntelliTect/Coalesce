@@ -30,7 +30,7 @@ public abstract class AIToolsBase<T>(CrudContext context)
     /// <summary>
     /// Invokes a tool on a new instance of this class in a new service scope, after <see cref="CoalesceOptions.OnAIToolExecuting"/>.
     /// </summary>
-    protected async Task<TResult> InvokeScoped<TResult>(Delegate action, params object?[] args)
+    protected async Task<TResult> InvokeScoped<TResult>(Delegate action, object?[] args)
     {
         // A scope per call keeps state like DbContext change tracking from being shared between the model's calls.
         await using var scope = ServiceProvider.CreateAsyncScope();

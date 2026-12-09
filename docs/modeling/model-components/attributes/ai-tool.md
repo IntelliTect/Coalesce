@@ -80,7 +80,7 @@ public bool Destructive { get; set; }
 public bool Idempotent { get; set; }
 public bool OpenWorld { get; set; }" />
 
-**Methods only.** [Hints](#tool-hints) about what the method's tool does. A hint that isn't set is left out.
+**Methods only.** [Hints](#tool-hints) about what the method's tool does. A hint that isn't set is left out. Setting them on a model or data source class is a validation error, as is `RequireApproval` on a data source.
 
 ## Tool Hints
 
@@ -88,10 +88,12 @@ Each generated `AIFunction` carries hints about what its tool does in its `Addit
 
 | Tool | readOnly | destructive | idempotent | openWorld |
 |-|-|-|-|-|
-| get, list | `true` | | `true` | `false` |
-| save | `false` | `true`, or `false` if editing is denied | `false` | `false` |
-| delete | `false` | `true` | `true` | `false` |
+| get, list | `true` | | `true` | |
+| save | `false` | `true`, or `false` if editing is denied | `false` | |
+| delete | `false` | `true` | `true` | |
 | method | from `[AITool]` | from `[AITool]` | from `[AITool]` | from `[AITool]` |
+
+`openWorld` is left out for CRUD and data source tools, because data sources and behaviors can call external systems.
 
 Microsoft.Extensions.AI doesn't use these hints itself. An MCP server can pass them on to its clients:
 
@@ -105,9 +107,11 @@ McpServerTool.Create(function, new McpServerToolCreateOptions
 });
 ```
 
+An MCP server doesn't ask for [approval](#approval): it runs an `ApprovalRequiredAIFunction` like any other tool. Leave those tools out of the server, or rely on the MCP client to confirm calls to destructive tools.
+
 ## Approval
 
-Tools that require approval are wrapped in `ApprovalRequiredAIFunction`. When the model calls one, `FunctionInvokingChatClient`, which Agent Framework's `ChatClientAgent` uses, returns a `ToolApprovalRequestContent` instead of running the tool. The app must show it to the user and send back their response. See [tool approval](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval) in the Agent Framework documentation.
+Tools that require approval are wrapped in `ApprovalRequiredAIFunction`. When the model calls one, `FunctionInvokingChatClient`, which Agent Framework's `ChatClientAgent` uses, returns a `ToolApprovalRequestContent` instead of running the tool. The app must show it to the user and send back their response. See [tool approval](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval) in the Agent Framework documentation. Approval only happens through `FunctionInvokingChatClient`; invoking the function directly, or through an MCP server, runs it without asking.
 
 The template's AI chat doesn't handle approval requests.
 

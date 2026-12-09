@@ -166,7 +166,23 @@ public static class CoalesceServiceCollectionExtensions
     {
         if (services == null) throw new ArgumentNullException(nameof(services));
 
-        var toolsTypes = assembly.GetTypes().Where(t =>
+        if (services.Any(d => !d.IsKeyedService && d.ImplementationInstance is AIToolsAssembly registered && registered.Assembly == assembly))
+        {
+            return services;
+        }
+        services.AddSingleton(new AIToolsAssembly(assembly));
+
+        Type?[] types;
+        try
+        {
+            types = assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            types = ex.Types;
+        }
+
+        var toolsTypes = types.OfType<Type>().Where(t =>
             t.BaseType is { IsGenericType: true } baseType && baseType.GetGenericTypeDefinition() == typeof(AIToolsBase<>));
 
         foreach (var toolsType in toolsTypes)
@@ -192,6 +208,8 @@ public static class CoalesceServiceCollectionExtensions
             throw new InvalidOperationException($"{type} does not derive from Microsoft.Extensions.AI.AITool.");
         }
     }
+
+    private sealed record AIToolsAssembly(Assembly Assembly);
 
     private class ConfigureMvc : IConfigureOptions<MvcOptions>
     {

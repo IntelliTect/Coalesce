@@ -29,9 +29,7 @@ public sealed class AIToolAttribute : Attribute, IAIFunctionAttribute
     /// <summary>Model classes only. Exposes get and list operations of the model's default data source as tools.</summary>
     public bool DefaultDataSourceEnabled { get; set; }
 
-    /// <summary>
-    /// On a method, requires the user's approval before its tool runs. On a model class, applies to its save and delete tools.
-    /// </summary>
+    /// <summary>Requires the user's approval before the tool runs.</summary>
     public bool RequireApproval { get; set; }
 
     /// <summary>Methods only. Hints that the tool doesn't change any data (MCP <c>readOnlyHint</c>).</summary>

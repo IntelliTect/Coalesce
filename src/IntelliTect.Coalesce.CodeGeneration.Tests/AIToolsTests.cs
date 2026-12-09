@@ -90,6 +90,34 @@ public class AIToolsTests
     }
 
     [Test]
+    public async Task Invoke_PassesSingleArrayArgument()
+    {
+        using var fixture = new Fixture();
+        var function = GetFunction(ComplexModelToolsType, "complex_model_method_with_string_array_parameter_and_return");
+
+        var result = await function.InvokeAsync(new AIFunctionArguments
+        {
+            ["strings"] = JsonElement.Parse("""["a","b"]"""),
+            Services = fixture.Services,
+        });
+
+        await Assert.That(((JsonElement)result!).GetProperty("Object").EnumerateArray().Select(e => e.GetString()))
+            .IsEquivalentTo(["a", "b"]);
+    }
+
+    [Test]
+    public async Task AddCoalesceAITools_IgnoresRepeatedCalls()
+    {
+        var services = new ServiceCollection();
+        services.AddCoalesceAITools(CodeGenTestBase.WebAssembly.Value);
+        var count = services.Count;
+
+        services.AddCoalesceAITools(CodeGenTestBase.WebAssembly.Value);
+
+        await Assert.That(services.Count).IsEqualTo(count);
+    }
+
+    [Test]
     public async Task CreateAIFunctions_SetsHintsAndApproval()
     {
         var functions = ((IReadOnlyList<AIFunction>)ComplexModelToolsType.GetMethod("CreateAIFunctions")!.Invoke(null, null)!)
@@ -100,7 +128,7 @@ public class AIToolsTests
         await Assert.That(save.AdditionalProperties[AIToolsBase.ReadOnlyHintKey]).IsEqualTo(false);
         await Assert.That(save.AdditionalProperties[AIToolsBase.DestructiveHintKey]).IsEqualTo(true);
         await Assert.That(save.AdditionalProperties[AIToolsBase.IdempotentHintKey]).IsEqualTo(false);
-        await Assert.That(save.AdditionalProperties[AIToolsBase.OpenWorldHintKey]).IsEqualTo(false);
+        await Assert.That(save.AdditionalProperties.ContainsKey(AIToolsBase.OpenWorldHintKey)).IsFalse();
 
         var delete = functions["delete_complex_model"];
         await Assert.That(delete).IsTypeOf<ApprovalRequiredAIFunction>();

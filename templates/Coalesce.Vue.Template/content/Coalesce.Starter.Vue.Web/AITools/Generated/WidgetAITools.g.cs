@@ -26,7 +26,7 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
         [Description("The values to update. Only provide value of the fields that need to be changed.")]
         WidgetParameter dto)
     {
-        if (!_isScoped) return await InvokeScoped<object>(SaveWidget, dto);
+        if (!_isScoped) return await InvokeScoped<object>(SaveWidget, [dto]);
 
         var dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Starter.Vue.Data.Models.Widget, Coalesce.Starter.Vue.Data.Models.Widget>();
         var behaviors = behaviorsFactory.GetBehaviors<Coalesce.Starter.Vue.Data.Models.Widget>(GeneratedForClassViewModel);
@@ -43,7 +43,7 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
     public async Task<object> DeleteWidget(
         int widgetId)
     {
-        if (!_isScoped) return await InvokeScoped<object>(DeleteWidget, widgetId);
+        if (!_isScoped) return await InvokeScoped<object>(DeleteWidget, [widgetId]);
 
         var dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Starter.Vue.Data.Models.Widget, Coalesce.Starter.Vue.Data.Models.Widget>();
         var behaviors = behaviorsFactory.GetBehaviors<Coalesce.Starter.Vue.Data.Models.Widget>(GeneratedForClassViewModel);
@@ -57,7 +57,7 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
     public async Task<object> GetWidget(
         int widgetId)
     {
-        if (!_isScoped) return await InvokeScoped<object>(GetWidget, widgetId);
+        if (!_isScoped) return await InvokeScoped<object>(GetWidget, [widgetId]);
 
         if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return "Unauthorized.";
 
@@ -77,7 +77,7 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
         [Description("Leave empty if you need whole objects, or provide any of these field names to trim the response: WidgetId,Name,Category,InventedOn,ModifiedBy,ModifiedById,ModifiedOn,CreatedBy,CreatedById,CreatedOn")]
         string[] fields)
     {
-        if (!_isScoped) return await InvokeScoped<object>(ListWidget, search, page, countOnly, fields);
+        if (!_isScoped) return await InvokeScoped<object>(ListWidget, [search, page, countOnly, fields]);
 
         if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return new ListResult<WidgetResponse>(errorMessage: "Unauthorized.");
 
@@ -97,10 +97,10 @@ public class WidgetAITools(CrudContext<Coalesce.Starter.Vue.Data.AppDbContext> c
     {
         return
         [
-            CreateAIFunction(nameof(SaveWidget), "save_widget", readOnly: false, destructive: true, idempotent: false, openWorld: false),
-            CreateAIFunction(nameof(DeleteWidget), "delete_widget", readOnly: false, destructive: true, idempotent: true, openWorld: false),
-            CreateAIFunction(nameof(GetWidget), "get_widget", readOnly: true, idempotent: true, openWorld: false),
-            CreateAIFunction(nameof(ListWidget), "list_widget", readOnly: true, idempotent: true, openWorld: false),
+            CreateAIFunction(nameof(SaveWidget), "save_widget", readOnly: false, destructive: true, idempotent: false),
+            CreateAIFunction(nameof(DeleteWidget), "delete_widget", readOnly: false, destructive: true, idempotent: true),
+            CreateAIFunction(nameof(GetWidget), "get_widget", readOnly: true, idempotent: true),
+            CreateAIFunction(nameof(ListWidget), "list_widget", readOnly: true, idempotent: true),
         ];
 
         static AIFunction CreateAIFunction(string methodName, string name, bool? readOnly = null, bool? destructive = null, bool? idempotent = null, bool? openWorld = null)

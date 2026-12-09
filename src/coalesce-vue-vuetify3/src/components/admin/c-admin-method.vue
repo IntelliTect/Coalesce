@@ -618,7 +618,8 @@ function downloadFileResult() {
     line-height: 20px;
   }
   .v-btn {
-    margin-top: 4px;
+    // Centered on the first line: the 40px button is 20px taller than the line.
+    margin-top: $label-offset - 10px;
   }
 }
 

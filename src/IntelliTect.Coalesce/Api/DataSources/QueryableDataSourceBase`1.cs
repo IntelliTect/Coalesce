@@ -209,7 +209,18 @@ public abstract class QueryableDataSourceBase<T>
         }
         else if (propType.IsString)
         {
-            if (value.Contains("*"))
+            if (value.Trim().Equals("null", StringComparison.InvariantCultureIgnoreCase))
+            {
+                return query.WhereExpression(it =>
+                {
+                    var propExpr = it.Prop(prop);
+                    return Expression.OrElse(
+                        Expression.Equal(propExpr, Expression.Constant(null, typeof(string))),
+                        Expression.Equal(propExpr, Expression.Constant(""))
+                    );
+                });
+            }
+            else if (value.Contains("*"))
             {
                 return query.WhereExpression(it => it
                     .Prop(prop)

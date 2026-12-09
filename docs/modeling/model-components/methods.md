@@ -368,41 +368,58 @@ Coalesce supports exposing file downloads via custom methods. Simply return a `I
 
 ### Consuming file downloads
 
-There are a few conveniences for easily consuming downloaded files from your custom pages.
+The [API caller](/stacks/vue/layers/api-clients.md#api-callers) of a file-returning method offers three ways to get the file:
 
+| | Link to `url` | Invoke and use `result` | `download()` |
+|-|-|-|-|
+| Suits | `<img>` and `<video>` sources, plain links | Previewing or processing the file in the page | Saving a file that takes a while to generate |
+| File held in memory | No | Yes | No |
+| `isLoading` and errors | None | For the whole request | Until the server starts sending the file |
+| HTTP methods | GET | Any | GET, POST |
+| Authentication | Cookies | Same as any API call | Cookies |
+| Other limits | | | API on the same origin as the page; no file parameters |
 
-The [API Callers](/stacks/vue/layers/api-clients.md#api-callers) have a property `url`. This can be provided directly to your HTML template, with the browser invoking the endpoint automatically.
+The examples below use this view model:
 
 ```ts
 import { PersonViewModel } from "@/viewmodels.g";
 
-var viewModel = new PersonViewModel();
-viewModel.$load(1);
+const viewModel = new PersonViewModel();
+await viewModel.$load(1);
 ```
+
+#### Link to `url`
+
+The caller's [`url`](/stacks/vue/layers/api-clients.md#url) is the endpoint's URL, arguments included. Give it to an element, and the browser requests the file itself. A link to it is an ordinary link, so it can also be opened in a new tab or copied.
 
 ```vue-html
 <img :src="viewModel.downloadPicture.url" />
+<a :href="viewModel.downloadPicture.url" download>Download</a>
 ```
 
----
+#### Invoke and use `result`
 
-Alternatively, the [API Callers](/stacks/vue/layers/api-clients.md#api-callers) for file-returning methods have a method `getResultObjectUrl(vue)`. If the method was invoked programmatically (i.e. via `caller()`, `caller.invoke()`, or `caller.invokeWithArgs()`), this method returns an [Object URL](https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL) that can be set as the `src` of an `image` or `video` HTML tag.
+Invoking the method (`caller()`, `caller.invoke()`, or `caller.invokeWithArgs()`) loads the file into `caller.result` as a `File`. [`getResultObjectUrl()`](/stacks/vue/layers/api-clients.md#getresultobjecturl) returns an [Object URL](https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL) for it, to display it or to save it with a link. Saving only starts once the whole file has arrived.
 
 ```ts
-import { PersonViewModel } from "@/viewmodels.g";
-
-var viewModel = new PersonViewModel();
-await viewModel.$load(1);
 await viewModel.downloadPicture();
 ```
 
 ```vue-html
-<img :src="viewModel.downloadPicture.getResultObjectUrl()" />
+<template v-if="viewModel.downloadPicture.result">
+  <img :src="viewModel.downloadPicture.getResultObjectUrl()" />
+  <a
+    :href="viewModel.downloadPicture.getResultObjectUrl()"
+    :download="viewModel.downloadPicture.result.name"
+  >
+    Save
+  </a>
+</template>
 ```
 
----
+#### `download()`
 
-To save a file to disk, use the [`download()` or `downloadWithArgs()`](/stacks/vue/layers/api-clients.md#download) methods on the API caller. The caller's `isLoading` stays true until the server starts sending the file, so a file that takes a while to generate shows a loading state. The browser then downloads the file natively, without loading it into memory.
+[`download()` or `downloadWithArgs()`](/stacks/vue/layers/api-clients.md#download) has the browser download the file natively, while `isLoading` stays true until the server starts sending it. Errors set `wasSuccessful` and `message` as usual.
 
 ```vue-html
 <v-btn

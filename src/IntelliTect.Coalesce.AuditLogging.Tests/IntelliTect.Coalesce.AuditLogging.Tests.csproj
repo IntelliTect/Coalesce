@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\IntelliTect.Coalesce.AuditLogging\IntelliTect.Coalesce.AuditLogging.csproj" />
+    <ProjectReference Include="..\IntelliTect.Coalesce.Testing\IntelliTect.Coalesce.Testing.csproj" />
   </ItemGroup>
 
 </Project>

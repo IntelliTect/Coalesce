@@ -1,44 +1,23 @@
+using IntelliTect.Coalesce.Testing.Util;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace IntelliTect.Coalesce.MultiTenancy.Tests;
 
 /// <summary>
-/// Tests using SQL Server (LocalDB) — validates real relational behavior with composite PKs.
-/// Skips gracefully if LocalDB is not available.
+/// Tests using SQL Server — validates real relational behavior with composite PKs.
 /// </summary>
 [NotInParallel]
 public class SqlServerMultiTenancyTests
 {
-    private static readonly string SqlServerConnString =
-        $"Server=(localdb)\\MSSQLLocalDB;Database=CoalesceMultiTenancyTestsNet{Environment.Version.Major};Trusted_Connection=True;Timeout=5";
-
     private TestDbContext BuildDbContext(string tenantId)
     {
         var opts = new DbContextOptionsBuilder<TestDbContext>()
-            .UseSqlServer(SqlServerConnString)
+            .UseSqlServer(SqlServerTestDatabase.ConnectionString("CoalesceMultiTenancyTests"))
             .Options;
 
         var db = new TestDbContext(opts) { CurrentTenantId = tenantId };
-        try
-        {
-            db.Database.EnsureDeleted();
-            db.Database.EnsureCreated();
-        }
-        catch (SqlException ex) when (
-            ex.Number == 53
-            || ex.Message.Contains("Could not open a connection to SQL Server")
-            || ex.Message.Contains("The server was not found or was not accessible")
-        )
-        {
-            TUnit.Core.Skip.Test(ex.Message);
-        }
-        catch (PlatformNotSupportedException ex) when (
-            ex.Message.Contains("LocalDB is not supported on this platform")
-        )
-        {
-            TUnit.Core.Skip.Test(ex.Message);
-        }
+        SqlServerTestDatabase.Recreate(db);
         return db;
     }
 

@@ -1,6 +1,6 @@
 <template>
   <div class="c-list-page-size">
-    <span class="d-none d-sm-inline-block"> Page Size </span>
+    <span class="c-list-page-size--label"> Page Size </span>
 
     <!-- Title on its own element because vuetify doesn't 
     seem to want to accept a title on v-select? -->
@@ -55,6 +55,8 @@ const selectBinds = computed((): any => {
 </script>
 
 <style lang="scss">
+@use "../../variables" as *;
+
 .c-list-page-size {
   display: flex;
   align-items: center;
@@ -66,6 +68,12 @@ const selectBinds = computed((): any => {
 
   .c-list-page-size--dropdown {
     max-width: 110px;
+  }
+  // Phones label the select instead.
+  @media (max-width: #{$breakpoint-sm - 0.02px}) {
+    > .c-list-page-size--label {
+      display: none;
+    }
   }
 }
 </style>

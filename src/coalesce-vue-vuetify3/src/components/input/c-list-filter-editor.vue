@@ -11,7 +11,7 @@
         density="compact"
         variant="outlined"
         divided
-        class="mb-3"
+        class="c-list-filter-editor--ops"
       >
         <v-btn value="is" size="small">Is</v-btn>
         <v-btn value="starts" size="small">Starts with</v-btn>
@@ -48,7 +48,7 @@
         density="compact"
         variant="outlined"
         divided
-        class="mb-3"
+        class="c-list-filter-editor--ops"
       >
         <v-btn value="is" size="small">{{
           kind == "date" ? "On" : "Is"
@@ -221,6 +221,9 @@ const dateValue = computed({
 
 <style lang="scss">
 .c-list-filter-editor {
+  .c-list-filter-editor--ops {
+    margin-bottom: 12px;
+  }
   // Many picked records scroll inside the field instead of growing the editor.
   .c-select .v-field__input {
     max-height: 120px;

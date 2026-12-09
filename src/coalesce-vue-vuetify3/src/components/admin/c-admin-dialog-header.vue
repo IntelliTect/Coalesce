@@ -10,7 +10,7 @@
       @click="emit('close')"
     />
   </v-card-title>
-  <v-card-subtitle v-if="subtitle" class="pb-2">
+  <v-card-subtitle v-if="subtitle" class="c-admin-dialog-header--subtitle">
     {{ subtitle }}
   </v-card-subtitle>
   <v-divider />

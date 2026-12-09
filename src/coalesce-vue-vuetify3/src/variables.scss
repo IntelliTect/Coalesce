@@ -2,6 +2,10 @@
 
 $border: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 
+// Vuetify's default breakpoints. Below them, `@media (max-width: $breakpoint-sm - 0.02px)`.
+$breakpoint-sm: 600px;
+$breakpoint-md: 960px;
+
 // Compact inputs, and the label offset that centers a 20px line of label text against one.
 $input-height: 40px;
 $label-offset: ($input-height - 20px) * 0.5;

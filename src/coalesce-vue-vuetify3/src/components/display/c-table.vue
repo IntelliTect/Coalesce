@@ -12,11 +12,7 @@
       progress-absolute
       :fill-height="fillHeight"
     >
-      <v-table
-        style="--v-table-header-height: 40px"
-        :fixed-header="fillHeight || undefined"
-        v-bind="tableProps"
-      >
+      <v-table :fixed-header="fillHeight || undefined" v-bind="tableProps">
         <thead>
           <tr>
             <th
@@ -430,6 +426,9 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     }
   }
 
+  .v-table {
+    --v-table-header-height: 40px;
+  }
   th {
     vertical-align: bottom;
     .v-icon {

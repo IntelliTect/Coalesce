@@ -140,7 +140,7 @@
             class="c-admin-table--actions"
           >
             <v-defaults-provider :defaults="rowActionDefaults">
-              <div class="d-flex flex-nowrap text-no-wrap ga-1" no-gutters>
+              <div class="c-admin-table--row-actions">
                 <slot
                   name="row-actions"
                   :model="item"
@@ -577,6 +577,11 @@ onMounted(() => {
   }
 
   .c-table thead th {
+    white-space: nowrap;
+  }
+  .c-admin-table--row-actions {
+    display: flex;
+    gap: 4px;
     white-space: nowrap;
   }
   // Centers the last row icon over the footer's next-page arrow, in both modes.

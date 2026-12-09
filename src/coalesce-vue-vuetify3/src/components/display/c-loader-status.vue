@@ -48,7 +48,7 @@
               <v-btn
                 v-if="retryLoaders.length"
                 variant="outlined"
-                class="ml-2"
+                class="c-loader-status--retry"
                 prepend-icon="$loading"
                 @click="handleRetry"
               >
@@ -479,6 +479,9 @@ defineExpose({ loaderFlags });
     ul {
       padding-left: 20px;
     }
+  }
+  .c-loader-status--retry {
+    margin-left: 8px;
   }
 
   // Common styles for all messages

@@ -13,7 +13,7 @@
 
     Page
     <v-text-field
-      class="pt-0 d-none d-sm-inline-block current-page"
+      class="current-page"
       type="number"
       min="1"
       :max="list.$load.pageCount === -1 ? null : list.$load.pageCount"
@@ -25,7 +25,9 @@
       title="Current Page Number"
       @update:model-value="list.$page = +$event"
     ></v-text-field>
-    <span class="text-no-wrap hidden-sm-and-up">{{ list.$effectivePage }}</span>
+    <span class="c-list-page--number text-no-wrap">{{
+      list.$effectivePage
+    }}</span>
     <span
       v-if="list.$load.pageCount !== -1"
       class="c-list-page--count text-no-wrap"
@@ -52,6 +54,8 @@ defineProps<{ list: ListViewModel }>();
 </script>
 
 <style lang="scss">
+@use "../../variables" as *;
+
 .c-list-page {
   display: flex;
   align-items: center;
@@ -61,6 +65,17 @@ defineProps<{ list: ListViewModel }>();
   }
   > .c-list-page--count {
     margin-left: 0;
+  }
+  > .c-list-page--number {
+    display: none;
+  }
+  @media (max-width: #{$breakpoint-sm - 0.02px}) {
+    > .current-page {
+      display: none;
+    }
+    > .c-list-page--number {
+      display: inline;
+    }
   }
 
   .current-page {

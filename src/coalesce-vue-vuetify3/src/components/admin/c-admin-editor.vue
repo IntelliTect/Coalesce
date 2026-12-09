@@ -21,11 +21,11 @@
           {{ metadata.displayName }}
         </v-toolbar-title>
 
-        <v-divider class="ml-4 my-0" vertical></v-divider>
+        <v-divider class="c-admin-editor--title-divider" vertical></v-divider>
 
         <v-toolbar-title
           v-if="hasPk"
-          class="c-admin-card-title c-admin-card-title--secondary hidden-xs"
+          class="c-admin-card-title c-admin-card-title--secondary c-admin-editor--record-name"
         >
           <c-display :model="model"></c-display>
         </v-toolbar-title>
@@ -55,7 +55,7 @@
       </slot>
     </div>
 
-    <v-card-text class="pt-2 c-admin-form">
+    <v-card-text class="c-admin-editor--form c-admin-form">
       <c-loader-status
         :loaders="{
           [!showContent ? 'no-initial-content' : 'no-error-content']: [
@@ -78,7 +78,7 @@
               <div class="c-admin-editor--label-col c-admin-form--label">
                 <i
                   v-if="prop.createOnly && !isPropReadOnly(prop, model)"
-                  class="fa fa-asterisk pr-1"
+                  class="fa fa-asterisk c-admin-editor--create-only"
                   title="Field cannot be changed after save"
                 ></i>
                 {{ prop.displayName }}
@@ -212,7 +212,7 @@
           <c-display
             :value="lastSavedAt"
             :format="{ distance: true, addSuffix: true, includeSeconds: true }"
-            class="ml-1"
+            class="c-admin-editor--autosave-time"
           />
         </template>
         <template v-else> Auto-save enabled </template>
@@ -366,14 +366,14 @@ const showProps = computed(() => {
     > a,
     > span {
       display: inline-block;
-      padding-top: $label-offset !important;
+      padding-top: $label-offset;
     }
   }
 }
 .c-admin-editor--aux-col {
   align-self: flex-start;
   padding-top: 2px;
-  padding-left: 12px !important;
+  padding-left: 12px;
 }
 .c-admin-editor--img-preview img {
   max-width: 100px;
@@ -385,7 +385,24 @@ const showProps = computed(() => {
   justify-content: center;
   margin-right: 4px;
   .v-icon {
-    margin: 0 !important;
+    margin: 0;
   }
+}
+@media (max-width: #{$breakpoint-sm - 0.02px}) {
+  .c-admin-editor--record-name {
+    display: none;
+  }
+}
+.c-admin-editor--title-divider {
+  margin-inline-start: 16px;
+}
+.c-admin-editor > .c-admin-editor--form {
+  padding-top: 8px;
+}
+.c-admin-editor--create-only {
+  padding-right: 4px;
+}
+.c-admin-editor--autosave-time {
+  margin-left: 4px;
 }
 </style>

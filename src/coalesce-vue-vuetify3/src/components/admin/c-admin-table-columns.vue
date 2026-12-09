@@ -13,7 +13,7 @@
     <template #prepend="{ item }">
       <v-checkbox-btn
         density="compact"
-        class="mr-2"
+        class="c-admin-table-columns--check"
         :aria-label="`Show ${item.displayName}`"
         :model-value="selectedColumns?.includes(item.name) ?? false"
       />
@@ -76,3 +76,9 @@ function toggle(name: string) {
     : [...current, name];
 }
 </script>
+
+<style lang="scss">
+.c-admin-table-columns--check {
+  margin-inline-end: 8px;
+}
+</style>

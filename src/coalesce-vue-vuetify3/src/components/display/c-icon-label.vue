@@ -6,10 +6,10 @@
     floating
     color="secondary"
   >
-    <v-icon :start="$vuetify.display.mdAndUp">{{ icon }}</v-icon>
+    <v-icon class="c-icon-label--icon">{{ icon }}</v-icon>
   </v-badge>
-  <v-icon v-else :start="$vuetify.display.mdAndUp">{{ icon }}</v-icon>
-  <span class="hidden-sm-and-down">{{ label }}</span>
+  <v-icon v-else class="c-icon-label--icon">{{ icon }}</v-icon>
+  <span class="c-icon-label--text">{{ label }}</span>
 </template>
 
 <script setup lang="ts">
@@ -23,3 +23,20 @@ defineProps<{
   badge?: number;
 }>();
 </script>
+
+<style lang="scss">
+@use "../../variables" as *;
+
+// The spacing Vuetify gives a button's start icon.
+.c-icon-label--icon {
+  margin-inline: calc(var(--v-btn-height) / -9) calc(var(--v-btn-height) / 4.5);
+}
+@media (max-width: #{$breakpoint-md - 0.02px}) {
+  .c-icon-label--icon {
+    margin-inline: 0;
+  }
+  .c-icon-label--text {
+    display: none;
+  }
+}
+</style>

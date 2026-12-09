@@ -170,18 +170,18 @@
                 v-if="caller.result.type.indexOf('image') >= 0"
                 :src="caller.getResultObjectUrl(instance.proxy)"
                 :alt="caller.result.name"
-                class="elevation-1 mt-2"
-                style="max-width: 100%"
+                class="c-method--result-preview"
               />
               <video
                 v-else-if="caller.result.type.indexOf('video') >= 0"
                 :src="caller.getResultObjectUrl(instance.proxy)"
                 :alt="caller.result.name"
-                class="elevation-1 mt-2"
+                class="c-method--result-preview"
                 controls
-                style="max-width: 100%"
               />
-              <pre v-else class="mt-2">Unable to show preview.</pre>
+              <pre v-else class="c-method--result-preview">
+Unable to show preview.</pre
+              >
             </template>
           </div>
 
@@ -565,13 +565,12 @@ function downloadFileResult() {
     z-index: 1;
     background: rgb(var(--v-theme-surface));
   }
-  th:first-child,
-  td:first-child {
-    padding-left: var(--c-method-inset, 16px) !important;
+  // As specific as Vuetify's own cell padding rule.
+  > .v-table__wrapper > table > * > tr > :first-child {
+    padding-left: var(--c-method-inset, 16px);
   }
-  th:last-child,
-  td:last-child {
-    padding-right: var(--c-method-inset, 16px) !important;
+  > .v-table__wrapper > table > * > tr > :last-child {
+    padding-right: var(--c-method-inset, 16px);
   }
   a {
     text-decoration: none;
@@ -628,6 +627,14 @@ function downloadFileResult() {
   word-break: break-word;
 }
 .c-method--result-null {
-  color: #999;
+  color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity));
+}
+.c-method--result-preview {
+  max-width: 100%;
+  margin-top: 8px;
+}
+:is(img, video).c-method--result-preview {
+  border: $border;
+  border-radius: 4px;
 }
 </style>

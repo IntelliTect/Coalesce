@@ -47,7 +47,7 @@
                     .map((t) => t.name)
                 "
                 label="Entity Type"
-                style="width: 150px"
+                class="c-audit-logs--filter-type"
                 :clearable="!!filter.type"
                 :list-props="{ density: 'compact' }"
                 @click:clear="$nextTick(() => delete filter.type)"
@@ -56,14 +56,14 @@
               <v-text-field
                 v-model="filter.keyValue"
                 label="Key Value"
-                style="width: 150px"
+                class="c-audit-logs--filter-key"
                 @click:clear="$nextTick(() => (filter.keyValue = ''))"
               />
 
               <c-input
                 v-model="filter.state"
                 :for="listVm.$metadata.props.state"
-                style="min-width: 210px; max-width: 210px"
+                class="c-audit-logs--filter-state"
                 @click:clear="$nextTick(() => (filter.state = ''))"
               />
 
@@ -72,7 +72,7 @@
                 v-model:key-value="filter[userPropMeta.foreignKey.name]"
                 :for="userPropMeta"
                 clearable
-                style="width: 240px"
+                class="c-audit-logs--filter-user"
                 @click:clear="
                   $nextTick(
                     () => (filter[(userPropMeta as any).foreignKey.name] = ''),
@@ -119,7 +119,7 @@
                     :model="auditLog"
                     element="div"
                     for="date"
-                    class="text-no-wrap text-caption d-block"
+                    class="text-no-wrap text-caption"
                     format="M/dd/yy h:mm:ss a z"
                     :title="
                       [
@@ -148,15 +148,9 @@
 
                 <td class="c-audit-logs--column-entity">
                   <pre title="Entity Type">{{ auditLog.type }}</pre>
-                  <pre
-                    style="
-                      white-space: break-spaces;
-                      display: inline-block;
-                      vertical-align: top;
-                    "
-                    title="Entity Key"
-                    >{{ auditLog.keyValue }}</pre
-                  >
+                  <pre class="c-audit-logs--entity-key" title="Entity Key">{{
+                    auditLog.keyValue
+                  }}</pre>
                   <div
                     v-if="auditLog.description"
                     class="c-audit-logs--entry-desc text-grey"
@@ -550,9 +544,9 @@ defineExpose({
 @use "../../variables" as *;
 
 @mixin small {
-  font-size: 0.75rem !important;
+  font-size: 0.75rem;
   font-weight: 400;
-  letter-spacing: 0.0333333333em !important;
+  letter-spacing: 0.0333333333em;
   line-height: 1rem;
 }
 
@@ -582,11 +576,30 @@ defineExpose({
   flex-wrap: wrap;
   flex: 1 1 auto;
   gap: 8px 16px;
+
+  .c-audit-logs--filter-type,
+  .c-audit-logs--filter-key {
+    width: 150px;
+  }
+  .c-audit-logs--filter-state {
+    min-width: 210px;
+    max-width: 210px;
+  }
+  .c-audit-logs--filter-user {
+    width: 240px;
+  }
+}
+.c-audit-logs--entity-key {
+  display: inline-block;
+  vertical-align: top;
+  white-space: break-spaces;
 }
 
 .c-audit-logs--table {
   // The same heading height as c-table.
-  --v-table-header-height: 40px !important;
+  &.v-table {
+    --v-table-header-height: 40px;
+  }
 
   &.v-table > .v-table__wrapper > table > tbody > tr > td {
     padding-top: 4px;
@@ -685,7 +698,7 @@ defineExpose({
       color-mix(in srgb, rgb(var(--v-theme-on-surface)) 5%, transparent);
   }
   tr:hover td {
-    background: rgba(0, 0, 0, 0.1);
+    background: rgba(var(--v-border-color), var(--v-hover-opacity));
   }
 }
 

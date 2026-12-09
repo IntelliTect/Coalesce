@@ -82,16 +82,17 @@
 }
 
 // ---- Admin surfaces (`variant` on the admin components) ----
-.c-admin-surface--outlined {
+// Two classes, to outrank the card's own Vuetify styles without !important.
+.c-admin-surface.c-admin-surface--outlined {
   border: $border;
-  border-radius: 12px !important;
+  border-radius: 12px;
 }
-.c-admin-surface--tonal {
-  background: rgba(var(--v-theme-primary), 0.07) !important;
-  border-radius: $tonal-radius !important;
+.c-admin-surface.c-admin-surface--tonal {
+  background: rgba(var(--v-theme-primary), 0.07);
+  border-radius: $tonal-radius;
 
   .v-theme--dark & {
-    background: rgba(var(--v-theme-primary), 0.22) !important;
+    background: rgba(var(--v-theme-primary), 0.22);
   }
   .v-expansion-panel {
     background: transparent;
@@ -117,9 +118,9 @@
     background: rgb(var(--v-theme-surface));
   }
 }
-.c-admin-surface--flat {
-  background: transparent !important;
-  border-radius: 0 !important;
+.c-admin-surface.c-admin-surface--flat {
+  background: transparent;
+  border-radius: 0;
 
   .v-expansion-panel {
     background: transparent;
@@ -151,15 +152,15 @@
 }
 
 // ---- Admin card titles: toolbar and dialog headings ----
-.c-admin-card-title {
-  font-size: 18px !important;
-  font-weight: 600 !important;
-  letter-spacing: normal !important;
-  line-height: 1.5 !important;
+:is(.v-toolbar-title, .v-card-title, div).c-admin-card-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.5;
   white-space: nowrap;
 }
-.c-admin-card-title--secondary {
-  font-weight: 400 !important;
+.c-admin-card-title.c-admin-card-title--secondary {
+  font-weight: 400;
 }
 .v-toolbar .c-admin-card-title {
   flex: 0 1 auto;
@@ -168,17 +169,20 @@
 
 // ---- Admin toolbars (`color`) ----
 .c-admin-toolbar--plain {
-  background: transparent !important;
-  color: inherit !important;
   border-bottom: $border;
 }
+:is(.v-sheet, .v-toolbar).c-admin-toolbar--plain {
+  background: transparent;
+  color: inherit;
+}
 .c-admin-toolbar--solid {
+  // !important to outrank the text-* class a colored button gets, which could match the toolbar.
   :is(.v-btn--variant-text, .v-btn--variant-outlined, .v-btn--variant-plain) {
     color: inherit !important;
   }
   .v-field {
-    background: rgba(255, 255, 255, 0.16) !important;
-    color: inherit !important;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    color: inherit;
   }
   .v-field__outline {
     --v-field-border-opacity: 0;
@@ -214,6 +218,9 @@
   display: flex;
   align-items: center;
   padding-right: 8px;
+}
+.c-admin-dialog-header--subtitle {
+  padding-bottom: 8px;
 }
 
 // ---- Admin form rows (c-admin-editor, c-admin-method) ----
@@ -271,9 +278,8 @@
   .c-list-page-size > :first-child {
     margin-inline-start: 0;
   }
-  // Phones hide the "Page Size" label, so the select comes first.
-  @media (max-width: 599.98px) {
-    .c-list-page-size > :nth-child(2) {
+  @media (max-width: #{$breakpoint-sm - 0.02px}) {
+    .c-list-page-size > .c-list-page-size--label + * {
       margin-inline-start: 0;
     }
   }

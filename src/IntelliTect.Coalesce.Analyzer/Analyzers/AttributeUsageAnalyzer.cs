@@ -48,7 +48,7 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Methods marked with [Execute] require either [Coalesce] or [SemanticKernel] attribute to be properly processed by the Coalesce framework.");
+        description: "Methods marked with [Execute] require a [Coalesce], [SemanticKernel] or [AITool] attribute to be properly processed by the Coalesce framework.");
 
     public static readonly DiagnosticDescriptor MissingFileTypeAttributeRule = new(
         id: "COA0201",
@@ -61,12 +61,12 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
 
     public static readonly DiagnosticDescriptor InvalidSemanticKernelAttributeUsageRule = new(
         id: "COA0007",
-        title: "Invalid SemanticKernelAttribute usage on service or behavior type",
-        messageFormat: "SemanticKernelAttribute is not valid on {0}",
+        title: "Invalid SemanticKernelAttribute or AIToolAttribute usage on service or behavior type",
+        messageFormat: "{0} is not valid on {1}",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "SemanticKernelAttribute should not be used on service types or behavior types.");
+        description: "SemanticKernelAttribute and AIToolAttribute should not be used on service types or behavior types.");
 
     public static readonly DiagnosticDescriptor GenericInvalidAttributeUsageRule = new(
         id: "COA0008",
@@ -144,10 +144,11 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
         }
 
         var coalesceAttr = typeSymbol.GetAttributeByName("IntelliTect.Coalesce.CoalesceAttribute");
-        var semanticKernelAttr = typeSymbol.GetAttributeByName("IntelliTect.Coalesce.SemanticKernelAttribute");
 
-        // COA0007: Check for SemanticKernelAttribute on services or IBehaviors
-        if (semanticKernelAttr is not null)
+        // COA0007: Check for SemanticKernelAttribute or AIToolAttribute on services or IBehaviors
+        foreach (var aiAttr in typeSymbol.GetAttributesByName(
+            "IntelliTect.Coalesce.SemanticKernelAttribute",
+            "IntelliTect.Coalesce.AIToolAttribute"))
         {
             var isService = serviceAttr is not null;
             var isBehavior = typeSymbol.InheritsFromOrImplements("IntelliTect.Coalesce.IBehaviors`1");
@@ -155,7 +156,7 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
             if (isService || isBehavior)
             {
                 var typeDescription = isService ? "services" : "behaviors";
-                context.ReportDiagnostic(Diagnostic.Create(InvalidSemanticKernelAttributeUsageRule, semanticKernelAttr.GetLocation(), typeDescription));
+                context.ReportDiagnostic(Diagnostic.Create(InvalidSemanticKernelAttributeUsageRule, aiAttr.GetLocation(), aiAttr.AttributeClass!.Name, typeDescription));
             }
         }
 
@@ -208,6 +209,7 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
         if (methodSymbol.GetAttributesByName(
                 "IntelliTect.Coalesce.CoalesceAttribute",
                 "IntelliTect.Coalesce.SemanticKernelAttribute",
+                "IntelliTect.Coalesce.AIToolAttribute",
                 "IntelliTect.Coalesce.DataAnnotations.ExecuteAttribute",
                 "IntelliTect.Coalesce.DataAnnotations.HiddenAttribute",
                 "IntelliTect.Coalesce.DataAnnotations.InternalUseAttribute",
@@ -263,10 +265,11 @@ public class AttributeUsageAnalyzer : DiagnosticAnalyzer
 
     private static bool IsValidCoalesceMethod(IMethodSymbol methodSymbol, bool includeInterfaceImplementations = false)
     {
-        // Check if method has [Coalesce] or [SemanticKernel] attribute
+        // Check if method has [Coalesce], [SemanticKernel] or [AITool] attribute
         if (methodSymbol.GetAttributesByName(
             "IntelliTect.Coalesce.CoalesceAttribute",
-            "IntelliTect.Coalesce.SemanticKernelAttribute").Any())
+            "IntelliTect.Coalesce.SemanticKernelAttribute",
+            "IntelliTect.Coalesce.AIToolAttribute").Any())
         {
             return true;
         }

@@ -128,6 +128,7 @@ public static class ReflectionRepositoryFactory
         // Other assemblies that are ONLY introduced by generated code:
         Load(typeof(Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider).Assembly);
         Load(typeof(Microsoft.SemanticKernel.KernelPlugin).Assembly);
+        Load(typeof(Microsoft.Extensions.AI.AIFunction).Assembly);
 
         // Now that we've eagerly loaded all possible dependencies,
         // gather their locations so we can feed those locations to Roslyn.

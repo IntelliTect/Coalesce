@@ -14,7 +14,7 @@ For each service in your application's model, Coalesce will generate:
 
 * An API controller with endpoints that correspond to the service's instance methods.
 * A TypeScript client containing the members outlined in [Methods](/modeling/model-components/methods.md) for invoking these endpoints.
-* <Beta/> A [Semantic Kernel Plugin](/modeling/model-components/attributes/semantic-kernel.md), if any individual methods are annotated with `[SemanticKernel]`.
+* <Beta/> A class of [AI tools](/modeling/model-components/attributes/ai-tool.md), if any individual methods are annotated with `[AITool]`.
 
 
 ## Defining Services
@@ -61,22 +61,20 @@ public class WeatherService(AppDbContext db)
 }
 ```
 
-## Semantic Kernel
+## AI Tools
 
-<Beta/> Services can be enhanced with [Semantic Kernel integration](/modeling/model-components/attributes/semantic-kernel.md) by annotating individual methods with the `[SemanticKernel]` attribute. This allows your Coalesce services to be automatically registered as Semantic Kernel plugins, making them available for use in AI workflows and function calling scenarios.
-
-When a service method is annotated with `[SemanticKernel]`, Coalesce will generate a Semantic Kernel plugin that exposes that method as a function that can be called by AI models or other Semantic Kernel components. Each method must be individually annotated because a semantic description of each function must be provided to the model.
+<Beta/> Service methods can be exposed as [AI tools](/modeling/model-components/attributes/ai-tool.md) by annotating them with the `[AITool]` attribute. Coalesce generates a Microsoft.Extensions.AI function for each annotated method, which an AI model can call through Microsoft Agent Framework or any `IChatClient`. Each method must be annotated individually, because the model needs a description of each function.
 
 ``` cs
 [Coalesce, Service]
 public interface IWeatherService
 {
-    [SemanticKernel("Returns the current weather conditions for a zip code")]
+    [AITool("Returns the current weather conditions for a zip code")]
     ItemResult<WeatherData> GetWeather(string zipCode);
-    
-    [SemanticKernel("Returns the daily future weather forecast for a zip code")]
+
+    [AITool("Returns the daily future weather forecast for a zip code")]
     ItemResult<WeatherForecast> GetForecast(string zipCode, int days);
 }
 ```
 
-The generated Semantic Kernel plugin will automatically handle parameter validation, serialization, and integration with the Semantic Kernel framework, allowing AI models to call your service methods as part of their reasoning and execution flow.
+The generated tools handle parameter validation and serialization, and run each call in its own service scope.

@@ -132,7 +132,7 @@ import { isPropReadOnly } from "../../util";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
 import CInput from "../input/c-input.vue";
 import CDisplay from "./c-display.vue";
-import type { TableHeader } from "./c-table-header";
+import type { TableHeader } from "../../util";
 
 const props = defineProps<{
   list: TList;

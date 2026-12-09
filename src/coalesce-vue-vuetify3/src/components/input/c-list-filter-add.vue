@@ -18,8 +18,8 @@
 import { computed, toRef } from "vue";
 import { HiddenAreas, type ListViewModel } from "coalesce-vue";
 import { useListFilters, type FilterInfo } from "./use-list-filters";
-import { openFilter } from "./use-filter-bar";
-import { shownProperty } from "../shown-property";
+import { openFilter } from "./use-list-filters";
+import { shownProperty } from "../admin/util";
 import CSearchMenu from "./c-search-menu.vue";
 
 defineOptions({

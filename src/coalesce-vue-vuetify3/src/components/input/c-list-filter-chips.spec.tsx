@@ -1,7 +1,7 @@
 import { CListFilterChips } from "..";
 import { PersonListViewModel } from "@test-targets/viewmodels.g";
 import { delay, flushPromises, mountApp } from "@test/util";
-import { useFilterBarState } from "./use-filter-bar";
+import { useFilterBarState } from "./use-list-filters";
 import type { VueWrapper } from "@vue/test-utils";
 
 const chipTexts = (wrapper: VueWrapper) =>

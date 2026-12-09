@@ -48,7 +48,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { ListViewModel, ModelType } from "coalesce-vue";
-import { isShownAsNavigation } from "../shown-property";
+import { isShownAsNavigation } from "./util";
 import CSearchMenu from "../input/c-search-menu.vue";
 
 defineOptions({

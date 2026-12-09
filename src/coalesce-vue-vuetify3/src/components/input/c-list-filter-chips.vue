@@ -100,9 +100,13 @@ import {
   type ModelType,
 } from "coalesce-vue";
 import { useListFilters, type FilterInfo } from "./use-list-filters";
-import { filterKind, filterProp, getFilterValue } from "./filter-value";
-import { booleanDisplay } from "../display/boolean-display";
-import { useFilterBarState } from "./use-filter-bar";
+import {
+  filterKind,
+  filterProp,
+  getFilterValue,
+  useFilterBarState,
+} from "./use-list-filters";
+import { booleanDisplay } from "../../util";
 import CListFilterEditor from "./c-list-filter-editor.vue";
 import CListFilterAdd from "./c-list-filter-add.vue";
 

@@ -53,7 +53,7 @@
 
 <script setup lang="ts" generic="T">
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
-import { useMenuKeyboard } from "./use-menu-keyboard";
+import { useMenuKeyboard } from "../../composables/useMenuKeyboard";
 import CIconLabel from "../display/c-icon-label.vue";
 
 /** A toolbar button whose menu lists items to pick, with a search field and keyboard navigation. */

@@ -1,5 +1,5 @@
 import { nextTick, ref } from "vue";
-import { useMenuKeyboard } from "./use-menu-keyboard";
+import { useMenuKeyboard } from "./useMenuKeyboard";
 
 function press(
   onKeydown: (e: KeyboardEvent) => void,

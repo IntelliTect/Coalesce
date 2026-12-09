@@ -325,7 +325,7 @@ import {
 import CAdminPageHeader from "./c-admin-page-header.vue";
 import CAdminTableToolbar from "./c-admin-table-toolbar.vue";
 import CAdminDialogHeader from "./c-admin-dialog-header.vue";
-import { isShownAsNavigation } from "../shown-property";
+import { isShownAsNavigation } from "./util";
 import { differenceInMilliseconds } from "date-fns";
 import {
   HiddenAreas,

@@ -118,13 +118,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import type { EnumType, ListViewModel } from "coalesce-vue";
-import type { FilterInfo } from "./use-list-filters";
 import {
+  type FilterInfo,
   filterKind,
   filterProp,
   getFilterValue,
   setFilterValue,
-} from "./filter-value";
+} from "./use-list-filters";
 
 defineOptions({
   name: "c-list-filter-editor",

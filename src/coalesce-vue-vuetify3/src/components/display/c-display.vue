@@ -190,7 +190,7 @@ export type CDisplayProps<TModel extends Model | AnyArgCaller | undefined> = {
   setup
   generic="TModel extends Model | AnyArgCaller | undefined"
 >
-import { booleanDisplay } from "./boolean-display";
+import { booleanDisplay } from "../../util";
 import {
   defineComponent,
   h,

@@ -245,8 +245,7 @@ import {
 import { useRoute } from "vue-router";
 import { useAdminTable } from "./useAdminTable";
 import { useAdminExtensions } from "../../composables/useAdminExtensions";
-import { copyParamsToNewViewModel } from "./util";
-import { isShownAsNavigation } from "../shown-property";
+import { copyParamsToNewViewModel, isShownAsNavigation } from "./util";
 import {
   adminTableMethods,
   adminSurface,
@@ -259,9 +258,9 @@ import {
   type AdminVariant,
 } from "../../composables/useAdminDefaults";
 
-import type { TableHeader } from "../display/c-table-header";
+import type { TableHeader } from "../../util";
 import { useListFilters } from "../input/use-list-filters";
-import { openFilter } from "../input/use-filter-bar";
+import { openFilter } from "../input/use-list-filters";
 
 defineOptions({
   name: "c-admin-table",

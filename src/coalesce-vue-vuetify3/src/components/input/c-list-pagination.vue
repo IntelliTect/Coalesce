@@ -1,5 +1,5 @@
 <template>
-  <div class="c-list-pagination grey--text">
+  <div class="c-list-pagination">
     <div>
       <c-list-page-size :list="list" :items="pageSizes" />
     </div>

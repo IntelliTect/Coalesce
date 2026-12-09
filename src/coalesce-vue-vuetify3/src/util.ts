@@ -123,3 +123,18 @@ export function detectFileFormat(base64: string): string | null {
 
   return null; // Unknown format
 }
+
+/** "Yes" or "No" for a boolean's string value; other strings unchanged. */
+export function booleanDisplay(value: string | null) {
+  return value === "true" ? "Yes" : value === "false" ? "No" : value;
+}
+
+/** A column heading of c-table. */
+export interface TableHeader {
+  text: string;
+  value: string;
+  sortable: boolean;
+  /** The property shown in the column. Not set for extra headers. */
+  prop?: string;
+  isFixed: boolean;
+}

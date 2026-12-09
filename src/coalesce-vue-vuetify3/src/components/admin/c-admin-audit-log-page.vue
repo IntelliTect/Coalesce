@@ -1,40 +1,32 @@
 <template>
-  <v-container fluid class="c-admin-audit-log-page">
-    <v-card class="c-admin-audit-log-page">
-      <v-toolbar
-        extended
-        class="c-admin-table-toolbar"
-        density="comfortable"
-        :color="color"
+  <v-container
+    fluid
+    class="c-admin-audit-log-page"
+    :class="{
+      'c-admin-audit-log-page--fill c-admin-page--fill': props.fillHeight,
+    }"
+  >
+    <c-admin-page-header
+      v-if="props.titlePlacement == 'page'"
+      :title="listVm.$metadata.displayName"
+    />
+    <v-card
+      class="c-admin-audit-log-page--card"
+      :class="surface.class"
+      :variant="surface.variant"
+    >
+      <c-admin-table-toolbar
+        :list="listVm"
+        :color="props.color"
+        :density="props.density"
+        :title-placement="props.titlePlacement"
+        pagination="footer"
+        :layout="[
+          ['title', 'divider', 'reload', 'spacer', 'page-arrows'],
+          ['filters'],
+        ]"
       >
-        <v-toolbar-title
-          class="c-admin-table-toolbar--model-name hidden-xs-only"
-        >
-          {{ listVm.$metadata.displayName }}
-        </v-toolbar-title>
-
-        <v-divider class="hidden-xs-only mx-4" vertical></v-divider>
-
-        <v-btn
-          class="c-admin-table-toolbar--button-reload"
-          variant="text"
-          @click="listVm.$load()"
-        >
-          <v-icon start>$loading</v-icon>
-          <span class="hidden-sm-and-down">Reload</span>
-        </v-btn>
-
-        <v-spacer></v-spacer>
-
-        <span class="c-admin-table-toolbar--range hidden-sm-and-down">
-          Showing <c-list-range-display :list="listVm" />
-        </span>
-
-        <v-spacer></v-spacer>
-
-        <c-list-page class="c-admin-table-toolbar--page" :list="listVm" />
-
-        <template #extension>
+        <template #part-filters>
           <v-defaults-provider
             :defaults="{
               global: {
@@ -55,7 +47,7 @@
                     .map((t) => t.name)
                 "
                 label="Entity Type"
-                style="width: 150px"
+                class="c-audit-logs--filter-type"
                 :clearable="!!filter.type"
                 :list-props="{ density: 'compact' }"
                 @click:clear="$nextTick(() => delete filter.type)"
@@ -64,14 +56,14 @@
               <v-text-field
                 v-model="filter.keyValue"
                 label="Key Value"
-                style="width: 150px"
+                class="c-audit-logs--filter-key"
                 @click:clear="$nextTick(() => (filter.keyValue = ''))"
               />
 
               <c-input
                 v-model="filter.state"
                 :for="listVm.$metadata.props.state"
-                style="min-width: 210px; max-width: 210px"
+                class="c-audit-logs--filter-state"
                 @click:clear="$nextTick(() => (filter.state = ''))"
               />
 
@@ -80,7 +72,7 @@
                 v-model:key-value="filter[userPropMeta.foreignKey.name]"
                 :for="userPropMeta"
                 clearable
-                style="width: 240px"
+                class="c-audit-logs--filter-user"
                 @click:clear="
                   $nextTick(
                     () => (filter[(userPropMeta as any).foreignKey.name] = ''),
@@ -89,19 +81,22 @@
               />
             </div>
           </v-defaults-provider>
-
-          <v-spacer></v-spacer>
-          <c-list-page-size :list="listVm" />
         </template>
-      </v-toolbar>
+      </c-admin-table-toolbar>
 
-      <v-card-text>
+      <v-card-text class="c-admin-audit-log-page--body c-admin-grid">
         <c-loader-status
           :loaders="{
             'no-initial-content no-error-content': [listVm.$load],
           }"
+          progress-absolute
+          :fill-height="props.fillHeight"
         >
-          <v-table class="c-audit-logs--table">
+          <v-table
+            class="c-audit-logs--table"
+            :fixed-header="props.fillHeight || undefined"
+            :density="props.density == 'compact' ? 'compact' : undefined"
+          >
             <thead>
               <tr>
                 <th class="c-audit-logs--column-user-date">By/Date</th>
@@ -124,7 +119,7 @@
                     :model="auditLog"
                     element="div"
                     for="date"
-                    class="text-no-wrap text-caption d-block"
+                    class="text-no-wrap text-caption"
                     format="M/dd/yy h:mm:ss a z"
                     :title="
                       [
@@ -153,15 +148,9 @@
 
                 <td class="c-audit-logs--column-entity">
                   <pre title="Entity Type">{{ auditLog.type }}</pre>
-                  <pre
-                    style="
-                      white-space: break-spaces;
-                      display: inline-block;
-                      vertical-align: top;
-                    "
-                    title="Entity Key"
-                    >{{ auditLog.keyValue }}</pre
-                  >
+                  <pre class="c-audit-logs--entity-key" title="Entity Key">{{
+                    auditLog.keyValue
+                  }}</pre>
                   <div
                     v-if="auditLog.description"
                     class="c-audit-logs--entry-desc text-grey"
@@ -218,26 +207,54 @@
                         <td
                           class="c-audit-logs--property-value c-audit-logs--property-old"
                         >
-                          {{ prop.oldValue }}
-
-                          <span
-                            v-if="prop.oldValueDescription"
-                            class="c-audit-logs--property-value-desc text-grey"
+                          <div
+                            v-observe-overflow
+                            :data-value-key="prop.id + '-old'"
+                            class="c-audit-logs--property-value-preview"
                           >
-                            ({{ prop.oldValueDescription }})
-                          </span>
+                            {{ prop.oldValue }}
+
+                            <span
+                              v-if="prop.oldValueDescription"
+                              class="c-audit-logs--property-value-desc text-grey"
+                            >
+                              ({{ prop.oldValueDescription }})
+                            </span>
+                          </div>
+                          <button
+                            v-if="overflowingValues.has(prop.id + '-old')"
+                            type="button"
+                            class="c-audit-logs--property-value-more"
+                            @click="showValues(auditLog, prop)"
+                          >
+                            Show more
+                          </button>
                         </td>
                         <td
-                          class="c-audit-logs--property-value c-audit-logs--property-old"
+                          class="c-audit-logs--property-value c-audit-logs--property-new"
                         >
-                          {{ prop.newValue }}
-
-                          <span
-                            v-if="prop.newValueDescription"
-                            class="c-audit-logs--property-value-desc text-grey"
+                          <div
+                            v-observe-overflow
+                            :data-value-key="prop.id + '-new'"
+                            class="c-audit-logs--property-value-preview"
                           >
-                            ({{ prop.newValueDescription }})
-                          </span>
+                            {{ prop.newValue }}
+
+                            <span
+                              v-if="prop.newValueDescription"
+                              class="c-audit-logs--property-value-desc text-grey"
+                            >
+                              ({{ prop.newValueDescription }})
+                            </span>
+                          </div>
+                          <button
+                            v-if="overflowingValues.has(prop.id + '-new')"
+                            type="button"
+                            class="c-audit-logs--property-value-more"
+                            @click="showValues(auditLog, prop)"
+                          >
+                            Show more
+                          </button>
                         </td>
                       </tr>
                     </tbody>
@@ -246,17 +263,69 @@
               </tr>
             </tbody>
           </v-table>
-
-          <v-divider />
-          <c-list-pagination :list="listVm" class="mt-4" />
         </c-loader-status>
       </v-card-text>
+
+      <c-list-pagination
+        :list="listVm"
+        class="c-admin-audit-log-page--footer c-admin-footer"
+      />
     </v-card>
+
+    <v-dialog v-model="valuesDialog" max-width="1400" scrollable>
+      <v-card v-if="valuesDialogItem" class="c-audit-logs--values-dialog">
+        <c-admin-dialog-header
+          :title="valuesDialogItem.prop.propertyName ?? ''"
+          :subtitle="`${valuesDialogItem.log.type} ${valuesDialogItem.log.keyValue}`"
+          @close="valuesDialog = false"
+        />
+        <v-card-text class="c-audit-logs--values-dialog-body">
+          <div
+            v-for="side in ['old', 'new'] as const"
+            :key="side"
+            class="c-audit-logs--values-dialog-pane"
+          >
+            <div class="c-audit-logs--values-dialog-label">
+              {{ side == "old" ? "Old" : "New" }}
+            </div>
+            <div class="c-audit-logs--values-dialog-value">
+              {{ valuesDialogItem.prop[`${side}Value`] }}
+
+              <span
+                v-if="valuesDialogItem.prop[`${side}ValueDescription`]"
+                class="text-grey"
+              >
+                ({{ valuesDialogItem.prop[`${side}ValueDescription`] }})
+              </span>
+            </div>
+          </div>
+        </v-card-text>
+      </v-card>
+    </v-dialog>
   </v-container>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, toRaw } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  shallowRef,
+  toRaw,
+  type Directive,
+} from "vue";
+import {
+  adminSurface,
+  useAdminDefaults,
+  type AdminDensity,
+  type AdminTitlePlacement,
+  type AdminVariant,
+} from "../../composables/useAdminDefaults";
+import CAdminPageHeader from "./c-admin-page-header.vue";
+import CAdminTableToolbar from "./c-admin-table-toolbar.vue";
+import CAdminDialogHeader from "./c-admin-dialog-header.vue";
+import { isShownAsNavigation } from "./util";
 import { differenceInMilliseconds } from "date-fns";
 import {
   HiddenAreas,
@@ -296,15 +365,31 @@ type AuditLogListViewModel = ListViewModel<
   AuditLogViewModel
 >;
 
-const props = withDefaults(
+const rawProps = withDefaults(
   defineProps<{
     type?: string;
     color?: string;
     list?: AuditLogListViewModel;
     userProp?: string;
+
+    /** How the card around the log looks. */
+    variant?: AdminVariant;
+    density?: AdminDensity;
+    /** Where the title goes: the toolbar, a header above the card, or nowhere. */
+    titlePlacement?: AdminTitlePlacement;
+    /** Fill the window below the app bar, scrolling the entries inside with the column headings pinned. */
+    fillHeight?: boolean;
   }>(),
-  { color: "primary" },
+  {
+    color: "primary",
+    variant: "outlined",
+    density: "default",
+    titlePlacement: "toolbar",
+    fillHeight: false,
+  },
 );
+const props = useAdminDefaults(rawProps, "CAdminAuditLogPage");
+const surface = computed(() => adminSurface(props.variant));
 
 let listVm: AuditLogListViewModel;
 if (props.list) {
@@ -365,7 +450,7 @@ const otherProps = computed(() => {
         "properties",
         "description",
       ].includes(p.name) &&
-      (p.role !== "foreignKey" || !p.navigationProp),
+      !isShownAsNavigation(p),
   );
 });
 
@@ -395,6 +480,39 @@ function timeDiffClass(current: AuditLogBase, older?: AuditLogBase) {
   return diff == 0 ? "text-grey" : diff > 0 ? "text-success" : "text-error";
 }
 
+type AuditLogProperty = AuditLogBase["properties"][number];
+
+const valuesDialog = ref(false);
+const valuesDialogItem = shallowRef<{
+  log: AuditLogBase;
+  prop: AuditLogProperty;
+}>();
+
+function showValues(log: AuditLogBase, prop: AuditLogProperty) {
+  valuesDialogItem.value = { log, prop };
+  valuesDialog.value = true;
+}
+
+const overflowingValues = reactive(new Set<string>());
+
+const overflowObserver = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const el = target as HTMLElement;
+    const key = el.dataset.valueKey!;
+    if (el.scrollHeight > el.clientHeight) overflowingValues.add(key);
+    else overflowingValues.delete(key);
+  }
+});
+onBeforeUnmount(() => overflowObserver.disconnect());
+
+const vObserveOverflow: Directive<HTMLElement> = {
+  mounted: (el) => overflowObserver.observe(el),
+  beforeUnmount: (el) => {
+    overflowObserver.unobserve(el);
+    overflowingValues.delete(el.dataset.valueKey!);
+  },
+};
+
 const filter = (listVm.$params.filter = reactive({
   type: "",
   keyValue: "",
@@ -423,23 +541,65 @@ defineExpose({
 </script>
 
 <style lang="scss">
+@use "../../variables" as *;
+
 @mixin small {
-  font-size: 0.75rem !important;
+  font-size: 0.75rem;
   font-weight: 400;
-  letter-spacing: 0.0333333333em !important;
+  letter-spacing: 0.0333333333em;
   line-height: 1rem;
+}
+
+.c-admin-audit-log-page {
+  .c-admin-audit-log-page--body {
+    padding: 0;
+  }
+  .c-admin-audit-log-page--footer {
+    flex: none;
+  }
+
+  &.c-admin-audit-log-page--fill {
+    .c-admin-audit-log-page--body {
+      @include fill-height;
+    }
+    .c-audit-logs--table {
+      @include fill-height-table;
+    }
+    .c-loader-status--content > :not(.c-audit-logs--table) {
+      flex: none;
+    }
+  }
 }
 
 .c-audit-logs--filters {
   display: flex;
-  flex-wrap: nowrap;
-  flex-grow: 1;
-  column-gap: 16px;
-  margin: 0 16px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  gap: 8px 16px;
+
+  .c-audit-logs--filter-type,
+  .c-audit-logs--filter-key {
+    width: 150px;
+  }
+  .c-audit-logs--filter-state {
+    min-width: 210px;
+    max-width: 210px;
+  }
+  .c-audit-logs--filter-user {
+    width: 240px;
+  }
+}
+.c-audit-logs--entity-key {
+  display: inline-block;
+  vertical-align: top;
+  white-space: break-spaces;
 }
 
 .c-audit-logs--table {
-  --v-table-header-height: auto !important;
+  // The same heading height as c-table.
+  &.v-table {
+    --v-table-header-height: 40px;
+  }
 
   &.v-table > .v-table__wrapper > table > tbody > tr > td {
     padding-top: 4px;
@@ -498,8 +658,30 @@ defineExpose({
   }
   .c-audit-logs--property-value {
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     overflow: auto;
     min-width: 100px;
+  }
+  .c-audit-logs--property-value-preview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .c-audit-logs--property-value-more {
+    color: LinkText;
+    background: none;
+    border: none;
+    font: inherit;
+    padding: 0;
+    // The cell keeps whitespace for the values; here it would indent the text by a space.
+    white-space: normal;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   th,
@@ -516,7 +698,43 @@ defineExpose({
       color-mix(in srgb, rgb(var(--v-theme-on-surface)) 5%, transparent);
   }
   tr:hover td {
-    background: rgba(0, 0, 0, 0.1);
+    background: rgba(var(--v-border-color), var(--v-hover-opacity));
   }
+}
+
+.c-audit-logs--values-dialog-body.v-card-text {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+  overflow: hidden;
+
+  @media (max-width: 800px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+.c-audit-logs--values-dialog-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.c-audit-logs--values-dialog-label {
+  flex: none;
+  margin-bottom: 6px;
+  font-weight: bold;
+  font-size: 14px;
+}
+.c-audit-logs--values-dialog-value {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>

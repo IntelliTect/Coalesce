@@ -3835,6 +3835,42 @@ describe("ListViewModel", () => {
     });
   });
 
+  describe("$effectivePage", () => {
+    async function loadPage(page: number, pageCount: number) {
+      mockEndpoint("/ComplexModel/list", () => ({
+        wasSuccessful: true,
+        list: [],
+        page,
+        pageSize: 10,
+        pageCount,
+        totalCount: -1,
+      }));
+      const list = new ComplexModelListViewModel();
+      list.$page = page;
+      await list.$load();
+      return list;
+    }
+
+    test("is the last page when $page is past it, and paging steps from it", async () => {
+      const list = await loadPage(997, 3);
+
+      expect(list.$effectivePage).toBe(3);
+      expect(list.$hasNextPage).toBe(false);
+
+      list.$previousPage();
+      expect(list.$page).toBe(2);
+    });
+
+    test("is $page when the page count is unknown", async () => {
+      const list = await loadPage(997, -1);
+
+      expect(list.$effectivePage).toBe(997);
+
+      list.$nextPage();
+      expect(list.$page).toBe(998);
+    });
+  });
+
   describe("autoload", () => {
     test("works with setup()", async () => {
       const list = new StudentListViewModel();

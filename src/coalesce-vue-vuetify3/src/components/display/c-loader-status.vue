@@ -6,6 +6,7 @@
     tag="div"
     :class="{
       'has-progress-placeholder': usePlaceholder,
+      'c-loader-status--fill': fillHeight,
     }"
   >
     <!-- Outer div is needed because a transition can't be a child of another transition  -->
@@ -47,7 +48,7 @@
               <v-btn
                 v-if="retryLoaders.length"
                 variant="outlined"
-                class="ml-2"
+                class="c-loader-status--retry"
                 prepend-icon="$loading"
                 @click="handleRetry"
               >
@@ -173,6 +174,9 @@ const props = withDefaults(
        * where extra space for the progress bar is undesirable, allowing the
        * progress bar to potentially overlap content while active. */
       progressAbsolute?: boolean;
+
+      /** Fill the height given by the parent, and give that height to the content. */
+      fillHeight?: boolean;
 
       /** The height of the progress bar in pixels */
       height?: number;
@@ -361,6 +365,8 @@ defineExpose({ loaderFlags });
 </script>
 
 <style lang="scss">
+@use "../../variables" as *;
+
 .c-loader-status--transition-group {
   > * {
     transition-property: max-height, opacity;
@@ -430,6 +436,8 @@ defineExpose({ loaderFlags });
       // so it doesn't add extra whitespace to the top of the row.
       position: absolute !important;
       width: 100%;
+      // Above sticky table headings.
+      z-index: $z-progress;
     }
   }
 
@@ -447,10 +455,33 @@ defineExpose({ loaderFlags });
     // overflow: hidden;
   }
 
+  &.c-loader-status--fill {
+    flex: 1 1 0;
+    min-height: 0;
+
+    > :not(.c-loader-status--content) {
+      flex: none;
+    }
+    > .c-loader-status--content {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-height: 0;
+
+      > * {
+        flex: 1 1 0;
+        min-height: 0;
+      }
+    }
+  }
+
   .c-loader-status--messages {
     ul {
       padding-left: 20px;
     }
+  }
+  .c-loader-status--retry {
+    margin-left: 8px;
   }
 
   // Common styles for all messages

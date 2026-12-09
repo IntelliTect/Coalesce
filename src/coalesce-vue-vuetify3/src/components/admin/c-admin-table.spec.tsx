@@ -2,7 +2,12 @@ import { CAdminTable } from "..";
 import { PersonListViewModel } from "@test-targets/viewmodels.g";
 import $metadata from "@test-targets/metadata.g";
 import { defineComponent, h } from "vue";
-import { mockEndpoint, mountWithCoalesceOptions } from "@test/util";
+import {
+  delay,
+  flushPromises,
+  mockEndpoint,
+  mountWithCoalesceOptions,
+} from "@test/util";
 
 describe("CAdminTable", () => {
   beforeEach(() => {
@@ -112,6 +117,56 @@ describe("CAdminTable", () => {
       );
 
       expect(wrapper.find(".global-row-ext").exists()).toBeTruthy();
+    });
+  });
+
+  describe("column heading menus", () => {
+    const menuItem = (title: string) =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          ".c-admin-table--header-menu-list .v-list-item",
+        ),
+      ].find((i) => i.textContent!.trim() == title)!;
+
+    test("sort, and hide the column", async () => {
+      const list = new PersonListViewModel();
+      await list.$load();
+      const wrapper = mountWithCoalesceOptions(
+        () => <CAdminTable list={list} columns={["firstName", "lastName"]} />,
+        undefined,
+        {},
+      );
+
+      await wrapper
+        .find("th.prop-firstName .c-admin-table--header-menu")
+        .trigger("click");
+      await delay(1);
+      menuItem("Sort descending").click();
+      expect(list.$params.orderByDescending).toBe("firstName");
+      expect(list.$params.orderBy).toBeFalsy();
+
+      await wrapper
+        .find("th.prop-firstName .c-admin-table--header-menu")
+        .trigger("click");
+      await delay(1);
+      menuItem("Hide column").click();
+      await flushPromises();
+      expect(wrapper.find("th.prop-firstName").exists()).toBe(false);
+      expect(wrapper.find("th.prop-lastName").exists()).toBe(true);
+    });
+
+    test("right-click on a heading opens its menu", async () => {
+      const list = new PersonListViewModel();
+      await list.$load();
+      const wrapper = mountWithCoalesceOptions(
+        () => <CAdminTable list={list} columns={["firstName"]} />,
+        undefined,
+        {},
+      );
+
+      await wrapper.find("th.prop-firstName").trigger("contextmenu");
+      await delay(1);
+      expect(menuItem("Sort ascending")).toBeTruthy();
     });
   });
 });

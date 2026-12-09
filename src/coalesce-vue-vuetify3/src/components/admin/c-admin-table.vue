@@ -1,25 +1,58 @@
 <template>
-  <v-card class="c-admin-table" :class="'type-' + metadata.name">
+  <v-card
+    class="c-admin-table"
+    :class="[
+      'type-' + metadata.name,
+      surface.class,
+      { 'c-admin-table--fill': props.fillHeight },
+    ]"
+    :variant="surface.variant"
+  >
     <c-admin-table-toolbar
+      v-model:editable="toolbarEditable"
       :list="viewModel"
       :page-sizes="pageSizes"
-      :editable="canEdit ? editable : undefined"
-      :color="color"
+      :color="props.color"
+      :density="props.density"
+      :layout="props.toolbarLayout"
+      :pagination="props.pagination"
+      :title-placement="props.titlePlacement"
+      :methods="effectiveMethods"
       :selected-columns="effectiveColumns"
-      @update:editable="editable = !!$event"
       @update:selected-columns="onColumnsUpdated"
-    />
+      @add-row="addItem"
+    >
+      <template v-for="name in forwardedSlots" :key="name" #[name]="slotProps">
+        <slot :name="name" v-bind="slotProps" />
+      </template>
+    </c-admin-table-toolbar>
 
-    <div v-if="metadata.description" class="c-admin-page--description">
-      <i class="fa fa-info-circle"></i>
-      {{ metadata.displayName }}: {{ metadata.description }}
+    <div
+      v-if="metadata.description && props.titlePlacement == 'toolbar'"
+      class="c-admin-page--description"
+    >
+      <slot name="description" :metadata="metadata">
+        <i class="fa fa-info-circle"></i>
+        {{ metadata.displayName }}: {{ metadata.description }}
+      </slot>
     </div>
 
-    <v-card-text>
+    <c-list-filter-chips
+      class="c-admin-table--chips"
+      :list="viewModel"
+      :add-button="false"
+    />
+
+    <v-card-text class="c-admin-table--body">
       <c-table
         admin
+        class="c-admin-table--grid c-admin-grid"
         :editable="editable"
         :list="viewModel"
+        :fill-height="props.fillHeight"
+        :table-props="
+          props.density == 'compact' ? { density: 'compact' } : undefined
+        "
         :props="effectiveColumns"
         :extra-headers="[{ header: 'Actions', isFixed: true }]"
         :loaders="{
@@ -32,6 +65,7 @@
                   : viewModel.$items.flatMap((i) => [i.$save, i.$bulkSave])),
               ],
         }"
+        @contextmenu:header="openHeaderMenu"
         @click:item="
           (item) =>
             $router.push(
@@ -42,89 +76,148 @@
             )
         "
       >
+        <template #header-append="{ header }">
+          <v-menu
+            v-if="header.prop"
+            :model-value="headerMenu == header.prop"
+            location="bottom end"
+            @update:model-value="
+              (open: boolean) => (headerMenu = open ? header.prop! : null)
+            "
+          >
+            <template #activator="{ props: menuProps }">
+              <v-btn
+                v-bind="menuProps"
+                class="c-admin-table--header-menu"
+                icon="fa fa-ellipsis-vertical"
+                size="x-small"
+                variant="text"
+                density="comfortable"
+                :aria-label="`${header.text} options`"
+                @click.stop
+              />
+            </template>
+            <v-list density="compact" class="c-admin-table--header-menu-list">
+              <template v-if="header.sortable">
+                <v-list-item
+                  title="Sort ascending"
+                  prepend-icon="fa fa-arrow-up"
+                  @click="sort(header.prop!, false)"
+                />
+                <v-list-item
+                  title="Sort descending"
+                  prepend-icon="fa fa-arrow-down"
+                  @click="sort(header.prop!, true)"
+                />
+                <v-list-item
+                  v-if="isSorted(header.prop!)"
+                  title="Clear sort"
+                  prepend-icon="fa fa-xmark"
+                  @click="clearSort"
+                />
+                <v-divider />
+              </template>
+              <v-list-item
+                v-if="columnFilter(header.prop!)"
+                title="Filter…"
+                prepend-icon="fa fa-filter"
+                @click="filterColumn(header.prop!)"
+              />
+              <v-list-item
+                v-if="effectiveColumns.length > 1"
+                class="c-admin-table--hide-column"
+                title="Hide column"
+                prepend-icon="fa fa-eye-slash"
+                @click="hideColumn(header.prop!)"
+              />
+            </v-list>
+          </v-menu>
+        </template>
+
         <template #item-append="{ item, isHorizontalScrollbarVisible }">
           <td
             width="1%"
             :class="{ ['fixed-column-right']: isHorizontalScrollbarVisible }"
             class="c-admin-table--actions"
           >
-            <div class="d-flex flex-nowrap text-no-wrap ga-1" no-gutters>
-              <slot
-                name="row-actions"
-                :model="item"
-                :list="viewModel"
-                :editable="editable"
-              >
-                <component
-                  :is="tableRowActionsExtension"
-                  v-if="tableRowActionsExtension"
+            <v-defaults-provider :defaults="rowActionDefaults">
+              <div class="c-admin-table--row-actions">
+                <slot
+                  name="row-actions"
                   :model="item"
                   :list="viewModel"
                   :editable="editable"
-                />
-              </slot>
+                >
+                  <component
+                    :is="tableRowActionsExtension"
+                    v-if="tableRowActionsExtension"
+                    :model="item"
+                    :list="viewModel"
+                    :editable="editable"
+                  />
+                </slot>
 
-              <v-btn
-                v-if="editable && !effectiveAutoSave"
-                title="Save"
-                color="success"
-                :variant="item.$bulkSavePreview().isDirty ? 'elevated' : 'text'"
-                :loading="item.$bulkSave.isLoading"
-                icon
-                @click="item.$bulkSave()"
-              >
-                <!-- Using an <i> directly is more performant than v-icon. -->
-                <i aria-hidden="true" class="v-icon notranslate fa fa-save"></i>
-              </v-btn>
-
-              <v-btn
-                :title="canEdit || hasInstanceMethods ? 'Edit' : 'View'"
-                variant="text"
-                icon
-                :to="getItemRoute(item)"
-              >
-                <i
-                  aria-hidden="true"
-                  class="v-icon notranslate fa"
-                  :class="
-                    canEdit || hasInstanceMethods ? 'fa-edit' : 'fa-ellipsis-h'
+                <v-btn
+                  v-if="editable && !effectiveAutoSave"
+                  title="Save"
+                  color="success"
+                  :variant="
+                    item.$bulkSavePreview().isDirty ? 'elevated' : 'text'
                   "
-                ></i>
-              </v-btn>
+                  :loading="item.$bulkSave.isLoading"
+                  icon
+                  @click="item.$bulkSave()"
+                >
+                  <!-- Using an <i> directly is more performant than v-icon. -->
+                  <i
+                    aria-hidden="true"
+                    class="v-icon notranslate fa fa-save"
+                  ></i>
+                </v-btn>
 
-              <v-btn
-                v-if="canDelete"
-                title="Delete"
-                variant="text"
-                icon
-                :loading="item.$delete.isLoading"
-                @click="deleteItemWithConfirmation(item)"
-              >
-                <i
-                  aria-hidden="true"
-                  class="v-icon notranslate fa fa-trash-alt"
-                ></i>
-              </v-btn>
-            </div>
+                <v-btn
+                  :title="canEdit || hasInstanceMethods ? 'Edit' : 'View'"
+                  variant="text"
+                  icon
+                  :to="getItemRoute(item)"
+                >
+                  <i
+                    aria-hidden="true"
+                    class="v-icon notranslate fa"
+                    :class="
+                      canEdit || hasInstanceMethods
+                        ? 'fa-edit'
+                        : 'fa-ellipsis-h'
+                    "
+                  ></i>
+                </v-btn>
+
+                <v-btn
+                  v-if="canDelete"
+                  title="Delete"
+                  variant="text"
+                  icon
+                  :loading="item.$delete.isLoading"
+                  @click="deleteItemWithConfirmation(item)"
+                >
+                  <i
+                    aria-hidden="true"
+                    class="v-icon notranslate fa fa-trash-alt"
+                  ></i>
+                </v-btn>
+              </div>
+            </v-defaults-provider>
           </td>
         </template>
       </c-table>
-
-      <c-admin-create-btn
-        v-if="editable"
-        :list
-        label="Add Item"
-        :color
-        class="my-2"
-        @add="addItem"
-      ></c-admin-create-btn>
-
-      <c-list-pagination
-        :list="list"
-        :page-sizes="pageSizes"
-        class="mt-4"
-      ></c-list-pagination>
     </v-card-text>
+
+    <c-list-pagination
+      v-if="props.pagination != 'toolbar'"
+      :list="list"
+      :page-sizes="pageSizes"
+      class="c-admin-table--footer c-admin-footer"
+    ></c-list-pagination>
   </v-card>
 </template>
 
@@ -141,24 +234,39 @@ import {
 import {
   computed,
   customRef,
+  nextTick,
   ref,
   toRef,
   watch,
   getCurrentInstance,
   onMounted,
+  useSlots,
 } from "vue";
 import { useRoute } from "vue-router";
 import { useAdminTable } from "./useAdminTable";
 import { useAdminExtensions } from "../../composables/useAdminExtensions";
-import { copyParamsToNewViewModel } from "./util";
+import { copyParamsToNewViewModel, isShownAsNavigation } from "./util";
+import {
+  adminTableMethods,
+  adminSurface,
+  useAdminDefaults,
+  type AdminDensity,
+  type AdminMethods,
+  type AdminPagination,
+  type AdminTableToolbarLayout,
+  type AdminTitlePlacement,
+  type AdminVariant,
+} from "../../composables/useAdminDefaults";
 
-import CAdminCreateBtn from "./c-admin-create-btn.vue";
+import type { TableHeader } from "../../util";
+import { useListFilters } from "../input/use-list-filters";
+import { openFilter } from "../input/use-list-filters";
 
 defineOptions({
   name: "c-admin-table",
 });
 
-const props = withDefaults(
+const rawProps = withDefaults(
   defineProps<{
     list: ListViewModel;
     pageSizes?: number[];
@@ -167,19 +275,107 @@ const props = withDefaults(
     autoSave?: "auto" | boolean;
     columns?: string[];
     columnSelectionKey?: string;
+
+    /** How the card around the table looks. */
+    variant?: AdminVariant;
+    density?: AdminDensity;
+    /** `none` leaves the model name out of the toolbar. `page` also leaves out the parts a page header shows. */
+    titlePlacement?: AdminTitlePlacement;
+    /** Which controls the toolbar shows, in which order: a named layout, or rows of part names. */
+    toolbarLayout?: AdminTableToolbarLayout;
+    /** Where page controls appear. */
+    pagination?: AdminPagination;
+    /** Fill the height given by the parent, scrolling the rows inside with the column headings pinned. */
+    fillHeight?: boolean;
+    /** `menu` puts an Actions menu for the list's static methods in the toolbar. */
+    methods?: AdminMethods;
   }>(),
   {
     autoSave: "auto",
+    color: "primary",
+    variant: "outlined",
+    density: "default",
+    titlePlacement: "toolbar",
+    toolbarLayout: "one-row",
+    pagination: "footer",
+    fillHeight: false,
+    methods: "panels",
   },
 );
+const props = useAdminDefaults(rawProps, "CAdminTable");
+
+const rowActionDefaults = computed(() => ({
+  VBtn: { density: props.density },
+}));
 
 const route = useRoute();
 const instance = getCurrentInstance()!;
 const { metadata, canEdit, canDelete, hasInstanceMethods, getItemRoute } =
-  useAdminTable(toRef(props, "list"));
+  useAdminTable(toRef(rawProps, "list"));
 const { resolve } = useAdminExtensions();
 
-const editable = ref(false);
+const editable = defineModel<boolean>("editable", { default: false });
+
+const toolbarEditable = computed({
+  get: () => (canEdit.value ? editable.value : null),
+  set: (v) => (editable.value = !!v),
+});
+
+const surface = computed(() => adminSurface(props.variant));
+
+const effectiveMethods = computed(() =>
+  adminTableMethods(props.methods, props.fillHeight),
+);
+
+const slots = useSlots();
+const forwardedSlots = computed(
+  () =>
+    Object.keys(slots).filter(
+      (name) => name == "toolbar-actions" || name.startsWith("part-"),
+    ) as any[],
+);
+
+const headerMenu = ref<string | null>(null);
+const { getFilterInfo } = useListFilters(computed(() => viewModel.value));
+
+function openHeaderMenu(event: MouseEvent, header: TableHeader) {
+  if (!header.prop) return;
+  event.preventDefault();
+  headerMenu.value = header.prop;
+}
+
+function sort(prop: string, descending: boolean) {
+  const params = viewModel.value.$params;
+  // Clear the other direction first, so the two never name the field at the same time.
+  if (descending) {
+    params.orderBy = null;
+    params.orderByDescending = prop;
+  } else {
+    params.orderByDescending = null;
+    params.orderBy = prop;
+  }
+}
+function isSorted(prop: string) {
+  const params = viewModel.value.$params;
+  return params.orderBy == prop || params.orderByDescending == prop;
+}
+function clearSort() {
+  viewModel.value.$params.orderBy = null;
+  viewModel.value.$params.orderByDescending = null;
+}
+
+function columnFilter(prop: string) {
+  const meta = metadata.value.props[prop];
+  return meta ? getFilterInfo(meta) : undefined;
+}
+function filterColumn(prop: string) {
+  const filter = columnFilter(prop);
+  if (filter) openFilter(viewModel.value, filter.key);
+}
+
+function hideColumn(prop: string) {
+  onColumnsUpdated(effectiveColumns.value.filter((c) => c != prop));
+}
 
 const tableRowActionsExtension = computed(() =>
   resolve(metadata.value, "tableRowActions"),
@@ -194,12 +390,9 @@ const viewModel = computed((): ListViewModel => {
 
 // Column selection logic
 const availableProps = computed(() => {
-  return Object.values(metadata.value.props).filter((p) => {
-    if (p.role == "foreignKey" && p.navigationProp) {
-      return false;
-    }
-    return true;
-  });
+  return Object.values(metadata.value.props).filter(
+    (p) => !isShownAsNavigation(p),
+  );
 });
 
 const defaultColumns = computed(() => {
@@ -330,10 +523,17 @@ async function deleteItemWithConfirmation(item: ViewModel<any, any>) {
   }
 }
 
-function addItem(meta: ModelType) {
+/** Adds a new row at the top of the table, ready to fill in. */
+async function addItem(meta: ModelType) {
   const vm = new ViewModel.typeLookup![meta.name]();
   copyParamsToNewViewModel(vm, props.list.$params);
-  props.list.$items.push(vm);
+  props.list.$items.unshift(vm);
+  await nextTick();
+  (instance.proxy!.$el as HTMLElement)
+    .querySelector<HTMLElement>(
+      ".c-table tbody tr td.c-table--cell-input :is(input:not([type=hidden]), textarea)",
+    )
+    ?.focus();
 }
 
 onMounted(() => {
@@ -366,7 +566,58 @@ onMounted(() => {
 </script>
 
 <style lang="scss">
+@use "../../variables" as *;
+
 .c-admin-table {
+  > .c-admin-table--body {
+    padding: 0;
+  }
+  > .c-admin-table--chips {
+    padding: 8px 12px;
+  }
+
+  .c-table thead th {
+    white-space: nowrap;
+  }
+  .c-admin-table--row-actions {
+    display: flex;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  // Centers the last row icon over the footer's next-page arrow, in both modes.
+  .c-table .v-table tr td.c-admin-table--actions {
+    padding-inline-end: 8px;
+  }
+
+  &.c-admin-surface--flat > .c-admin-table--chips {
+    padding-inline: 0;
+  }
+
+  &.c-admin-table--fill {
+    @include fill-height;
+
+    > .c-admin-table--body,
+    .c-admin-table--grid {
+      @include fill-height;
+    }
+  }
+
+  .c-admin-table--header-menu {
+    margin-left: 2px;
+    opacity: 0;
+    vertical-align: middle;
+  }
+  th:hover .c-admin-table--header-menu,
+  th:focus-within .c-admin-table--header-menu,
+  .c-admin-table--header-menu[aria-expanded="true"] {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .c-admin-table--header-menu {
+      opacity: 1;
+    }
+  }
+
   .c-table:not(.c-table--editable) tbody tr {
     &:hover {
       cursor: pointer;
@@ -380,10 +631,20 @@ onMounted(() => {
 
     // Prevents unclickable space between wrapped lines in links that have to wrap to multiple lines:
     display: inline-block;
+    // Inline, so only the text is a link, but still clamped to the cell's line limit.
+    &.c-table--clamp {
+      display: -webkit-inline-box;
+    }
 
     &:hover {
       filter: brightness(1.2);
     }
+  }
+}
+// The Columns menu, which shows and hides columns, isn't in the toolbar on phones.
+@media (max-width: #{$breakpoint-sm - 0.02px}) {
+  .v-list-item.c-admin-table--hide-column {
+    display: none;
   }
 }
 </style>

@@ -90,6 +90,81 @@ You can customize the paths any way you like, as long as the routes retain these
 - **Edit View**: `/admin/Person/edit/123` - Form to edit Person with ID 123
 
 
+## Appearance and Layout
+
+The admin pages take props that set their look and structure. Pass them on the routes, or set them for the whole app with [Vuetify's `defaults`](https://vuetifyjs.com/en/features/global-configuration/).
+
+### Shared props
+
+The shared props apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md), [c-admin-editor-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor-page.md) and [c-admin-audit-log-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-audit-log-page.md):
+
+| Prop | Values | Default |
+|-|-|-|
+| `variant` | `elevated`, `outlined`, `tonal`, `flat` | `outlined` |
+| `color` | Any [color](https://vuetifyjs.com/en/styles/colors/), or `""` for an uncolored toolbar | `primary` |
+| `density` | `default`, `compact` | `default` |
+| `titlePlacement` | `toolbar`, `page` (a header above the content), `none` | `toolbar` |
+| `methods` | `panels` (a card of expansion panels below the content), `menu` (an Actions menu whose items open in a dialog). Not on `c-admin-audit-log-page`. | `panels` |
+
+### Table props
+
+The table props apply to [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md) and [c-admin-table](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table.md):
+
+| Prop | Values | Default |
+|-|-|-|
+| `toolbarLayout` | `one-row`, `two-row`, or rows of part names. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts) | `one-row` |
+| `pagination` | `toolbar`, `footer`, `both` | `footer` |
+| `fillHeight` | Fills the window below the app bar, or for `c-admin-table` the height given by its parent. Rows scroll inside, under pinned column headings, and methods move to a menu. `c-admin-table-page` also defaults to 25 rows per page. | `false` |
+
+`c-admin-audit-log-page` also takes `fillHeight`.
+
+### App-wide defaults
+
+Set defaults on the page components. They pass their values to the components inside them, so defaults set on `CAdminTable` don't apply within a page.
+
+``` ts
+import { createVuetify } from "vuetify";
+
+const vuetify = createVuetify({
+  defaults: {
+    CAdminTablePage: { variant: "flat", titlePlacement: "page" },
+    CAdminEditorPage: { variant: "flat", titlePlacement: "page" },
+    CAdminAuditLogPage: { variant: "flat" },
+  },
+});
+```
+
+A `<v-defaults-provider>` sets them for part of the app instead.
+
+To get close to the look of Coalesce 6:
+
+``` ts
+const legacy = {
+  variant: "elevated",
+  toolbarLayout: "two-row",
+  pagination: "both",
+};
+
+createVuetify({
+  defaults: {
+    CAdminTablePage: legacy,
+    CAdminEditorPage: { variant: "elevated" },
+    CAdminAuditLogPage: { variant: "elevated" },
+  },
+});
+```
+
+### Fitting into a page
+
+The table and editor pages have slots for content around the table or editor:
+
+- `#title` replaces the model or record name, wherever `titlePlacement` puts it.
+- `#description` replaces the type's description.
+- `#page-header` (and the `tablePageHeader`/`editorPageHeader` [extensions](#extending-admin-pages)) render above the table or editor.
+- `#append` renders after the table or editor.
+
+For an app that builds its own header or breadcrumbs, the table and editor pages expose `metadata` and `listRoute`, and the editor page also exposes `recordDisplayName`.
+
 ## Customizing Admin Components
 
 You can replace the default input and display components used by admin pages for specific model properties or method parameters. This allows you to provide richer, domain-specific UI — such as custom editors, formatted displays, or icon-based status indicators — while keeping the standard admin pages for everything else.

@@ -1,9 +1,18 @@
 <template>
-  <div ref="cTable" class="c-table" :class="{ 'c-table--editable': editable }">
+  <div
+    ref="cTable"
+    class="c-table"
+    :class="{
+      'c-table--editable': editable,
+      'c-table--fill': fillHeight,
+    }"
+  >
     <c-loader-status
       :loaders="{ 'no-initial-content': [listVm.$load], ...loaders }"
+      progress-absolute
+      :fill-height="fillHeight"
     >
-      <v-table style="--v-table-header-height: 40px" v-bind="tableProps">
+      <v-table :fixed-header="fillHeight || undefined" v-bind="tableProps">
         <thead>
           <tr>
             <th
@@ -18,6 +27,7 @@
                 ['th-' + header.value]: !header.prop,
               }"
               @click="header.sortable && listVm.$orderByToggle(header.value)"
+              @contextmenu="emit('contextmenu:header', $event, header)"
             >
               {{ header.text }}
               <v-icon v-if="listVm.$params.orderBy == header.value">
@@ -28,6 +38,7 @@
               >
                 fa fa-caret-down
               </v-icon>
+              <slot name="header-append" :header="header" />
             </th>
           </tr>
         </thead>
@@ -37,15 +48,22 @@
             v-for="(item, index) in listVm.$modelOnlyMode
               ? listVm.$modelItems
               : listVm.$items"
-            :key="index"
+            :key="listVm.$modelOnlyMode ? index : (item as any).$stableId"
             @click="onRowClick($event, item)"
           >
             <slot name="item-prepend" :item="item" />
             <td
               v-for="prop in effectiveProps"
               :key="prop.name"
-              :class="['prop-' + prop.name]"
-              class="text-xs-left"
+              :class="[
+                'prop-' + prop.name,
+                'c-table--type-' + prop.type,
+                prop.type == 'date' && 'c-table--date-' + prop.dateKind,
+                editable &&
+                  (isPropReadOnly(prop, item)
+                    ? 'c-table--cell-readonly'
+                    : 'c-table--cell-input'),
+              ]"
             >
               <component
                 :is="admin ? resolveAdminInputComponent(prop) : CInput"
@@ -56,8 +74,9 @@
                 hide-details="auto"
                 hint=""
                 density="compact"
-                variant="outlined"
+                variant="plain"
                 rows="1"
+                max-rows="6"
                 auto-grow
                 validate-on="eager"
               >
@@ -73,11 +92,17 @@
               <component
                 :is="resolveAdminDisplayComponent(prop)"
                 v-else-if="admin"
+                class="c-table--clamp"
                 :model="item"
                 :for="prop"
                 :model-value="(item as any)[prop.name]"
               />
-              <c-display v-else :model="item" :for="prop" />
+              <c-display
+                v-else
+                class="c-table--clamp"
+                :model="item"
+                :for="prop"
+              />
             </td>
             <slot
               name="item-append"
@@ -92,13 +117,22 @@
 </template>
 
 <script setup lang="ts" generic="TList extends ListViewModel = ListViewModel">
-import { computed, onMounted, onUnmounted, ref, useTemplateRef } from "vue";
+import {
+  computed,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { ListViewModel, ModelType, HiddenAreas } from "coalesce-vue";
 import { VTable } from "vuetify/components";
 import { isPropReadOnly } from "../../util";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
 import CInput from "../input/c-input.vue";
 import CDisplay from "./c-display.vue";
+import type { TableHeader } from "../../util";
 
 const props = defineProps<{
   list: TList;
@@ -112,12 +146,16 @@ const props = defineProps<{
 
   /** Additional props to pass to VTable */
   tableProps?: VTable["$props"];
+
+  /** Fill the height given by the parent. Rows scroll inside, under pinned column headings. */
+  fillHeight?: boolean;
 }>();
 
 type ViewModelType =
   TList extends ListViewModel<any, any, infer TViewModel> ? TViewModel : never;
 
 defineSlots<{
+  ["header-append"]?(props: { header: TableHeader }): any;
   ["item-prepend"]?(props: { item: ViewModelType }): any;
   ["item-append"]?(props: {
     item: ViewModelType;
@@ -125,7 +163,10 @@ defineSlots<{
   }): any;
 }>();
 
-const emit = defineEmits<{ "click:item": [arg: ViewModelType] }>();
+const emit = defineEmits<{
+  "click:item": [arg: ViewModelType];
+  "contextmenu:header": [event: MouseEvent, header: TableHeader];
+}>();
 
 // Silly wrapper because using `list` directly in the template
 // has Typescript bugs right now in vue-language-tools.
@@ -145,9 +186,51 @@ function checkHorizontalScrollbar() {
   }
 }
 
+// Clamped cells get their full text as a tooltip. Only titles set here are
+// removed again, so a title from a display component is left alone.
+function updateClampTitles() {
+  cTable.value
+    ?.querySelectorAll<HTMLElement>(".c-table--clamp")
+    .forEach((el) => {
+      const clamped =
+        el.scrollHeight > el.clientHeight + 1 ||
+        el.scrollWidth > el.clientWidth + 1;
+      if (clamped && (!el.title || "clampTitle" in el.dataset)) {
+        el.title = el.textContent?.trim() ?? "";
+        el.dataset.clampTitle = "";
+      } else if (!clamped && "clampTitle" in el.dataset) {
+        el.removeAttribute("title");
+        delete el.dataset.clampTitle;
+      }
+    });
+}
+
 const resizeObserver = new ResizeObserver(() => {
   checkHorizontalScrollbar();
+  updateClampTitles();
 });
+
+// A filled table keeps its size as rows load or columns change, so the ResizeObserver alone misses them.
+watch(
+  () => {
+    const list = props.list;
+    const rows = list.$modelOnlyMode ? list.$modelItems : list.$items;
+    return [
+      list.$load.result,
+      rows,
+      rows?.length,
+      props.props,
+      props.editable,
+      props.tableProps,
+    ];
+  },
+  () =>
+    nextTick(() => {
+      checkHorizontalScrollbar();
+      updateClampTitles();
+    }),
+  { flush: "post" },
+);
 
 onMounted(() => {
   if (cTable.value) {
@@ -174,13 +257,12 @@ const effectiveProps = computed(() => {
   );
 });
 
-const headers = computed(() => {
+const headers = computed((): TableHeader[] => {
   return [
     ...effectiveProps.value.map((o) => ({
       text: o.displayName,
       value: o.name,
       sortable: o.type != "collection",
-      align: "left",
       prop: o.name,
       isFixed: false,
     })),
@@ -224,6 +306,8 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
 </script>
 
 <style lang="scss">
+@use "../../variables" as *;
+
 .c-table {
   word-break: initial;
 
@@ -239,6 +323,14 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     th {
       padding: 0px 8px;
     }
+    th,
+    td {
+      border-right: $border;
+    }
+    th:last-child,
+    td:last-child {
+      border-right: none;
+    }
     td {
       .v-field {
         font-size: 14px;
@@ -246,31 +338,139 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       .v-input {
         min-width: 120px;
       }
+      // Room for the value beside the field's arrow or calendar icon.
+      &.c-table--type-date .v-input,
+      &.c-table--type-enum .v-input,
+      &.c-table--type-model .v-input {
+        min-width: 160px;
+      }
+      &.c-table--date-datetime .v-input,
+      &.c-table--type-collection .v-input,
+      .v-textarea {
+        min-width: 200px;
+      }
+      &.c-table--type-boolean .v-input {
+        min-width: 0;
+      }
       .v-switch {
         margin-left: 16px;
       }
-      .v-input__slot {
-        margin-bottom: 0px;
-      }
+      // Plain fields keep top padding for a floating label; these cells have none.
+      // The append icons below get the same padding, to stay level with the text.
       .v-field__input {
-        padding-left: 6px;
+        padding: 4px 8px;
+      }
+      .v-field__append-inner {
+        padding-top: 4px;
+        padding-bottom: 4px;
         padding-right: 6px;
+      }
+      .v-select__selection {
+        min-width: 0;
+      }
+      .v-select__selection-text {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .v-input__details {
+        padding: 0 8px 4px;
       }
 
       textarea {
         line-height: 1.1;
       }
+      // Vuetify fades the top of a textarea to make room for a floating label, which these cells don't have.
+      .v-textarea .v-field__input {
+        mask-image: none;
+        -webkit-mask-image: none;
+      }
+    }
+    // The field fills its cell, even one another column has made taller, so a click anywhere in the cell reaches it.
+    // A cell's own height is what lets its contents' 100% resolve to the row's height.
+    td.c-table--cell-input {
+      height: 1px;
+
+      > .v-input,
+      > .v-input > .v-input__control,
+      > .v-input > .v-input__control > .v-field {
+        height: 100%;
+      }
+      > .v-input > .v-input__control > .v-field {
+        align-items: center;
+      }
+    }
+    td.c-table--cell-input:focus-within {
+      box-shadow: inset 0 0 0 2px rgb(var(--v-theme-primary));
+    }
+    td.c-table--cell-input:has(.v-input--error) {
+      box-shadow: inset 0 0 0 1px rgb(var(--v-theme-error));
+      &:focus-within {
+        box-shadow: inset 0 0 0 2px rgb(var(--v-theme-error));
+      }
+    }
+    td.c-table--cell-readonly {
+      background: rgba(var(--v-theme-on-surface), 0.04);
     }
     td:not(.c-admin-table--actions) > *:not(.v-input) {
       display: block;
       padding: 10px 8px;
     }
+    // Margin, not padding: the clamp clips at its padding edge, which would show part of the next line.
+    td.c-table--cell-readonly > .c-table--clamp {
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+      padding: 0;
+      margin: 10px 8px;
+    }
   }
 
+  .v-table {
+    --v-table-header-height: 40px;
+  }
   th {
     vertical-align: bottom;
     .v-icon {
       font-size: 16px;
+    }
+  }
+
+  &:not(.c-table--editable) {
+    td.c-table--type-date,
+    td.c-table--type-number,
+    td.c-table--type-enum {
+      white-space: nowrap;
+    }
+    td.c-table--type-string,
+    td.c-table--type-model {
+      > .c-table--clamp {
+        min-width: 12ch;
+      }
+    }
+  }
+
+  .c-table--clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    // Without a cap, one long unbreakable value widens its column without limit.
+    max-width: 48ch;
+    overflow-wrap: break-word;
+    // Inline and clipped, it would sit on the baseline with descender space below.
+    vertical-align: top;
+  }
+
+  &.c-table--fill {
+    @include fill-height;
+
+    .v-table {
+      @include fill-height-table;
+    }
+    thead th.fixed-column-right {
+      z-index: $z-fixed-heading;
     }
   }
 

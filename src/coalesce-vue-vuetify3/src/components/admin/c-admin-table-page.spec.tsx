@@ -2,7 +2,12 @@ import { CAdminTablePage } from "..";
 import { PersonListViewModel } from "@test-targets/viewmodels.g";
 import $metadata from "@test-targets/metadata.g";
 import { defineComponent, h } from "vue";
-import { mockEndpoint, mountWithCoalesceOptions } from "@test/util";
+import {
+  flushPromises,
+  mockEndpoint,
+  mount,
+  mountWithCoalesceOptions,
+} from "@test/util";
 
 describe("CAdminTablePage", () => {
   beforeEach(() => {
@@ -126,6 +131,64 @@ describe("CAdminTablePage", () => {
 
       expect(wrapper.find(".slot-content").exists()).toBeTruthy();
       expect(wrapper.find(".extension-component").exists()).toBeFalsy();
+    });
+  });
+
+  describe("layout props", () => {
+    test("titlePlacement page shows a header with the title, count and create", async () => {
+      const list = new PersonListViewModel();
+      await list.$load();
+
+      const wrapper = mount(() => (
+        <CAdminTablePage list={list} titlePlacement="page" />
+      ));
+      await flushPromises();
+
+      const header = wrapper.find(".c-admin-page-header");
+      expect(header.find(".c-admin-page-header--title").text()).toContain(
+        "Person",
+      );
+      expect(header.find(".c-admin-page-header--count").text()).toBe("0");
+      expect(
+        header.find(".c-admin-table-toolbar--button-create").exists(),
+      ).toBe(true);
+      expect(
+        wrapper
+          .find(".c-admin-table-toolbar .c-admin-table-toolbar--model-name")
+          .exists(),
+      ).toBe(false);
+    });
+
+    test("pagination chooses where page controls appear", async () => {
+      const list = new PersonListViewModel();
+      await list.$load();
+
+      const footer = mount(() => <CAdminTablePage list={list} />);
+      expect(footer.find(".c-admin-table--footer").exists()).toBe(true);
+      expect(footer.find(".c-admin-table-toolbar--page").exists()).toBe(false);
+
+      const toolbar = mount(() => (
+        <CAdminTablePage list={list} pagination="toolbar" />
+      ));
+      expect(toolbar.find(".c-admin-table--footer").exists()).toBe(false);
+      expect(toolbar.find(".c-admin-table-toolbar--page").exists()).toBe(true);
+    });
+
+    test("fill-height puts methods in a menu", async () => {
+      const list = new PersonListViewModel();
+      await list.$load();
+
+      const wrapper = mount(() => <CAdminTablePage list={list} fillHeight />);
+      expect(wrapper.find(".c-admin-table-page--fill").exists()).toBe(true);
+      expect(wrapper.find(".c-admin-table-page--methods").exists()).toBe(false);
+      expect(wrapper.find(".c-admin-methods--menu-button").exists()).toBe(true);
+    });
+
+    test("exposes metadata and the list route", async () => {
+      const list = new PersonListViewModel();
+      const wrapper = mount(CAdminTablePage, { props: { list } });
+      expect((wrapper.vm as any).metadata.name).toBe("Person");
+      expect((wrapper.vm as any).listRoute).toBe("/admin/Person");
     });
   });
 });

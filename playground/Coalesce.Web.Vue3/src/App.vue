@@ -41,6 +41,14 @@
         </v-list>
       </v-menu>
       <!-- </div> -->
+
+      <v-btn
+        :variant="chatOpen ? 'tonal' : 'text'"
+        prepend-icon="fa-solid fa-robot"
+        @click="chatOpen = !chatOpen"
+      >
+        OmniTool
+      </v-btn>
     </v-app-bar>
 
     <v-main>
@@ -49,7 +57,12 @@
         <component :is="Component" ref="routerView" :key="$route.path" />
       </router-view>
 
-      <AIChat title="OmniTool" endpoint="chatAgent" class="right-0" />
+      <AIChat
+        v-model:open="chatOpen"
+        title="OmniTool"
+        endpoint="chatAgent"
+        class="right-0"
+      />
     </v-main>
 
     <CAppUpdateAlert />
@@ -57,10 +70,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useTheme } from "vuetify";
 import $metadata from "@/metadata.g";
 import AIChat from "@/components/AIChat.vue";
+
+const chatOpen = ref(false);
 
 const theme = useTheme();
 const darkMode = computed({

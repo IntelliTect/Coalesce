@@ -517,6 +517,22 @@ public class StandardDataSourceTests : TestDbContextFixture
     }
 
     [Test]
+    public async Task ApplyListClientSpecifiedSorting_SameFieldInBothDirections_UsesTheFirst()
+    {
+        var source = Source<ComplexModel>()
+            .AddModel(new ComplexModel { ComplexModelId = 1, String = "def" })
+            .AddModel(new ComplexModel { ComplexModelId = 2, String = "abc" });
+
+        await source
+            .Query(s => s.ApplyListSorting(s.Query(), new ListParameters
+            {
+                OrderBy = nameof(ComplexModel.String),
+                OrderByDescending = nameof(ComplexModel.String),
+            }))
+            .AssertOrder(m => m.ComplexModelId, 2, 1);
+    }
+
+    [Test]
     public async Task ApplyListClientSpecifiedSorting_UsesDefaultOrderingForPoco()
     {
         var models = new[]

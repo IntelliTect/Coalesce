@@ -2,14 +2,13 @@
   <template v-if="creatableTypes.every((t) => !t.route)">
     <!-- do nothing - no create route -->
   </template>
-  <v-menu v-if="creatableTypes.length > 1">
+  <v-menu v-else-if="creatableTypes.length > 1">
     <template #activator="{ props }">
       <v-btn
         v-bind="{ ...$attrs, ...props }"
         class="c-admin-table-toolbar--button-create"
       >
-        <v-icon :start="$vuetify.display.mdAndUp">$plus</v-icon>
-        <span class="hidden-sm-and-down">{{ label }}</span>
+        <c-icon-label icon="$plus" :label="label" />
       </v-btn>
     </template>
     <v-list>
@@ -27,12 +26,12 @@
     class="c-admin-table-toolbar--button-create"
     @click="emit('add', creatableTypes[0].metadata, creatableTypes[0].route!)"
   >
-    <v-icon :start="$vuetify.display.mdAndUp">$plus</v-icon>
-    <span class="hidden-sm-and-down">{{ label }}</span>
+    <c-icon-label icon="$plus" :label="label" />
   </v-btn>
 </template>
 
 <script setup lang="ts">
+import CIconLabel from "../display/c-icon-label.vue";
 import { toRef } from "vue";
 import { ListViewModel, ModelType } from "coalesce-vue";
 import { useAdminTable } from "./useAdminTable";
@@ -50,5 +49,3 @@ const emit = defineEmits<{
 
 const { creatableTypes } = useAdminTable(toRef(props, "list"));
 </script>
-
-<style lang="scss"></style>

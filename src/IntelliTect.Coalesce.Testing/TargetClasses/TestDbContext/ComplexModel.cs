@@ -361,6 +361,16 @@ public class ComplexModel
     }
 
     [Coalesce]
+    public async Task<IFile> DownloadAttachmentSlow()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        return new File(ByteArrayProp) { Name = Name };
+    }
+
+    [Coalesce]
+    public ItemResult<IFile> DownloadAttachmentFails() => "Attachment unavailable.";
+
+    [Coalesce]
     public ListResult<ComplexModel> ReturnsListResult()
     {
         return new();

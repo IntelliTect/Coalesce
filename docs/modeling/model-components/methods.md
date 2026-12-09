@@ -400,6 +400,19 @@ await viewModel.downloadPicture();
 <img :src="viewModel.downloadPicture.getResultObjectUrl()" />
 ```
 
+---
+
+To save a file to disk, use the [`download()` or `downloadWithArgs()`](/stacks/vue/layers/api-clients.md#download) methods on the API caller. The caller's `isLoading` stays true until the server starts sending the file, so a file that takes a while to generate shows a loading state. The browser then downloads the file natively, without loading it into memory.
+
+```vue-html
+<v-btn
+  :loading="viewModel.downloadPicture.isLoading"
+  @click="viewModel.downloadPicture.downloadWithArgs()"
+>
+  Download
+</v-btn>
+```
+
 
 ### Database-stored Files
 

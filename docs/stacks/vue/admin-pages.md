@@ -90,6 +90,18 @@ You can customize the paths any way you like, as long as the routes retain these
 - **Edit View**: `/admin/Person/edit/123` - Form to edit Person with ID 123
 
 
+## File Downloads
+
+By default, the Download button for a file-returning method loads the file into memory before saving it. Pass `adminNativeDownloads: true` to `createCoalesceVuetify()` to download files natively with [`downloadWithArgs()`](/stacks/vue/layers/api-clients.md#download) instead, for GET and POST methods without file parameters. Only enable it if your API is on the same origin as the page and authenticates with cookies.
+
+```ts
+const coalesceVuetify = createCoalesceVuetify({
+  metadata: $metadata,
+  adminNativeDownloads: true,
+});
+```
+
+
 ## Customizing Admin Components
 
 You can replace the default input and display components used by admin pages for specific model properties or method parameters. This allows you to provide richer, domain-specific UI — such as custom editors, formatted displays, or icon-based status indicators — while keeping the standard admin pages for everything else.

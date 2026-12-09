@@ -56,6 +56,10 @@ export interface CoalesceVuetifyOptions {
   adminExtensions?:
     | ReadonlyMap<AdminExtensionKey, AdminExtension>
     | ReadonlyArray<readonly [AdminExtensionKey, AdminExtension]>;
+
+  /** Make the admin Download button use native browser downloads (`downloadWithArgs()`)
+   * for GET and POST methods without file parameters. */
+  adminNativeDownloads?: boolean;
 }
 
 export interface CoalesceVuetifyInstance {
@@ -64,6 +68,7 @@ export interface CoalesceVuetifyInstance {
   readonly metadata: Domain;
   readonly adminOverrides: ReadonlyMap<MetadataValue, AdminOverride>;
   readonly adminExtensions: ReadonlyMap<AdminExtensionKey, AdminExtension>;
+  readonly adminNativeDownloads: boolean;
 }
 
 export const coalesceVuetifyKey: InjectionKey<CoalesceVuetifyInstance> =
@@ -83,6 +88,7 @@ export const createCoalesceVuetify = (options: CoalesceVuetifyOptions) => {
         components = {},
         adminOverrides,
         adminExtensions,
+        adminNativeDownloads = false,
       } = options;
       const instance: CoalesceVuetifyInstance = {
         metadata,
@@ -96,6 +102,7 @@ export const createCoalesceVuetify = (options: CoalesceVuetifyOptions) => {
             ? adminExtensions
             : new Map(adminExtensions)
           : new Map(),
+        adminNativeDownloads,
       };
 
       for (const key in components) {

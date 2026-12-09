@@ -727,6 +727,26 @@ export class ComplexModelViewModel extends ViewModel<$models.ComplexModel, $apiC
     return downloadAttachmentItemResult
   }
   
+  public get downloadAttachmentSlow() {
+    const downloadAttachmentSlow = this.$apiClient.$makeCaller(
+      this.$metadata.methods.downloadAttachmentSlow,
+      (c) => c.downloadAttachmentSlow(this.$primaryKey),
+      (c, args: {}) => c.downloadAttachmentSlow(this.$primaryKey))
+    
+    Object.defineProperty(this, 'downloadAttachmentSlow', {value: downloadAttachmentSlow});
+    return downloadAttachmentSlow
+  }
+  
+  public get downloadAttachmentFails() {
+    const downloadAttachmentFails = this.$apiClient.$makeCaller(
+      this.$metadata.methods.downloadAttachmentFails,
+      (c) => c.downloadAttachmentFails(this.$primaryKey),
+      (c, args: {}) => c.downloadAttachmentFails(this.$primaryKey))
+    
+    Object.defineProperty(this, 'downloadAttachmentFails', {value: downloadAttachmentFails});
+    return downloadAttachmentFails
+  }
+  
   public get returnsListResult() {
     const returnsListResult = this.$apiClient.$makeCaller(
       this.$metadata.methods.returnsListResult,

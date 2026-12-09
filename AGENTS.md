@@ -57,6 +57,17 @@ dotnet run --disable-logo --framework net10.0 --treenode-filter "/*/*/LoginTests
 dotnet run --disable-logo --framework net10.0 --treenode-filter "/*/*/*/AcceptCookiesTest"
 ```
 
+### UI tests
+
+`src/IntelliTect.Coalesce.UiTests` drives Chromium, Firefox and WebKit with Playwright against a Vuetify app (`app/`) built on `src/test-targets`, served by a host running the generated API of the test target classes. The solution doesn't build it and its tests are `[Explicit]`, so `dotnet build` and `dotnet test` skip them. Run them when a change depends on real browser or server behavior:
+
+```bash
+cd src/IntelliTect.Coalesce.UiTests
+dotnet run --disable-logo --treenode-filter "/*/*/*/*"
+```
+
+The first run installs the Playwright browsers. A failing test saves a Playwright trace under `bin/Debug/net10.0/playwright-traces`.
+
 
 ### Template tests
 

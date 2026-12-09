@@ -343,6 +343,26 @@ export class PersonApiClient extends ModelApiClient<$models.Person> {
   }
   
   
+  public getPeopleCsv(delaySeconds?: number | null, fail?: boolean | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<File>> {
+    const $method = this.$metadata.methods.getPeopleCsv
+    const $params =  {
+      delaySeconds,
+      fail,
+    }
+    return this.$invoke($method, $params, $config)
+  }
+  
+  
+  public generatePeopleCsv(delaySeconds?: number | null, fail?: boolean | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<File>> {
+    const $method = this.$metadata.methods.generatePeopleCsv
+    const $params =  {
+      delaySeconds,
+      fail,
+    }
+    return this.$invoke($method, $params, $config)
+  }
+  
+  
   public fullNameAndAge(id: number | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<string>> {
     const $method = this.$metadata.methods.fullNameAndAge
     const $params =  {

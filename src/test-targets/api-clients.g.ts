@@ -444,6 +444,24 @@ export class ComplexModelApiClient extends ModelApiClient<$models.ComplexModel> 
   }
   
   
+  public downloadAttachmentSlow(id: number | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<File>> {
+    const $method = this.$metadata.methods.downloadAttachmentSlow
+    const $params =  {
+      id,
+    }
+    return this.$invoke($method, $params, $config)
+  }
+  
+  
+  public downloadAttachmentFails(id: number | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<File>> {
+    const $method = this.$metadata.methods.downloadAttachmentFails
+    const $params =  {
+      id,
+    }
+    return this.$invoke($method, $params, $config)
+  }
+  
+  
   public returnsListResult(id: number | null, $config?: AxiosRequestConfig): AxiosPromise<ListResult<$models.ComplexModel>> {
     const $method = this.$metadata.methods.returnsListResult
     const $params =  {

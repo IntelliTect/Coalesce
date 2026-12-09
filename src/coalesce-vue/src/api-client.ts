@@ -40,6 +40,7 @@ import {
   type Indexable,
   type VueInstance,
 } from "./util.js";
+import { nativeDownloadAdapter } from "./native-download.js";
 
 import axios, {
   type AxiosPromise,
@@ -927,6 +928,10 @@ export class ApiClient<T extends ApiRoutedType> {
   /** @internal */
   _cancelToken?: AxiosRequestConfig["cancelToken"];
 
+  /** Make file-returning requests as native browser downloads. See `ItemApiState.download`.
+   * @internal */
+  _nativeDownload?: boolean;
+
   /** Clones the API client and its config.
    * @internal
    */
@@ -1154,6 +1159,23 @@ export class ApiClient<T extends ApiRoutedType> {
       },
     };
 
+    if (this._nativeDownload) {
+      if (method.return.type != "file") {
+        throw new Error(
+          `Method ${method.name} does not return a file, so it can't be downloaded.`,
+        );
+      }
+      if (
+        Object.values(method.params).some(
+          (p) => (p.type == "collection" ? p.itemType : p).type == "file",
+        )
+      ) {
+        throw new Error("Native downloads can't send file parameters.");
+      }
+      axiosRequest.adapter = nativeDownloadAdapter;
+      (axiosRequest as any).__coalesce_native_download = true;
+    }
+
     if (this._observedRequests) {
       this._observedRequests.push({ request: axiosRequest, method: method });
       if (!this._observedRequests.doRequest) {
@@ -1168,6 +1190,7 @@ export class ApiClient<T extends ApiRoutedType> {
     if (
       method.httpMethod === "GET" &&
       this._simultaneousGetCaching &&
+      !this._nativeDownload &&
       !config
     ) {
       cacheKey += "_" + AxiosClient.getUri(axiosRequest);
@@ -1191,6 +1214,11 @@ export class ApiClient<T extends ApiRoutedType> {
 
       switch (method.return.type) {
         case "file":
+          if ((r.config as any)?.__coalesce_native_download) {
+            // Native downloads have no body to wrap.
+            return r;
+          }
+
           // Determine the name of the downloaded file.
           // https://stackoverflow.com/a/40940790
           const disposition = r.headers["content-disposition"];
@@ -2426,6 +2454,40 @@ export class ItemApiState<
     return this._objectUrl.url;
   }
 
+  /** For a file-returning method, invokes the endpoint as a native browser download.
+   * `isLoading` stays true, and the returned promise pending, until the server starts sending the file.
+   * The browser then downloads it without loading it into memory, and `result` is set to null.
+   *
+   * Only GET and POST methods without file parameters are supported,
+   * and the request is authenticated only by cookies.
+   */
+  public download(...args: TArgs): Promise<void> {
+    return this._invokeDownload(this.invoker, args);
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  protected _invokeDownload(invoker: Function, args: any[]): Promise<void> {
+    const promise = (this._pendingPromise = this._invokeInternal(
+      this,
+      (apiClient: ApiClient<any>, ...rest: any[]) => {
+        // apiClient is a per-request clone.
+        apiClient._nativeDownload = true;
+        return invoker
+          .apply(this, [apiClient, ...rest])
+          ?.then((r: AxiosResponse | undefined) => {
+            if (r && !(r.config as any)?.__coalesce_native_download) {
+              throw new Error(
+                "download() requires the caller's invoker to make its request with the API client it is given.",
+              );
+            }
+            return r;
+          });
+      },
+      args,
+    ));
+    return promise.then(() => {});
+  }
+
   protected setResponseProps(data: ItemResult<TResult>) {
     this.wasSuccessful = data.wasSuccessful;
     this.message = data.message || null;
@@ -2490,6 +2552,11 @@ export class ItemApiStateWithArgs<
   public confirmInvokeWithArgs(message: string, args: TArgsObj = this.args) {
     if (!confirm(message)) return;
     return this.invokeWithArgs(args);
+  }
+
+  /** Like `download()`, using `args`, or `this.args` if `args` is not provided. */
+  public downloadWithArgs(args: TArgsObj = this.args): Promise<void> {
+    return this._invokeDownload(this.argsInvoker, [{ ...args }]);
   }
 
   /** Returns the URL for the endpoint, including querystring parameters, if invoked using `this.args`. */

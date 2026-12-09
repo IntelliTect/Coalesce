@@ -41,5 +41,9 @@
     <Project Path="src/IntelliTect.Coalesce.Swashbuckle.Tests/IntelliTect.Coalesce.Swashbuckle.Tests.csproj" />
     <Project Path="src/IntelliTect.Coalesce.Testing/IntelliTect.Coalesce.Testing.csproj" />
     <Project Path="src/IntelliTect.Coalesce.Tests/IntelliTect.Coalesce.Tests.csproj" />
+    <!-- Its tests are [Explicit]; not building it keeps `dotnet test` from failing on a run of zero tests. -->
+    <Project Path="src/IntelliTect.Coalesce.UiTests/IntelliTect.Coalesce.UiTests.csproj">
+      <Build Project="false" />
+    </Project>
   </Folder>
 </Solution>

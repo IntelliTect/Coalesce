@@ -132,6 +132,16 @@
               :options="resultDisplayOptions"
             />
 
+            <pre
+              v-else-if="
+                methodMeta.return.type == 'file' &&
+                fileDownloadKind == 'download' &&
+                caller.wasSuccessful
+              "
+            >
+Download started.</pre
+            >
+
             <span
               v-else-if="caller.wasSuccessful != null && caller.result == null"
               class="c-method--result-null"
@@ -150,16 +160,18 @@
   setup
   generic="TModel extends ViewModel | ListViewModel | ServiceViewModel"
 >
-import { computed, ref, getCurrentInstance } from "vue";
+import { computed, ref, getCurrentInstance, inject } from "vue";
 import { ViewModel, ListViewModel, ServiceViewModel } from "coalesce-vue";
 import type {
   DisplayOptions,
   AnyArgCaller,
   ItemApiState,
+  ItemApiStateWithArgs,
   Method,
 } from "coalesce-vue";
 import { MethodForSpec } from "../c-metadata-component";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
+import { coalesceVuetifyKey } from "../../install";
 
 defineOptions({
   name: "c-admin-method",
@@ -232,9 +244,27 @@ async function invoke() {
   }
 }
 
+const coalesceVuetify = inject(coalesceVuetifyKey, null);
+
+const canDownloadNatively = computed(() => {
+  const meta = methodMeta.value;
+  return (
+    !!coalesceVuetify?.adminNativeDownloads &&
+    (meta.httpMethod == "GET" || meta.httpMethod == "POST") &&
+    !Object.values(meta.params).some(
+      (p) => (p.type == "collection" ? p.itemType : p).type == "file",
+    )
+  );
+});
+
 async function invokeAndDownload() {
   fileDownloadKind.value = "download";
-  await caller.value.invokeWithArgs();
+  const fileCaller = caller.value as ItemApiStateWithArgs<any, any, File>;
+  if (canDownloadNatively.value) {
+    await fileCaller.downloadWithArgs();
+  } else {
+    await fileCaller.invokeWithArgs();
+  }
 
   if (props.autoReloadModel && "$load" in viewModel.value) {
     // Don't await. Just do this in the background while we setup the file download.
@@ -244,7 +274,9 @@ async function invokeAndDownload() {
     caller.value.resetArgs();
   }
 
-  downloadFileResult();
+  if (!canDownloadNatively.value) {
+    downloadFileResult();
+  }
 }
 
 function downloadFileResult() {

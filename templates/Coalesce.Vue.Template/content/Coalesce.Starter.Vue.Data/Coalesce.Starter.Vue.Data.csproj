@@ -34,10 +34,10 @@
     <PackageReference Include="Microsoft.Agents.AI.OpenAI" Version="1.28.0" />
     <!--#endif -->
     <!--#if(KeyVault) -->
-    <PackageReference Include="Aspire.Azure.Security.KeyVault" Version="17.0.0" />
+    <PackageReference Include="Aspire.Azure.Security.KeyVault" Version="17.0.1" />
     <!--#endif -->
     <!--#if(BlobStorage) -->
-    <PackageReference Include="Aspire.Azure.Storage.Blobs" Version="17.0.0" />
+    <PackageReference Include="Aspire.Azure.Storage.Blobs" Version="17.0.1" />
     <!--#endif -->
   </ItemGroup>
 </Project>

@@ -51,7 +51,7 @@ Turns edit mode on and off. Optional; bind it with `v-model:editable` to read or
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Sets whether the toolbar shows the model name and the buttons a page header would otherwise show. `toolbar`, the default, shows them all. `none` leaves the model name and the type's description out. `page` also leaves out Create, the toolbar actions and the Actions menu, for a page that shows them in its own header.
+Sets whether the toolbar shows the model name and the buttons a page header would otherwise show. `toolbar` shows them all. `none` leaves the model name and the type's description out. `page` also leaves out Create, the toolbar actions and the Actions menu. [c-admin-table-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-page.md) uses `page` when it shows them in its own header.
 
 <Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 
@@ -71,11 +71,11 @@ Sets how much room the toolbar and the rows take. `compact` makes the toolbar, t
 
 <Prop def="toolbarLayout?: 'one-row' | 'two-row' | string[][] = 'one-row'" lang="ts" />
 
-Sets which controls the toolbar shows, and in which order. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts). The toolbar's Filter button adds filters, which show as [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md) under it.
+Sets which controls the toolbar shows, and in which order. See [c-admin-table-toolbar](/stacks/vue/coalesce-vue-vuetify/components/c-admin-table-toolbar.md#layouts). Filters added with the toolbar's Filter button show as [c-list-filter-chips](/stacks/vue/coalesce-vue-vuetify/components/c-list-filter-chips.md) under it.
 
 <Prop def="pagination?: 'toolbar' | 'footer' | 'both' = 'footer'" lang="ts" />
 
-Sets where the page controls show. `footer`, the default, puts them under the table and adds previous and next page buttons to the toolbar. `toolbar` puts them in the toolbar instead, and `both` in both places.
+Sets where the page controls show. `footer` puts them under the table and adds previous and next page buttons to the toolbar. `toolbar` puts them in the toolbar instead, and `both` in both places.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

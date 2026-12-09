@@ -2,7 +2,7 @@
 
 <!-- MARKER:summary -->
 
-A filter bar for a [ListViewModel](/stacks/vue/layers/viewmodels.md): each active filter is a chip that opens an editor, with a button to add a filter and one to clear them all.
+A filter bar for a [ListViewModel](/stacks/vue/layers/viewmodels.md). Each active filter is a chip that opens an editor. Buttons add a filter and clear them all.
 
 <!-- MARKER:summary-end -->
 

@@ -6,7 +6,7 @@ A full-featured page for interacting with Coalesce's [Audit Logging](/topics/aud
 
 <!-- MARKER:summary-end -->
 
-Long property values show two lines, with a Show more link that opens the full old and new values side by side.
+Long property values show two lines. A Show more link opens the full old and new values side by side.
 
 ## Examples
 
@@ -56,7 +56,7 @@ Sets how much room the toolbar and the log's rows take. `compact` makes both tig
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Sets where the page's title shows. `toolbar`, the default, puts it at the start of the card's toolbar. `page` moves it to a header above the card, and `none` leaves it out. The toolbar's buttons and filters stay in the toolbar either way.
+Sets where the page's title shows. `toolbar` puts it at the start of the card's toolbar. `page` moves it to a header above the card, and `none` leaves it out. The toolbar's buttons and filters stay in the toolbar either way.
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 

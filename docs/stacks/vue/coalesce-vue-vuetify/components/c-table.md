@@ -80,7 +80,7 @@ More loaders for the [c-loader-status](/stacks/vue/coalesce-vue-vuetify/componen
 
 `item-append` - A slot rendered after the `td` elements on each row that render the properties of each item in the table. Should be provided zero or more additional `td` elements. The number should match the number of additional headers provided to the `extraHeaders` prop.
 
-`header-append` - A slot rendered at the end of each column heading, after its sort indicator. Receives the `header`, a `TableHeader` whose `prop` is the column's property name.
+`header-append` - A slot rendered at the end of each column heading, after its sort indicator. Receives a `TableHeader` as `header`. `header.prop` is the column's property name.
 
 ## Events
 

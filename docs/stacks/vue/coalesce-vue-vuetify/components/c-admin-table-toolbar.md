@@ -40,7 +40,7 @@ The toolbar shows the `range`, `page` and `page-size` parts only for `toolbar` a
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Sets whether the toolbar shows the model name and the buttons a page header would show. `toolbar`, the default, shows the `title` part. `page` and `none` leave it out, and `page` also leaves out `create`, `actions` and `methods`, for a page that shows them in its own header.
+Sets whether the toolbar shows the model name and the buttons a page header would show. `toolbar` shows the `title` part. `page` and `none` leave it out. `page` also leaves out `create`, `actions` and `methods`, and a page header shows them instead.
 
 <Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 
@@ -85,7 +85,7 @@ Slot for injecting custom content after the built-in toolbar buttons (Create, Re
 
 ## Events
 
-`add-row` - Add row was clicked. Add row shows next to Done while `editable` is true, only when this event has a listener. Receives the type to add, which can be a derived type of the list's.
+`add-row` - Add row was clicked. Add row shows next to Done while `editable` is true, only when this event has a listener. Receives the type to add: the list's type or a type derived from it.
 
 ## Layouts
 

@@ -55,7 +55,7 @@ Sets how much room the toolbars and the fields take. `compact` makes the editor'
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Sets where the record's title and the editor's buttons go. `toolbar`, the default, puts them all in the editor's toolbar. `page` replaces the toolbar with a header above the editor: a breadcrumb to the list, the record's name and the type's description, then the toolbar actions, the Actions menu (when `methods` is `menu`), and Save, Delete and Reload. `none` keeps the toolbar and its buttons without the title.
+Sets where the record's title and the editor's buttons go. `toolbar` puts them all in the editor's toolbar. `page` replaces the toolbar with a header above the editor: a breadcrumb to the list, the record's name and the type's description, then the toolbar actions, the Actions menu (when `methods` is `menu`), and Save, Delete and Reload. `none` keeps the toolbar and its buttons without the title.
 
 <Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 

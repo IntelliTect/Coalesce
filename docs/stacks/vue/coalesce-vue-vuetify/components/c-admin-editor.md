@@ -38,7 +38,7 @@ Sets how much room the toolbar and the fields take. `compact` makes the toolbar 
 
 <Prop def="titlePlacement?: 'toolbar' | 'page' | 'none' = 'toolbar'" lang="ts" />
 
-Sets whether the toolbar shows the model and record names. `none` leaves them and the type's description out, keeping the toolbar's actions. `page` leaves out the toolbar too, for a page header that shows them, as [c-admin-editor-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor-page.md) does.
+Sets whether the toolbar shows the model and record names. `none` leaves out the names and the type's description, and the toolbar keeps its actions. `page` also leaves out the toolbar. [c-admin-editor-page](/stacks/vue/coalesce-vue-vuetify/components/c-admin-editor-page.md) uses `page` when it shows the title and actions in its own header.
 
 <Prop def="methods?: 'panels' | 'menu' = 'panels'" lang="ts" />
 

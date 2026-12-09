@@ -224,7 +224,7 @@
   // Containment gives no intrinsic width, which would collapse a shrink-to-fit parent.
   min-width: min(100%, 280px);
 }
-// The rows of one group share a label column, as wide as their longest label up to 180px.
+// The rows of one group share a label column. Its width fits the longest label, up to 180px.
 .c-admin-form--rows {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

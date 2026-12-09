@@ -39,7 +39,7 @@ const { filters, activeCount } = useListFilters(toRef(props, "list"));
 const shownProp = (f: FilterInfo): any => shownProperty(f.propMeta!);
 
 const addable = computed(() => {
-  // In the table's column order, as the Columns menu lists them.
+  // The Columns menu uses the same order: the table's columns.
   const order = Object.keys(props.list.$metadata.props);
   return filters.value
     .filter(

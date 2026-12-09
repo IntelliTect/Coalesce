@@ -255,7 +255,7 @@ const emit = defineEmits<{
   "add-row": [metadata: ModelType];
 }>();
 
-// Add row only shows where something adds the row, as c-admin-table does.
+// Add row only shows when the parent handles add-row.
 const hasAddRow = !!getCurrentInstance()?.vnode.props?.onAddRow;
 
 const { metadata } = useAdminTable(toRef(rawProps, "list"));

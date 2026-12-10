@@ -32,6 +32,23 @@ jobs:
   test-dotnet:
     runs-on: ubuntu-latest
 
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: CoalesceTest123
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P CoalesceTest123 -C -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      COALESCE_TEST_SQLSERVER: "Server=localhost,1433;User Id=sa;Password=CoalesceTest123;TrustServerCertificate=True"
+
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-dotnet

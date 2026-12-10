@@ -1,4 +1,4 @@
-using Microsoft.Data.SqlClient;
+using IntelliTect.Coalesce.Testing.Util;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 
@@ -7,8 +7,6 @@ namespace IntelliTect.Coalesce.AuditLogging.Tests;
 [NotInParallel]
 public class SqlServerAuditTests
 {
-    private static readonly string SqlServerConnString = $"Server=(localdb)\\MSSQLLocalDB;Database=CoalesceAuditLoggingTestsnet{Environment.Version.Major};Trusted_Connection=True;Timeout=5";
-
     [Test]
     public async Task WithSqlServer_UpdatesExistingRecordForLikeChanges()
     {
@@ -227,62 +225,17 @@ public class SqlServerAuditTests
         await Assert.That(finalCount).IsEqualTo(initialCount);
     }
 
-    private static TestDbContext BuildDbContext()
+    private static TestDbContext BuildDbContext(bool storedProcedures = false)
     {
         var db = new TestDbContext(new DbContextOptionsBuilder<TestDbContext>()
-                    .UseSqlServer(SqlServerConnString)
-                    .UseCoalesceAuditLogging<TestAuditLog>(x => x.WithStoredProcedures(false))
+                    .UseSqlServer(SqlServerTestDatabase.ConnectionString("CoalesceAuditLoggingTests"))
+                    .UseCoalesceAuditLogging<TestAuditLog>(x => x.WithStoredProcedures(storedProcedures))
                     .Options);
 
-        try
-        {
-            db.Database.EnsureDeleted();
-            db.Database.EnsureCreated();
-        }
-        catch (SqlException ex) when (
-            ex.Number == 53
-            || ex.Message.Contains("Could not open a connection to SQL Server")
-            || ex.Message.Contains("The server was not found or was not accessible")
-        )
-        {
-            TUnit.Core.Skip.Test(ex.Message);
-        }
-        catch (PlatformNotSupportedException ex) when (
-            ex.Message.Contains("LocalDB is not supported on this platform")
-        )
-        {
-            TUnit.Core.Skip.Test(ex.Message);
-        }
+        AuditOptions.ClearStoredProcedureCache();
+        SqlServerTestDatabase.Recreate(db);
         return db;
     }
 
-    private static TestDbContext BuildDbContextWithStoredProcedures()
-    {
-        var db = new TestDbContext(new DbContextOptionsBuilder<TestDbContext>()
-                    .UseSqlServer(SqlServerConnString)
-                    .UseCoalesceAuditLogging<TestAuditLog>(x => x.WithStoredProcedures())
-                    .Options);
-
-        try
-        {
-            db.Database.EnsureDeleted();
-            AuditOptions.ClearStoredProcedureCache();
-            db.Database.EnsureCreated();
-        }
-        catch (SqlException ex) when (
-            ex.Number == 53
-            || ex.Message.Contains("Could not open a connection to SQL Server")
-            || ex.Message.Contains("The server was not found or was not accessible")
-        )
-        {
-            TUnit.Core.Skip.Test(ex.Message);
-        }
-        catch (PlatformNotSupportedException ex) when (
-            ex.Message.Contains("LocalDB is not supported on this platform")
-        )
-        {
-            TUnit.Core.Skip.Test(ex.Message);
-        }
-        return db;
-    }
+    private static TestDbContext BuildDbContextWithStoredProcedures() => BuildDbContext(storedProcedures: true);
 }

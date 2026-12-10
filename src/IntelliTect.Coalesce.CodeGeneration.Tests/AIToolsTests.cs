@@ -237,6 +237,61 @@ public class AIToolsTests
         await Assert.That(recorder.Includes.Distinct()).IsEquivalentTo([AIToolsBase.GetIncludes]);
     }
 
+    [Test]
+    public async Task ListFunction_NamesPropertiesItLeavesOut()
+    {
+        var functions = ((IReadOnlyList<AIFunction>)ComplexModelToolsType.GetMethod("CreateAIFunctions")!.Invoke(null, null)!)
+            .ToDictionary(f => f.Name);
+
+        var list = functions["list_complex_model"];
+        await Assert.That(list.Description).EndsWith("Results leave out ByteArrayProp, which get_complex_model returns.");
+
+        var fields = list.JsonSchema.GetProperty("properties").GetProperty("fields").GetProperty("description").GetString();
+        await Assert.That(fields).Contains("Name");
+        await Assert.That(fields).DoesNotContain("ByteArrayProp");
+
+        await Assert.That(functions["get_complex_model"].Description).DoesNotContain("leave out");
+    }
+
+    [Test]
+    public async Task Results_LeaveOutExcludedAndNullProperties()
+    {
+        using var fixture = new Fixture();
+        using (var db = fixture.CreateDbContext())
+        {
+            // Required navigations, which the default data source loads with inner joins.
+            db.Tests.Add(new() { TestId = 1, ComplexModelId = 1 });
+            db.EnumPks.Add(new() { EnumPkId = EnumPkId.Value10 });
+            await db.SaveChangesAsync();
+        }
+
+        var saved = (JsonElement)(await GetFunction(ComplexModelToolsType, "save_complex_model").InvokeAsync(new AIFunctionArguments
+        {
+            ["dto"] = JsonElement.Parse("""{"Name":"Widget","ByteArrayProp":"AQI=","EnumPkId":"Value10","SingleTestId":1,"NonNullNonZeroInt":1}"""),
+            Services = fixture.Services,
+        }))!;
+        var id = saved.GetProperty("Object").GetProperty("ComplexModelId").GetInt32();
+
+        var item = ((JsonElement)(await GetFunction(ComplexModelToolsType, "get_complex_model").InvokeAsync(new AIFunctionArguments
+        {
+            ["complexModelId"] = id,
+            Services = fixture.Services,
+        }))!).GetProperty("Object");
+        await Assert.That(item.GetProperty("ByteArrayProp").GetString()).IsEqualTo("AQI=");
+        await Assert.That(item.TryGetProperty("String", out _)).IsFalse();
+
+        var listItem = ((JsonElement)(await GetFunction(ComplexModelToolsType, "list_complex_model").InvokeAsync(new AIFunctionArguments
+        {
+            ["search"] = "",
+            ["page"] = 1,
+            ["countOnly"] = false,
+            ["fields"] = JsonElement.Parse("[]"),
+            Services = fixture.Services,
+        }))!).GetProperty("List")[0];
+        await Assert.That(listItem.GetProperty("Name").GetString()).IsEqualTo("Widget");
+        await Assert.That(listItem.TryGetProperty("ByteArrayProp", out _)).IsFalse();
+    }
+
     private sealed class IncludesRecorder
     {
         public List<string> Includes { get; } = [];

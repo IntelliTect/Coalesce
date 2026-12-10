@@ -273,7 +273,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             new ParameterInfo(Model.PrimaryKey.Type.FullyQualifiedName, pkVar)
         };
 
-        var methodName = hasMultipleDataSources ? $"Get{Model.Name}{dsName}" : $"Get{Model.Name}";
+        var methodName = DataSourceMethodName("Get", dsName, hasMultipleDataSources);
 
         var descriptionAttrPart = string.IsNullOrWhiteSpace(description) ? "" : " " + description.TrimEnd('.', ' ') + ".";
         using var _ = BeginFunction(b, functions, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.Get),
@@ -325,21 +325,28 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             );
         }).ToList();
 
+        var listProperties = Model.ClientProperties.Where(p => IsInDto(p, AIToolsBase.ListIncludes)).ToList();
+        var omittedProperties = Model.ClientProperties
+            .Where(p => !IsInDto(p, AIToolsBase.ListIncludes) && IsInDto(p, AIToolsBase.GetIncludes))
+            .ToList();
+
         var allParameters = new List<ParameterInfo>
         {
             new("string", "search", "Search within properties " + string.Join(",", Model.SearchProperties().Select(p => p.Property.Name))),
             new("int", "page", "Provide values greater than 1 to query subsequent pages of data"),
             new("bool", "countOnly", "Provide true if you only need a count of results."),
-            new("string[]", "fields", "Leave empty if you need whole objects, or provide any of these field names to trim the response: " + string.Join(",", Model.ClientProperties.Select(p => p.Name)))
+            new("string[]", "fields", "Leave empty if you need whole objects, or provide any of these field names to trim the response: " + string.Join(",", listProperties.Select(p => p.Name)))
         };
         allParameters.AddRange(dataSourceParameters);
 
-        var methodName = hasMultipleDataSources ? $"List{Model.Name}{dsName}" : $"List{Model.Name}";
+        var methodName = DataSourceMethodName("List", dsName, hasMultipleDataSources);
         var resultType = $"ListResult<{Model.ResponseDtoTypeName}>";
 
         var descriptionAttrPart = string.IsNullOrWhiteSpace(description) ? "" : " " + description.TrimEnd('.', ' ') + ".";
+        var omittedPart = omittedProperties.Count == 0 ? "" :
+            $" Results leave out {string.Join(", ", omittedProperties.Select(p => p.Name))}, which {DataSourceMethodName("Get", dsName, hasMultipleDataSources).ToSnakeCase()} returns.";
         using var _ = BeginFunction(b, functions, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.List),
-            $"Lists {Model.DisplayName} records.{descriptionAttrPart}", allParameters);
+            $"Lists {Model.DisplayName} records.{descriptionAttrPart}{omittedPart}", allParameters);
 
         b.Line($"if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return new {resultType}(errorMessage: \"Unauthorized.\");");
         b.Line();
@@ -481,6 +488,14 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         b.Line($"var _dataSourceParams = new DataSourceParameters {{ Includes = {GetIncludes} }};");
         b.Line();
     }
+
+    private string DataSourceMethodName(string verb, string dsName, bool hasMultipleDataSources)
+        => hasMultipleDataSources ? $"{verb}{Model.Name}{dsName}" : $"{verb}{Model.Name}";
+
+    /// <summary>Whether <c>[DtoIncludes]</c> and <c>[DtoExcludes]</c> let a property into the response DTO for an includes string.</summary>
+    private static bool IsInDto(PropertyViewModel property, string includes)
+        => (!property.DtoIncludes.Any() || property.DtoIncludes.Contains(includes))
+        && !property.DtoExcludes.Contains(includes);
 
     private static string ListIncludes => AIToolsBase.ListIncludes.QuotedStringLiteralForCSharp();
 

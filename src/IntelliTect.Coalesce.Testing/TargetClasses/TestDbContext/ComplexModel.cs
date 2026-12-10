@@ -125,6 +125,7 @@ public class ComplexModel
 
     public bool IsActive { get; set; }
 
+    [DtoExcludes("ai-list")]
     public byte[] ByteArrayProp { get; set; }
 
     public string String { get; set; }

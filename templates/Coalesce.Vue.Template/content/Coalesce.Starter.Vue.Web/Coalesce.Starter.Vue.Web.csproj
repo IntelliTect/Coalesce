@@ -32,7 +32,7 @@
     <PackageReference Include="IntelliTect.Coalesce.Vue" Version="$(CoalesceVersion)" />
 
     <!--#if(OpenAPI) -->
-    <PackageReference Include="IntelliTect.Coalesce.Swashbuckle" Version="$(CoalesceVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageReference Include="Scalar.AspNetCore" Version="3.4.4" />
     <!--#endif -->
     <!--#if(MicrosoftAuth) -->

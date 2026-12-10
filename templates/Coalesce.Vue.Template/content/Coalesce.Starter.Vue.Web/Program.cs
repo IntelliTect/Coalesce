@@ -128,16 +128,16 @@ services.AddTransient<IEmailService, NoOpEmailService>();
 
 #endif
 #if OpenAPI
-services.AddSwaggerGen(c =>
+services.AddOpenApi("current", c => c.AddDocumentTransformer((doc, _, _) =>
 {
-    c.AddCoalesce();
-    c.SwaggerDoc("current", new()
+    doc.Info = new()
     {
         Title = "Current API",
         Version = "current",
         Description = "This API surface is auto-generated and is subject to change at any time."
-    });
-});
+    };
+    return Task.CompletedTask;
+}));
 
 #endif
 
@@ -225,8 +225,8 @@ app.UseNoCacheResponseHeader();
 app.UseAppVersionHeader();
 
 #if OpenAPI
-app.MapSwagger();
-app.MapScalarApiReference(c => c.OpenApiRoutePattern = "/swagger/{documentName}/swagger.json");
+app.MapOpenApi();
+app.MapScalarApiReference(c => c.HideDeveloperTools().DisableAgent().DisableTelemetry());
 
 #endif
 #if Hangfire

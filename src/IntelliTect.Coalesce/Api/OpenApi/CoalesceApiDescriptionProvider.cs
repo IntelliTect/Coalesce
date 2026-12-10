@@ -10,10 +10,7 @@ using System.Linq;
 namespace IntelliTect.Coalesce.Api;
 
 /// <summary>
-/// Performs adjustments to the API metadata so that it doesn't cause .NET 9's OpenAPI generation to implode.
-/// In particular, we have to remove the parameters that are bound with Coalesce's custom model binders,
-/// since these cause the OpenAPI generator to throw exceptions. We re-add these definitions with
-/// CoalesceApiOperationFilter.
+/// Replaces the API metadata of parameters bound by Coalesce's data source and behaviors model binders.
 /// </summary>
 internal class CoalesceApiDescriptionProvider(ReflectionRepository reflectionRepository) : IApiDescriptionProvider
 {
@@ -51,8 +48,6 @@ internal class CoalesceApiDescriptionProvider(ReflectionRepository reflectionRep
         // Remove crud strategy parameters, which are bound with a custom model binder
         // and can't meaningfully be represented by the API explorer.
         // We add them back in in CoalesceApiOperationFilter.
-        // They break the new Microsoft.AspNetCore.OpenApi package in .NET 9
-        // if we leave them present in the API descriptions.
         foreach (var paramVm in standardCrudStrategyParameters)
         {
             var matchingParam = parameters.SingleOrDefault(p => p.Name == paramVm.Name);
@@ -94,6 +89,7 @@ internal class CoalesceApiDescriptionProvider(ReflectionRepository reflectionRep
                 var dsParam = group.First();
                 var dataSource = dsParam.Parent;
                 var type = dsParam.Type.TypeInfo;
+                var metadata = operation.ParameterDescriptions.First().ModelMetadata.GetMetadataForProperty(dataSource.Type.TypeInfo, dsParam.Name);
 
                 // If the datasource parameter is a class, transform the type into its generated parameter DTO,
                 // which is what is actually used at runtime by DataSourceModelBinder.
@@ -108,6 +104,9 @@ internal class CoalesceApiDescriptionProvider(ReflectionRepository reflectionRep
                     {
                         type = type.MakeArrayType();
                     }
+
+                    // Swashbuckle builds the schema from ModelMetadata.ModelType, not Type.
+                    metadata = metadata.GetMetadataForType(type);
                 }
 
                 operation.ParameterDescriptions.Add(new ApiParameterDescription()
@@ -116,7 +115,7 @@ internal class CoalesceApiDescriptionProvider(ReflectionRepository reflectionRep
                     Name = $"{paramVm.Name}.{dsParam.Name}",
                     IsRequired = false,
                     Type = type,
-                    ModelMetadata = operation.ParameterDescriptions.First().ModelMetadata.GetMetadataForProperty(dataSource.Type.TypeInfo, dsParam.Name)
+                    ModelMetadata = metadata
                 });
             }
         }

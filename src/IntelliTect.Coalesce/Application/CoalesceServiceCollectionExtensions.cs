@@ -101,22 +101,25 @@ public static class CoalesceServiceCollectionExtensions
         services.TryAddEnumerable(
             ServiceDescriptor.Transient<IApiDescriptionProvider, FromFormNameFixingApiDescriptionProvider>());
 
-        // Make adjustments to the API explorer so that it doesn't cause .NET 9's OpenAPI generation to implode.
         services.TryAddEnumerable(
             ServiceDescriptor.Transient<IApiDescriptionProvider, IntelliTect.Coalesce.Api.CoalesceApiDescriptionProvider>());
         services.ConfigureAll<OpenApiOptions>(x =>
         {
             x.AddOperationTransformer<CoalesceApiOperationFilter>();
+            x.AddSchemaTransformer<CoalesceEmptySchemaRepairTransformer>();
+            x.AddDocumentTransformer<CoalesceEmptySchemaRepairTransformer>();
             // Workaround https://github.com/dotnet/aspnetcore/issues/61038
             x.AddDocumentTransformer<CoalesceNumericSchemaTransformer>();
 
-            // Workaround https://github.com/dotnet/aspnetcore/issues/66299
+#if !NET11_0_OR_GREATER
+            // Workaround https://github.com/dotnet/aspnetcore/issues/66299, fixed in .NET 11
             var defaultCreateId = x.CreateSchemaReferenceId;
             x.CreateSchemaReferenceId = (typeInfo) =>
             {
                 var id = defaultCreateId(typeInfo);
                 return id?.Replace("[]", "Array");
             };
+#endif
         });
 
         return services;

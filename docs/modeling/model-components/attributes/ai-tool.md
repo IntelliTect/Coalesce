@@ -111,10 +111,10 @@ An MCP server doesn't ask for [approval](#approval): it runs an `ApprovalRequire
 
 ## Includes String
 
-The list tools load data with the [includes string](/concepts/includes.md) `ai-list` (`AIToolsBase.ListIncludes`), and the get, save and delete tools with `ai-get` (`AIToolsBase.GetIncludes`). For example, this leaves a large property out of list results:
+The list tools load data with the [includes string](/concepts/includes.md) `ai-list` (`KnownIncludes.AIList`), and the get, save and delete tools with `ai-get` (`KnownIncludes.AIGet`). For example, this leaves a large property out of list results:
 
 ```csharp
-[DtoExcludes(AIToolsBase.ListIncludes)]
+[DtoExcludes(KnownIncludes.AIList)]
 public string Biography { get; set; }
 ```
 

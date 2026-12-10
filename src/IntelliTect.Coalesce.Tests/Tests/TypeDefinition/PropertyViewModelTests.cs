@@ -11,6 +11,18 @@ namespace IntelliTect.Coalesce.Tests.TypeDefinition;
 
 public class PropertyViewModelTests
 {
+    [Test]
+    [PropertyViewModelData<DtoIncludesExcludes>(nameof(DtoIncludesExcludes.Delimited))]
+    [PropertyViewModelData<DtoIncludesExcludes>(nameof(DtoIncludesExcludes.Params))]
+    [PropertyViewModelData<DtoIncludesExcludes>(nameof(DtoIncludesExcludes.Named))]
+    public async Task DtoIncludesExcludes_ReadsEachContentView(PropertyViewModelData data)
+    {
+        PropertyViewModel prop = data;
+
+        await Assert.That(prop.DtoIncludes).IsEquivalentTo(["a", "b"]);
+        await Assert.That(prop.DtoExcludes).IsEquivalentTo(["x", "y"]);
+    }
+
     [Test, ClassViewModelData(typeof(Bools))]
     // Unfortunately, we must specify our parameter type as ClassViewModelData instead of ClassViewModel.
     // This is because xunit's implicit conversion support only checks for conversions

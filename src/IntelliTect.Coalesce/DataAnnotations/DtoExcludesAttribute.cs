@@ -22,4 +22,9 @@ public class DtoExcludesAttribute : Attribute
     {
         ContentViews = contentViews;
     }
+
+    public DtoExcludesAttribute(params string[] contentViews)
+    {
+        ContentViews = string.Join(",", contentViews);
+    }
 }

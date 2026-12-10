@@ -890,22 +890,26 @@ public abstract class PropertyViewModel : ValueViewModel
     /// <summary>
     /// Returns a list of content views from the Includes attribute
     /// </summary>
-    public IEnumerable<string> DtoIncludes =>
-        (this.GetAttributeValue<DtoIncludesAttribute>(a => a.ContentViews) ?? "")
-        .Trim()
-        .Split(',')
-        .Select(s => s.Trim())
-        .Where(s => !string.IsNullOrEmpty(s));
+    public IEnumerable<string> DtoIncludes => GetContentViews<DtoIncludesAttribute>();
 
     /// <summary>
     /// Returns a list of content views from the Excludes attribute
     /// </summary>
-    public IEnumerable<string> DtoExcludes =>
-        (this.GetAttributeValue<DtoExcludesAttribute>(a => a.ContentViews) ?? "")
-        .Trim()
-        .Split(',')
-        .Select(s => s.Trim())
-        .Where(s => !string.IsNullOrEmpty(s));
+    public IEnumerable<string> DtoExcludes => GetContentViews<DtoExcludesAttribute>();
+
+    private IEnumerable<string> GetContentViews<TAttribute>()
+        where TAttribute : Attribute
+    {
+        var value = this.GetAttributeValue<TAttribute>(nameof(DtoIncludesAttribute.ContentViews));
+
+        // Symbols give the arguments of a params constructor as an array.
+        IEnumerable<string?> values = value is object[] array ? array.Cast<string?>() : [value as string];
+
+        return values
+            .SelectMany(v => (v ?? "").Split(','))
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrEmpty(s));
+    }
 
     /// <summary>
     /// Returns the role the property plays in a relational model.

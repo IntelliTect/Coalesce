@@ -1,4 +1,3 @@
-using IntelliTect.Coalesce.Api;
 using IntelliTect.Coalesce.Api.DataSources;
 using IntelliTect.Coalesce.CodeGeneration.Api.BaseGenerators;
 using IntelliTect.Coalesce.CodeGeneration.Generation;
@@ -325,9 +324,9 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             );
         }).ToList();
 
-        var listProperties = Model.ClientProperties.Where(p => IsInDto(p, AIToolsBase.ListIncludes)).ToList();
+        var listProperties = Model.ClientProperties.Where(p => IsInDto(p, KnownIncludes.AIList)).ToList();
         var omittedProperties = Model.ClientProperties
-            .Where(p => !IsInDto(p, AIToolsBase.ListIncludes) && IsInDto(p, AIToolsBase.GetIncludes))
+            .Where(p => !IsInDto(p, KnownIncludes.AIList) && IsInDto(p, KnownIncludes.AIGet))
             .ToList();
 
         var allParameters = new List<ParameterInfo>
@@ -497,9 +496,9 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         => (!property.DtoIncludes.Any() || property.DtoIncludes.Contains(includes))
         && !property.DtoExcludes.Contains(includes);
 
-    private static string ListIncludes => AIToolsBase.ListIncludes.QuotedStringLiteralForCSharp();
+    private static string ListIncludes => KnownIncludes.AIList.QuotedStringLiteralForCSharp();
 
-    private static string GetIncludes => AIToolsBase.GetIncludes.QuotedStringLiteralForCSharp();
+    private static string GetIncludes => KnownIncludes.AIGet.QuotedStringLiteralForCSharp();
 
     protected class CompositeDisposable(params IEnumerable<IDisposable> disposables) : IDisposable
     {

@@ -218,7 +218,7 @@ public class AIToolsTests
             ["fields"] = JsonElement.Parse("[]"),
             Services = fixture.Services,
         });
-        await Assert.That(recorder.Includes).IsEquivalentTo([AIToolsBase.ListIncludes]);
+        await Assert.That(recorder.Includes).IsEquivalentTo([KnownIncludes.AIList]);
 
         recorder.Includes.Clear();
         await GetFunction(ComplexModelToolsType, "get_complex_model").InvokeAsync(new AIFunctionArguments
@@ -226,7 +226,7 @@ public class AIToolsTests
             ["complexModelId"] = 1,
             Services = fixture.Services,
         });
-        await Assert.That(recorder.Includes).IsEquivalentTo([AIToolsBase.GetIncludes]);
+        await Assert.That(recorder.Includes).IsEquivalentTo([KnownIncludes.AIGet]);
 
         recorder.Includes.Clear();
         await GetFunction(ComplexModelToolsType, "save_complex_model").InvokeAsync(new AIFunctionArguments
@@ -234,7 +234,7 @@ public class AIToolsTests
             ["dto"] = JsonElement.Parse(ComplexModelDtoJson),
             Services = fixture.Services,
         });
-        await Assert.That(recorder.Includes.Distinct()).IsEquivalentTo([AIToolsBase.GetIncludes]);
+        await Assert.That(recorder.Includes.Distinct()).IsEquivalentTo([KnownIncludes.AIGet]);
     }
 
     [Test]

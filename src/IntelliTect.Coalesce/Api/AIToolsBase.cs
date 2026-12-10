@@ -33,12 +33,6 @@ public static class AIToolsBase
     /// </summary>
     public const string ServiceKey = "IntelliTect.Coalesce.AITools";
 
-    /// <summary>The <see cref="IDataSourceParameters.Includes"/> of the generated list functions.</summary>
-    public const string ListIncludes = "ai-list";
-
-    /// <summary>The <see cref="IDataSourceParameters.Includes"/> of the generated get, save and delete functions.</summary>
-    public const string GetIncludes = "ai-get";
-
     /// <summary>The <c>AdditionalProperties</c> key of a generated AI function's MCP <c>readOnlyHint</c>.</summary>
     public const string ReadOnlyHintKey = "readOnlyHint";
 

@@ -22,4 +22,9 @@ public class DtoIncludesAttribute : Attribute
     {
         ContentViews = contentViews;
     }
+
+    public DtoIncludesAttribute(params string[] contentViews)
+    {
+        ContentViews = string.Join(",", contentViews);
+    }
 }

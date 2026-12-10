@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 namespace IntelliTect.Coalesce.Testing.TargetClasses.TestDbContext;
 
 [SemanticKernel("ComplexModel", DeleteEnabled = true, SaveEnabled = true)]
-[AITool("ComplexModel", DeleteEnabled = true, SaveEnabled = true, RequireApproval = true)]
+[AITool("ComplexModel", DefaultDataSourceEnabled = true, DeleteEnabled = true, SaveEnabled = true, RequireApproval = true)]
 [CustomMetadataTarget("ClassLevel", Value = 42)]
 public class ComplexModel
 {
@@ -125,6 +125,7 @@ public class ComplexModel
 
     public bool IsActive { get; set; }
 
+    [DtoExcludes(KnownIncludes.AIList)]
     public byte[] ByteArrayProp { get; set; }
 
     public string String { get; set; }
@@ -150,7 +151,7 @@ public class ComplexModel
     [Search(SearchMethod = SearchAttribute.SearchMethods.Equals)]
     public string StringSearchedEqualsInsensitive { get; set; }
 
-    [Search(SearchMethod = SearchAttribute.SearchMethods.EqualsNatural)]
+    [Search(SearchMethod = SearchAttribute.SearchMethods.EqualsNatural, Excludes = KnownIncludes.AIList)]
     public string StringSearchedEqualsNatural { get; set; }
 
     public int Int { get; set; }

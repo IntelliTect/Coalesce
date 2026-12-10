@@ -405,6 +405,50 @@ public abstract class PropertyViewModel : ValueViewModel
         }
     }
 
+    /// <summary>
+    /// Whether <see cref="SearchAttribute.Includes"/> and <see cref="SearchAttribute.Excludes"/> let this property be searched for an includes string.
+    /// </summary>
+    public bool IsSearchableForIncludes(string? includes)
+    {
+        var searchIncludes = this.GetAttributeValue<SearchAttribute>(a => a.Includes);
+        var searchExcludes = this.GetAttributeValue<SearchAttribute>(a => a.Excludes);
+
+        var hasIncludes = !string.IsNullOrWhiteSpace(searchIncludes);
+        var hasExcludes = !string.IsNullOrWhiteSpace(searchExcludes);
+
+        // Fast path: the vast majority of searchable properties have no content view
+        // constraints. Return before doing any string splitting/allocation. This matters
+        // because ApplyListSearchTerm can call this once per search statement per request.
+        if (!hasIncludes && !hasExcludes)
+        {
+            return true;
+        }
+
+        var trimmedIncludes = includes?.Trim();
+
+        // Scenario 1: Search.Includes is specified -> require an explicit include match.
+        // Includes wins over excludes when both are set.
+        // A property opted in to specific content views can never match a request that
+        // didn't specify a content view, so short-circuit that case.
+        if (hasIncludes)
+        {
+            return !string.IsNullOrEmpty(trimmedIncludes)
+                && searchIncludes!
+                    .Split(',')
+                    .Select(s => s.Trim())
+                    .Contains(trimmedIncludes, StringComparer.OrdinalIgnoreCase);
+        }
+
+        // Scenario 2: Search.Excludes is specified (and Search.Includes is not) -> search
+        // unless the incoming content view matches one of the excluded views. With no
+        // incoming content view there is nothing to exclude, so the property is searched.
+        return string.IsNullOrEmpty(trimmedIncludes)
+            || !searchExcludes!
+                .Split(',')
+                .Select(s => s.Trim())
+                .Contains(trimmedIncludes, StringComparer.OrdinalIgnoreCase);
+    }
+
 
     /// <summary>
     /// Returns true if this property is the field to be used for list text and marked with the ListText Attribute.
@@ -890,22 +934,26 @@ public abstract class PropertyViewModel : ValueViewModel
     /// <summary>
     /// Returns a list of content views from the Includes attribute
     /// </summary>
-    public IEnumerable<string> DtoIncludes =>
-        (this.GetAttributeValue<DtoIncludesAttribute>(a => a.ContentViews) ?? "")
-        .Trim()
-        .Split(',')
-        .Select(s => s.Trim())
-        .Where(s => !string.IsNullOrEmpty(s));
+    public IEnumerable<string> DtoIncludes => GetContentViews<DtoIncludesAttribute>();
 
     /// <summary>
     /// Returns a list of content views from the Excludes attribute
     /// </summary>
-    public IEnumerable<string> DtoExcludes =>
-        (this.GetAttributeValue<DtoExcludesAttribute>(a => a.ContentViews) ?? "")
-        .Trim()
-        .Split(',')
-        .Select(s => s.Trim())
-        .Where(s => !string.IsNullOrEmpty(s));
+    public IEnumerable<string> DtoExcludes => GetContentViews<DtoExcludesAttribute>();
+
+    private IEnumerable<string> GetContentViews<TAttribute>()
+        where TAttribute : Attribute
+    {
+        var value = this.GetAttributeValue<TAttribute>(nameof(DtoIncludesAttribute.ContentViews));
+
+        // Symbols give the arguments of a params constructor as an array.
+        IEnumerable<string?> values = value is object[] array ? array.Cast<string?>() : [value as string];
+
+        return values
+            .SelectMany(v => (v ?? "").Split(','))
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrEmpty(s));
+    }
 
     /// <summary>
     /// Returns the role the property plays in a relational model.

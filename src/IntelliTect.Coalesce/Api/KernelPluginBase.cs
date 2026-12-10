@@ -59,6 +59,8 @@ public static class KernelPluginBase
     {
         ReferenceHandler = ReferenceHandler.IgnoreCycles,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        // Properties a DTO leaves out are null, which the model would read as empty values.
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         // Semantic Kernel's tool schemas describe enums by name (https://github.com/microsoft/semantic-kernel/issues/13589),
         // but without these options it parses enums in object arguments only as numbers.
         Converters = { new JsonStringEnumConverter() }

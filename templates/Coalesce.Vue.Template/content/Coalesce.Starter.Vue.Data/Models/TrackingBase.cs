@@ -8,10 +8,16 @@ public abstract class TrackingBase
 #if Identity
     [ForeignKey("ModifiedById")]
     [Read, Display(Order = 1000010)]
+#if AIChat
+    [DtoExcludes(KnownIncludes.AIList)]
+#endif
     public User? ModifiedBy { get; set; }
 #endif
 
     [Read]
+#if AIChat
+    [DtoExcludes(KnownIncludes.AIList)]
+#endif
     public string? ModifiedById { get; set; }
 
     [Read, Display(Order = 1000012)]
@@ -20,10 +26,16 @@ public abstract class TrackingBase
 #if Identity
     [ForeignKey("CreatedById")]
     [Read, Display(Order = 1000000)]
+#if AIChat
+    [DtoExcludes(KnownIncludes.AIList)]
+#endif
     public User? CreatedBy { get; set; }
 #endif
 
     [Read]
+#if AIChat
+    [DtoExcludes(KnownIncludes.AIList)]
+#endif
     public string? CreatedById { get; set; }
 
     [Read, Display(Order = 1000002)]

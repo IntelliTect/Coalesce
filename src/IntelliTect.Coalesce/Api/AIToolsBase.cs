@@ -66,6 +66,8 @@ public static class AIToolsBase
         TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
         ReferenceHandler = ReferenceHandler.IgnoreCycles,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        // Properties a DTO leaves out are null, which the model would read as empty values.
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter() }
     };
 

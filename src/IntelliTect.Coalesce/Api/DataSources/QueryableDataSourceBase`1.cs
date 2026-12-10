@@ -60,45 +60,7 @@ public abstract class QueryableDataSourceBase<T>
     /// <param name="contentView">The content view from the current request, if any.</param>
     /// <returns>True if the property should be searched, false otherwise.</returns>
     protected virtual bool ShouldSearchProperty(PropertyViewModel property, string? contentView)
-    {
-        var includes = property.GetAttributeValue<SearchAttribute>(a => a.Includes);
-        var excludes = property.GetAttributeValue<SearchAttribute>(a => a.Excludes);
-
-        var hasIncludes = !string.IsNullOrWhiteSpace(includes);
-        var hasExcludes = !string.IsNullOrWhiteSpace(excludes);
-
-        // Fast path: the vast majority of searchable properties have no content view
-        // constraints. Return before doing any string splitting/allocation. This matters
-        // because ApplyListSearchTerm can call this once per search statement per request.
-        if (!hasIncludes && !hasExcludes)
-        {
-            return true;
-        }
-
-        var trimmedContentView = contentView?.Trim();
-
-        // Scenario 1: Search.Includes is specified -> require an explicit include match.
-        // Includes wins over excludes when both are set.
-        // A property opted in to specific content views can never match a request that
-        // didn't specify a content view, so short-circuit that case.
-        if (hasIncludes)
-        {
-            return !string.IsNullOrEmpty(trimmedContentView)
-                && includes!
-                    .Split(',')
-                    .Select(s => s.Trim())
-                    .Contains(trimmedContentView, StringComparer.OrdinalIgnoreCase);
-        }
-
-        // Scenario 2: Search.Excludes is specified (and Search.Includes is not) -> search
-        // unless the incoming content view matches one of the excluded views. With no
-        // incoming content view there is nothing to exclude, so the property is searched.
-        return string.IsNullOrEmpty(trimmedContentView)
-            || !excludes!
-                .Split(',')
-                .Select(s => s.Trim())
-                .Contains(trimmedContentView, StringComparer.OrdinalIgnoreCase);
-    }
+        => property.IsSearchableForIncludes(contentView);
 
     /// <summary>
     /// Applies the "filter.propertyName=exactValue" filters to a query.

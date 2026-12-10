@@ -272,7 +272,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             new ParameterInfo(Model.PrimaryKey.Type.FullyQualifiedName, pkVar)
         };
 
-        var methodName = hasMultipleDataSources ? $"Get{Model.Name}{dsName}" : $"Get{Model.Name}";
+        var methodName = DataSourceMethodName("Get", dsName, hasMultipleDataSources);
 
         var descriptionAttrPart = string.IsNullOrWhiteSpace(description) ? "" : " " + description.TrimEnd('.', ' ') + ".";
         using var _ = BeginFunction(b, functions, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.Get),
@@ -290,7 +290,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             b.Line($"var _dataSource = dataSourceFactory.GetDataSource<{Model.BaseViewModel.FullyQualifiedName}, {Model.FullyQualifiedName}>({dsName.QuotedStringLiteralForCSharp()});");
         }
 
-        b.Line($"var _dataSourceParams = new DataSourceParameters {{ DataSource = {dsName.QuotedStringLiteralForCSharp()}}};");
+        b.Line($"var _dataSourceParams = new DataSourceParameters {{ DataSource = {dsName.QuotedStringLiteralForCSharp()}, Includes = {GetIncludes} }};");
         b.Line($"return await _dataSource.GetMappedItemAsync<{Model.ResponseDtoTypeName}>({pkVar}, _dataSourceParams);");
     }
 
@@ -324,21 +324,32 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             );
         }).ToList();
 
+        var readableProperties = Model.ClientProperties.Where(p => p.SecurityInfo.Read.IsAllowed()).ToList();
+        var listProperties = readableProperties.Where(p => IsInDto(p, KnownIncludes.AIList)).ToList();
+        var omittedProperties = readableProperties
+            .Where(p => !IsInDto(p, KnownIncludes.AIList) && IsInDto(p, KnownIncludes.AIGet))
+            .ToList();
+        var searchProperties = Model.SearchProperties()
+            .Where(p => p.Property.IsSearchableForIncludes(KnownIncludes.AIList))
+            .Select(p => p.Property.Name);
+
         var allParameters = new List<ParameterInfo>
         {
-            new("string", "search", "Search within properties " + string.Join(",", Model.SearchProperties().Select(p => p.Property.Name))),
+            new("string", "search", "Search within properties " + string.Join(",", searchProperties)),
             new("int", "page", "Provide values greater than 1 to query subsequent pages of data"),
             new("bool", "countOnly", "Provide true if you only need a count of results."),
-            new("string[]", "fields", "Leave empty if you need whole objects, or provide any of these field names to trim the response: " + string.Join(",", Model.ClientProperties.Select(p => p.Name)))
+            new("string[]", "fields", "Leave empty if you need whole objects, or provide any of these field names to trim the response: " + string.Join(",", listProperties.Select(p => p.Name)))
         };
         allParameters.AddRange(dataSourceParameters);
 
-        var methodName = hasMultipleDataSources ? $"List{Model.Name}{dsName}" : $"List{Model.Name}";
+        var methodName = DataSourceMethodName("List", dsName, hasMultipleDataSources);
         var resultType = $"ListResult<{Model.ResponseDtoTypeName}>";
 
         var descriptionAttrPart = string.IsNullOrWhiteSpace(description) ? "" : " " + description.TrimEnd('.', ' ') + ".";
+        var omittedPart = omittedProperties.Count == 0 ? "" :
+            $" Results leave out {string.Join(", ", omittedProperties.Select(p => p.Name))}, which {DataSourceMethodName("Get", dsName, hasMultipleDataSources).ToSnakeCase()} returns.";
         using var _ = BeginFunction(b, functions, new(methodName, methodName.ToSnakeCase(), AIFunctionKind.List),
-            $"Lists {Model.DisplayName} records.{descriptionAttrPart}", allParameters);
+            $"Lists {Model.DisplayName} records.{descriptionAttrPart}{omittedPart}", allParameters);
 
         b.Line($"if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return new {resultType}(errorMessage: \"Unauthorized.\");");
         b.Line();
@@ -365,7 +376,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             b.Line();
         }
 
-        b.Line($"var _listParams = new ListParameters {{ DataSource = {dsName.QuotedStringLiteralForCSharp()}, Search = search, Page = page, Fields = string.Join(',', fields), PageSize = 25 }};");
+        b.Line($"var _listParams = new ListParameters {{ DataSource = {dsName.QuotedStringLiteralForCSharp()}, Search = search, Page = page, Fields = string.Join(',', fields), PageSize = 25, Includes = {ListIncludes} }};");
         using (b.Block("if (countOnly)"))
         {
             b.Line("var result = await _dataSource.GetCountAsync(_listParams);");
@@ -401,14 +412,14 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
         WriteDefaultDataSourceAndBehaviors(b);
 
         b.Lines(
-            "var kind = (await behaviors.DetermineSaveKindAsync(dto, dataSource, new DataSourceParameters())).Kind;",
+            "var kind = (await behaviors.DetermineSaveKindAsync(dto, dataSource, _dataSourceParams)).Kind;",
             "if (kind == SaveKind.Create && !GeneratedForClassViewModel.SecurityInfo.IsCreateAllowed(User))",
             $"    return \"Creation of {Model.DisplayName} items not allowed.\";",
             "if (kind == SaveKind.Update && !GeneratedForClassViewModel.SecurityInfo.IsEditAllowed(User))",
             $"    return \"Editing of {Model.DisplayName} items not allowed.\";"
         );
 
-        b.Line($"return await behaviors.SaveAsync<{Model.ParameterDtoTypeName}, {Model.ResponseDtoTypeName}>(dto, dataSource, new DataSourceParameters());");
+        b.Line($"return await behaviors.SaveAsync<{Model.ParameterDtoTypeName}, {Model.ResponseDtoTypeName}>(dto, dataSource, _dataSourceParams);");
     }
 
     private void WriteDeleteFunction(CSharpCodeBuilder b, List<AIFunctionInfo> functions)
@@ -433,7 +444,7 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             $"    return \"Deleting of {Model.DisplayName} items not allowed.\";"
         );
 
-        b.Line($"return await behaviors.DeleteAsync<{Model.ResponseDtoTypeName}>({pkVar}, dataSource, new DataSourceParameters());");
+        b.Line($"return await behaviors.DeleteAsync<{Model.ResponseDtoTypeName}>({pkVar}, dataSource, _dataSourceParams);");
     }
 
     private static string GetDiParameterName(ParameterViewModel param)
@@ -477,8 +488,21 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
     {
         b.Line($"var dataSource = dataSourceFactory.GetDefaultDataSource<{Model.BaseViewModel.FullyQualifiedName}, {Model.FullyQualifiedName}>();");
         b.Line($"var behaviors = behaviorsFactory.GetBehaviors<{Model.BaseViewModel.FullyQualifiedName}>(GeneratedForClassViewModel);");
+        b.Line($"var _dataSourceParams = new DataSourceParameters {{ Includes = {GetIncludes} }};");
         b.Line();
     }
+
+    private string DataSourceMethodName(string verb, string dsName, bool hasMultipleDataSources)
+        => hasMultipleDataSources ? $"{verb}{Model.Name}{dsName}" : $"{verb}{Model.Name}";
+
+    /// <summary>Whether <c>[DtoIncludes]</c> and <c>[DtoExcludes]</c> let a property into the response DTO for an includes string.</summary>
+    private static bool IsInDto(PropertyViewModel property, string includes)
+        => (!property.DtoIncludes.Any() || property.DtoIncludes.Contains(includes))
+        && !property.DtoExcludes.Contains(includes);
+
+    private static string ListIncludes => KnownIncludes.AIList.QuotedStringLiteralForCSharp();
+
+    private static string GetIncludes => KnownIncludes.AIGet.QuotedStringLiteralForCSharp();
 
     protected class CompositeDisposable(params IEnumerable<IDisposable> disposables) : IDisposable
     {

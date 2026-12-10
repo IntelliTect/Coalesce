@@ -25,7 +25,7 @@ public class StandardDataSource<T, TContext> : StandardDataSource<T>, IEntityFra
     /// When ListParameters.Includes is this value, the default behavior of including
     /// all immediate relations of an object when making a request will be skipped.
     /// </summary>
-    public const string NoDefaultIncludesString = "none";
+    public const string NoDefaultIncludesString = KnownIncludes.None;
 
     public StandardDataSource(CrudContext<TContext> context) : base(context)
     {

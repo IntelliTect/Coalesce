@@ -109,6 +109,17 @@ McpServerTool.Create(function, new McpServerToolCreateOptions
 
 An MCP server doesn't ask for [approval](#approval): it runs an `ApprovalRequiredAIFunction` like any other tool. Leave those tools out of the server, or rely on the MCP client to confirm calls to destructive tools.
 
+## Includes String
+
+The list tools load data with the [includes string](/concepts/includes.md) `ai-list` (`KnownIncludes.AIList`), and the get, save and delete tools with `ai-get` (`KnownIncludes.AIGet`). For example, this leaves a large property out of list results:
+
+```csharp
+[DtoExcludes(KnownIncludes.AIList)]
+public string Biography { get; set; }
+```
+
+The list tool's description names the properties that its results leave out and the get tool returns, and its `fields` parameter doesn't offer them. Tool results leave out properties whose value is null.
+
 ## Approval
 
 Tools that require approval are wrapped in `ApprovalRequiredAIFunction`. When the model calls one, `FunctionInvokingChatClient`, which Agent Framework's `ChatClientAgent` uses, returns a `ToolApprovalRequestContent` instead of running the tool. The app must show it to the user and send back their response. See [tool approval](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval) in the Agent Framework documentation. Approval only happens through `FunctionInvokingChatClient`; invoking the function directly, or through an MCP server, runs it without asking.

@@ -76,7 +76,7 @@ await personList.$load();
 
 <Prop def="public string ContentViews { get; set; }" ctor=1 /> 
 
-A comma-delimited list of values of [`includes`](/concepts/includes.md) on which to operate.
+A comma-delimited list of values of [`includes`](/concepts/includes.md) on which to operate. The constructor also takes each value as a separate argument, e.g. `[DtoExcludes(KnownIncludes.AdminList, KnownIncludes.AIList)]`.
 
 For `DtoIncludes`, this will be the values of `includes` for which this property will be **allowed** to be serialized and sent to the client.
 

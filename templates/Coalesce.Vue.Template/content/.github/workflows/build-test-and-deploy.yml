@@ -35,7 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Without a RID, build output and images carry every platform's native libraries.
-      # dotnet restore has no --configuration option.
       DOTNET_ARGS: -p:Configuration=Release --runtime linux-x64
 
     steps:

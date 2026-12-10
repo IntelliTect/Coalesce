@@ -246,9 +246,14 @@ public class AIToolsTests
         var list = functions["list_complex_model"];
         await Assert.That(list.Description).EndsWith("Results leave out ByteArrayProp, which get_complex_model returns.");
 
-        var fields = list.JsonSchema.GetProperty("properties").GetProperty("fields").GetProperty("description").GetString();
+        var parameters = list.JsonSchema.GetProperty("properties");
+        var fields = parameters.GetProperty("fields").GetProperty("description").GetString();
         await Assert.That(fields).Contains("Name");
         await Assert.That(fields).DoesNotContain("ByteArrayProp");
+
+        var search = parameters.GetProperty("search").GetProperty("description").GetString();
+        await Assert.That(search).Contains("StringSearchedEqualsInsensitive");
+        await Assert.That(search).DoesNotContain("StringSearchedEqualsNatural");
 
         await Assert.That(functions["get_complex_model"].Description).DoesNotContain("leave out");
     }

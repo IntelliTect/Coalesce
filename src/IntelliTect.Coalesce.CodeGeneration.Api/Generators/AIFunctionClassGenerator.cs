@@ -324,14 +324,18 @@ public abstract class AIFunctionClassGenerator<TAttribute>(GeneratorServices ser
             );
         }).ToList();
 
-        var listProperties = Model.ClientProperties.Where(p => IsInDto(p, KnownIncludes.AIList)).ToList();
-        var omittedProperties = Model.ClientProperties
+        var readableProperties = Model.ClientProperties.Where(p => p.SecurityInfo.Read.IsAllowed()).ToList();
+        var listProperties = readableProperties.Where(p => IsInDto(p, KnownIncludes.AIList)).ToList();
+        var omittedProperties = readableProperties
             .Where(p => !IsInDto(p, KnownIncludes.AIList) && IsInDto(p, KnownIncludes.AIGet))
             .ToList();
+        var searchProperties = Model.SearchProperties()
+            .Where(p => p.Property.IsSearchableForIncludes(KnownIncludes.AIList))
+            .Select(p => p.Property.Name);
 
         var allParameters = new List<ParameterInfo>
         {
-            new("string", "search", "Search within properties " + string.Join(",", Model.SearchProperties().Select(p => p.Property.Name))),
+            new("string", "search", "Search within properties " + string.Join(",", searchProperties)),
             new("int", "page", "Provide values greater than 1 to query subsequent pages of data"),
             new("bool", "countOnly", "Provide true if you only need a count of results."),
             new("string[]", "fields", "Leave empty if you need whole objects, or provide any of these field names to trim the response: " + string.Join(",", listProperties.Select(p => p.Name)))

@@ -151,7 +151,7 @@ public class ComplexModel
     [Search(SearchMethod = SearchAttribute.SearchMethods.Equals)]
     public string StringSearchedEqualsInsensitive { get; set; }
 
-    [Search(SearchMethod = SearchAttribute.SearchMethods.EqualsNatural)]
+    [Search(SearchMethod = SearchAttribute.SearchMethods.EqualsNatural, Excludes = KnownIncludes.AIList)]
     public string StringSearchedEqualsNatural { get; set; }
 
     public int Int { get; set; }

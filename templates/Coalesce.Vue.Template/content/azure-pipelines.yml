@@ -6,6 +6,8 @@ pool:
 
 variables:
   webDir: $(Build.Repository.LocalPath)/Coalesce.Starter.Vue.Web
+  # Without a RID, build output carries every platform's native libraries.
+  dotnetArgs: -p:Configuration=Release --runtime linux-x64
 
 steps:
   - checkout: self
@@ -14,7 +16,7 @@ steps:
   - task: UseDotNet@2
     inputs:
       packageType: "sdk"
-      version: "8.x"
+      useGlobalJson: true
       includePreviewVersions: true
       performMultiLevelLookup: true
 
@@ -28,9 +30,7 @@ steps:
   - script: pnpm install --frozen-lockfile
     displayName: pnpm install
 
-  - task: DotNetCoreCLI@2
-    inputs:
-      command: "restore"
+  - script: dotnet restore $(dotnetArgs)
     displayName: Restore Nuget packages
 
   - task: PowerShell@2
@@ -54,20 +54,20 @@ steps:
     displayName: dotnet build
     inputs:
       command: "build"
-      arguments: "--configuration Release --no-restore --no-incremental -p:CodeAnalysisTreatWarningsAsErrors=true -p:TreatWarningsAsErrors=true"
+      arguments: "$(dotnetArgs) --no-restore --no-incremental -p:CodeAnalysisTreatWarningsAsErrors=true -p:TreatWarningsAsErrors=true"
 
   - task: DotNetCoreCLI@2
     displayName: dotnet test
     inputs:
       command: "test"
-      arguments: "--no-build --configuration Release"
+      arguments: "$(dotnetArgs) --no-build"
 
   - task: DotNetCoreCLI@2
     displayName: dotnet publish
     inputs:
       command: "publish"
       projects: "$(webDir)/*.csproj"
-      arguments: --no-build --configuration Release -o $(Build.ArtifactStagingDirectory)
+      arguments: $(dotnetArgs) --no-build -o $(Build.ArtifactStagingDirectory)
 
   - task: PublishBuildArtifacts@1
     inputs:

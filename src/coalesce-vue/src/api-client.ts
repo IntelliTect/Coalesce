@@ -1938,8 +1938,8 @@ export abstract class ApiState<
     // this.message = null
     this.isLoading = true;
 
+    const token = axios.CancelToken.source();
     try {
-      const token = axios.CancelToken.source();
       apiClient = apiClient.$clone();
       apiClient._cancelToken = token.token;
 
@@ -2135,6 +2135,12 @@ export abstract class ApiState<
         // it should probably be implemented as a separate set of callbacks.
         // We don't set isLoading to false here - we set it in the cancel() method to ensure that we don't set isLoading=false for a subsequent call,
         // since the promise won't reject immediately after requesting cancellation. There could already be another request pending when this code is being executed.
+        if (this._cancelToken === token) {
+          // An AbortSignal in the request config cancels without going through cancel().
+          // This only runs when no later request has started.
+          delete this._cancelToken;
+          this.isLoading = false;
+        }
 
         // @ts-expect-error This is a deliberate and long-standing break from the
         // type contract of ApiState objects that prematurely halted requests

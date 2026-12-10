@@ -1,5 +1,6 @@
 import axios, {
   AxiosError,
+  CanceledError,
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from "axios";
@@ -99,11 +100,20 @@ export function nativeDownloadAdapter(
       reject(reason);
     });
 
+    const onAbort = () => {
+      if (done) return;
+      cleanup();
+      iframe.remove();
+      reject(new CanceledError());
+    };
+    config.signal?.addEventListener?.("abort", onAbort);
+
     function cleanup() {
       done = true;
       clearInterval(poll);
       clearTimeout(timeout);
       document.removeEventListener("visibilitychange", check);
+      config.signal?.removeEventListener?.("abort", onAbort);
       document.cookie = `${cookieName}=; Max-Age=0; Path=/`;
     }
 
@@ -170,16 +180,18 @@ export function nativeDownloadAdapter(
       form.action = url;
       form.target = iframe.name;
       form.style.display = "none";
+      // Inputs shadow the form's members of the same name (e.g. a parameter named "submit"),
+      // so the form's methods are called through their prototypes.
       for (const [name, value] of fields) {
         const input = document.createElement("input");
         input.type = "hidden";
         input.name = name;
         input.value = value;
-        form.appendChild(input);
+        Node.prototype.appendChild.call(form, input);
       }
       document.body.appendChild(form);
-      form.submit();
-      form.remove();
+      HTMLFormElement.prototype.submit.call(form);
+      Element.prototype.remove.call(form);
     } else {
       iframe.src = url;
     }

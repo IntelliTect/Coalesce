@@ -6,6 +6,7 @@ import {
 import { ComplexModelViewModel } from "@test-targets/viewmodels.g";
 import { ComplexModel as ComplexModelMeta } from "@test-targets/metadata.g";
 import { mockEndpoint } from "./test-utils";
+import { nativeDownloadAdapter } from "../src/native-download";
 import type { MockInstance } from "vitest";
 
 function findFrame() {
@@ -138,6 +139,59 @@ describe("download", () => {
     expect(caller.isLoading).toBe(false);
     expect(caller.wasSuccessful).toBeNull();
     expect(findFrame()).toBeNull();
+  });
+
+  test("AbortSignal cancels and ends loading", async () => {
+    const controller = new AbortController();
+    const caller = new ComplexModelApiClient().$makeCaller("item", (c) =>
+      c.downloadAttachment_VaryString(42, "bob", { signal: controller.signal }),
+    );
+
+    const promise = caller.download();
+    await vitest.waitFor(() => expect(findFrame()?.src).toBeTruthy());
+
+    controller.abort();
+    await promise;
+
+    expect(caller.isLoading).toBe(false);
+    expect(caller.wasSuccessful).toBeNull();
+    expect(findFrame()).toBeNull();
+  });
+
+  test("form fields can share names with form members", async () => {
+    // Browsers let a form's inputs shadow its members, which jsdom doesn't do.
+    const createElement = document.createElement.bind(document);
+    vitest
+      .spyOn(document, "createElement")
+      .mockImplementation((tagName: string, options?: any) => {
+        const el = createElement(tagName, options);
+        if (tagName == "form") {
+          for (const name of ["submit", "appendChild", "remove"]) {
+            Object.defineProperty(el, name, { value: {} });
+          }
+        }
+        return el;
+      });
+
+    const promise = nativeDownloadAdapter(<any>{
+      method: "post",
+      url: "/api/Model/method",
+      data: JSON.stringify({ submit: "1", appendChild: "2", remove: "3" }),
+    });
+    await vitest.waitFor(() => expect(submit).toHaveBeenCalled());
+
+    const form = submit.mock.contexts[0] as HTMLFormElement;
+    expect(
+      [...form.querySelectorAll("input")].map((i) => [i.name, i.value]),
+    ).toEqual([
+      ["submit", "1"],
+      ["appendChild", "2"],
+      ["remove", "3"],
+    ]);
+    expect(form.isConnected).toBe(false);
+
+    setDownloadCookie(tokenOf(form.action), { status: 200, file: true });
+    await promise;
   });
 
   test("rejects non-file methods", async () => {

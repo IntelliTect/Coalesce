@@ -106,9 +106,7 @@
             :options="resultDisplayOptions"
           />
           <pre
-            v-else-if="
-              methodMeta.return.type == 'file' && fileDownloadKind == 'download'
-            "
+            v-else-if="fileDownloadKind == 'download' && canDownloadNatively"
             class="c-method--result-value"
           >
 Download started.</pre

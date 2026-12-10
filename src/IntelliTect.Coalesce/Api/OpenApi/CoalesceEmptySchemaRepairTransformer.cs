@@ -33,7 +33,6 @@ internal class CoalesceEmptySchemaRepairTransformer : IOpenApiSchemaTransformer,
     }
 
     private static readonly ConditionalWeakTable<OpenApiDocument, State> States = new();
-    private static readonly NullabilityInfoContext Nullability = new();
 
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
@@ -87,6 +86,7 @@ internal class CoalesceEmptySchemaRepairTransformer : IOpenApiSchemaTransformer,
                 target.OneOf ??= source.OneOf;
                 target.Items ??= source.Items;
                 target.AdditionalProperties ??= source.AdditionalProperties;
+                target.AdditionalPropertiesAllowed &= source.AdditionalPropertiesAllowed;
                 target.Discriminator ??= source.Discriminator;
                 target.Enum ??= source.Enum;
                 ResolveChildren(document, target, id, state.Schemas);
@@ -153,9 +153,23 @@ internal class CoalesceEmptySchemaRepairTransformer : IOpenApiSchemaTransformer,
                 targetId,
                 isCollection,
                 AllowsNull: property.IsGetNullable || property.IsSetNullable,
-                IsNullableProperty: property.AttributeProvider is PropertyInfo propertyInfo
-                    && Nullability.Create(propertyInfo).WriteState == NullabilityState.Nullable));
+                IsNullableProperty: IsNullableProperty(property)));
         }
+    }
+
+    // Mirrors ASP.NET Core's TypeExtensions.ShouldApplyNullablePropertySchema, which differs between versions.
+    private static bool IsNullableProperty(JsonPropertyInfo property)
+    {
+        if (property.AttributeProvider is not PropertyInfo propertyInfo) return false;
+
+        // NullabilityInfoContext isn't thread-safe, and documents can be generated concurrently.
+        var nullability = new NullabilityInfoContext().Create(propertyInfo);
+#if NET11_0_OR_GREATER
+        return nullability.ReadState == NullabilityState.Nullable
+            || (property.Set is not null && nullability.WriteState == NullabilityState.Nullable);
+#else
+        return nullability.WriteState == NullabilityState.Nullable;
+#endif
     }
 
     // Mirrors OpenApiSchemaService.ResolveReferenceForSchema: componentized schemas become references,

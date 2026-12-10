@@ -77,6 +77,7 @@
 - The AI chat feature now deploys `gpt-6-luna` (`2026-09-22`) instead of the deprecated `gpt-4.1` in both the AppHost and Terraform, and `AIAgentService` sets `ChatOptions.Reasoning` to `ReasoningEffort.None`, which gpt-6 models require for function calling on Chat Completions.
 - The GitHub Actions workflow and Azure Pipelines definition restore, build, test and publish with `--runtime linux-x64`, so their build output, deployment artifacts and container images only carry Linux x64 native libraries.
 - Fixed projects created with AI Chat but without Hangfire failing to build.
+- Fixed the Azure Pipelines definition installing .NET SDK 8 instead of the SDK in `global.json`.
 - Fixed several passkey bugs: `RenamePasskey`/`DeletePasskey` returning HTTP 500 for a null `credentialId`, the "Add a new passkey" button showing on unsupported browsers, browsers lacking `PublicKeyCredential.toJSON` being treated as supported, a stale passkey credential overriding a password or code sign-in after navigating back to `/SignIn`, and an expired passkey sign-in request silently reloading `/SignIn`.
 
 # 6.5.2

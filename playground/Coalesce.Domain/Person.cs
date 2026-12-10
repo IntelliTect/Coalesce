@@ -11,6 +11,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Security.Claims;
+using System.Threading.Tasks;
 
 namespace Coalesce.Domain;
 
@@ -229,6 +230,28 @@ public class Person
     public static long PersonCount(AppDbContext db, string lastNameStartsWith = "")
     {
         return db.People.Count(f => f.LastName!.StartsWith(lastNameStartsWith));
+    }
+
+    [Coalesce]
+    [Execute(HttpMethod = HttpMethod.Get)]
+    public static Task<ItemResult<IFile>> GetPeopleCsv(AppDbContext db, int delaySeconds, bool fail)
+        => PeopleCsv(db, delaySeconds, fail);
+
+    [Coalesce]
+    public static Task<ItemResult<IFile>> GeneratePeopleCsv(AppDbContext db, int delaySeconds, bool fail)
+        => PeopleCsv(db, delaySeconds, fail);
+
+    private static async Task<ItemResult<IFile>> PeopleCsv(AppDbContext db, int delaySeconds, bool fail)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(delaySeconds));
+        if (fail) return "CSV generation failed.";
+
+        var csv = string.Join("\n", db.People.Select(p => p.PersonId + "," + p.FirstName + "," + p.LastName));
+        return new IntelliTect.Coalesce.Models.File(System.Text.Encoding.UTF8.GetBytes(csv))
+        {
+            Name = "people.csv",
+            ContentType = "text/csv",
+        };
     }
 
     [Coalesce]

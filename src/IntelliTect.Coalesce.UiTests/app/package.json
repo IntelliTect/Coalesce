@@ -1,0 +1,14 @@
+{
+  "name": "coalesce-ui-tests-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "vue": "^3.5.45",
+    "vue-router": "^5.5.3",
+    "vuetify": "4.0.5"
+  }
+}

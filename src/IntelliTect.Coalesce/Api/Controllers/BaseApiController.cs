@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
@@ -14,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace IntelliTect.Coalesce.Api.Controllers;
@@ -52,6 +54,80 @@ public abstract class BaseApiController : Controller
     /// </summary>
     protected ClassViewModel? GeneratedForClassViewModel { get; set; }
 
+    // Must match coalesce-vue's native-download.ts.
+    private const string DownloadTokenQueryKey = "__downloadToken";
+    private const string DownloadCookiePrefix = "coalesce-download-";
+    // Browsers drop cookies over 4KB, and the value is URL-encoded when written.
+    private const int DownloadCookieMaxEncodedLength = 3500;
+
+    private string? _downloadToken;
+    private string? _downloadErrorMessage;
+    private bool _downloadIsFile;
+
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        base.OnActionExecuting(context);
+
+        // Sent by coalesce-vue's `download()`, which watches for the cookie to know
+        // when a native browser download has started (or failed).
+        if (Request.Query.TryGetValue(DownloadTokenQueryKey, out var token)
+            && token.Count == 1
+            && IsValidDownloadToken(token[0]))
+        {
+            _downloadToken = token[0];
+            Response.OnStarting(WriteDownloadCookie);
+        }
+    }
+
+    public override void OnActionExecuted(ActionExecutedContext context)
+    {
+        base.OnActionExecuted(context);
+
+        // The controller is the outermost action filter, so this sees
+        // the ApiResult that ApiActionFilter made for exceptions.
+        if (_downloadToken is not null
+            && ((context.Result as ObjectResult)?.Value ?? (context.Result as JsonResult)?.Value)
+                is ApiResult { WasSuccessful: false } failure)
+        {
+            _downloadErrorMessage = failure.Message;
+        }
+    }
+
+    private Task WriteDownloadCookie()
+    {
+        var message = _downloadErrorMessage;
+        string value;
+        while (true)
+        {
+            value = JsonSerializer.Serialize(new { status = Response.StatusCode, message, file = _downloadIsFile });
+            if (message is null || Uri.EscapeDataString(value).Length <= DownloadCookieMaxEncodedLength) break;
+
+            message = message[..(message.Length * 3 / 4)];
+            if (message.Length > 0 && char.IsHighSurrogate(message[^1])) message = message[..^1];
+        }
+
+        Response.Cookies.Append(
+            DownloadCookiePrefix + _downloadToken,
+            value,
+            new CookieOptions
+            {
+                Path = "/",
+                // Browsers slow down timers in background tabs, so the client may read it late. It deletes it once read.
+                MaxAge = TimeSpan.FromHours(1),
+                SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Strict,
+                Secure = Request.IsHttps,
+                HttpOnly = false,
+                IsEssential = true,
+            });
+
+        return Task.CompletedTask;
+    }
+
+    // The token becomes part of a cookie name, so restrict it to characters that can't add cookie attributes.
+    private static bool IsValidDownloadToken(string? token)
+        => token is { Length: > 0 and <= 64 }
+        && token.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
     protected ActionResult File(IFile _methodResult)
     {
         string? _contentType = _methodResult.ContentType;
@@ -65,7 +141,10 @@ public abstract class BaseApiController : Controller
             _contentType = "application/octet-stream";
         }
 
-        ContentDispositionHeaderValue cd = new(_methodResult.ForceDownload ? "attachment" : "inline");
+        _downloadIsFile = true;
+
+        // Native downloads load into a hidden iframe, where an inline file would render instead of downloading.
+        ContentDispositionHeaderValue cd = new(_methodResult.ForceDownload || _downloadToken is not null ? "attachment" : "inline");
         cd.SetHttpFileName(_methodResult.Name);
         Response.GetTypedHeaders().ContentDisposition = cd;
 

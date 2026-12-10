@@ -105,6 +105,12 @@
             :for="methodMeta.return"
             :options="resultDisplayOptions"
           />
+          <pre
+            v-else-if="fileDownloadKind == 'download' && canDownloadNatively"
+            class="c-method--result-value"
+          >
+Download started.</pre
+          >
           <pre v-else class="c-method--result-null">{{
             "" + caller.result
           }}</pre>
@@ -281,10 +287,12 @@ import type {
   DisplayOptions,
   AnyArgCaller,
   ItemApiState,
+  ItemApiStateWithArgs,
   Method,
 } from "coalesce-vue";
 import { MethodForSpec } from "../c-metadata-component";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
+import { coalesceVuetifyKey } from "../../install";
 import CAdminDisplay from "./c-admin-display.vue";
 import { getAdminItemRoute, isShownAsNavigation } from "./util";
 
@@ -430,9 +438,27 @@ async function invoke() {
   }
 }
 
+const coalesceVuetify = inject(coalesceVuetifyKey, null);
+
+const canDownloadNatively = computed(() => {
+  const meta = methodMeta.value;
+  return (
+    !!coalesceVuetify?.adminNativeDownloads &&
+    (meta.httpMethod == "GET" || meta.httpMethod == "POST") &&
+    !Object.values(meta.params).some(
+      (p) => (p.type == "collection" ? p.itemType : p).type == "file",
+    )
+  );
+});
+
 async function invokeAndDownload() {
   fileDownloadKind.value = "download";
-  await caller.value.invokeWithArgs();
+  const fileCaller = caller.value as ItemApiStateWithArgs<any, any, File>;
+  if (canDownloadNatively.value) {
+    await fileCaller.downloadWithArgs();
+  } else {
+    await fileCaller.invokeWithArgs();
+  }
 
   if (props.autoReloadModel && "$load" in viewModel.value) {
     // Don't await. Just do this in the background while we setup the file download.
@@ -442,7 +468,9 @@ async function invokeAndDownload() {
     caller.value.resetArgs();
   }
 
-  downloadFileResult();
+  if (!canDownloadNatively.value) {
+    downloadFileResult();
+  }
 }
 
 function downloadFileResult() {

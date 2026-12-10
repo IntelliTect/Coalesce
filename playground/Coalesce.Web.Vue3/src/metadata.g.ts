@@ -1589,6 +1589,7 @@ export const Company = domain.types.Company = {
           displayName: "Is Deleted",
           type: "boolean",
           role: "value",
+          defaultValue: false,
         },
       },
       return: {
@@ -2020,6 +2021,7 @@ export const Person = domain.types.Person = {
           displayName: "Number Two",
           type: "number",
           role: "value",
+          defaultValue: 42,
           rules: {
             min: val => val == null || val >= 0 || "Number Two must be at least 0.",
             max: val => val == null || val <= 10000 || "Number Two may not be more than 10000.",
@@ -2127,12 +2129,67 @@ export const Person = domain.types.Person = {
           displayName: "Last Name Starts With",
           type: "string",
           role: "value",
+          defaultValue: "",
         },
       },
       return: {
         name: "$return",
         displayName: "Result",
         type: "number",
+        role: "value",
+      },
+    },
+    getPeopleCsv: {
+      name: "getPeopleCsv",
+      displayName: "Get People Csv",
+      transportType: "item",
+      httpMethod: "GET",
+      isStatic: true,
+      params: {
+        delaySeconds: {
+          name: "delaySeconds",
+          displayName: "Delay Seconds",
+          type: "number",
+          role: "value",
+        },
+        fail: {
+          name: "fail",
+          displayName: "Fail",
+          type: "boolean",
+          role: "value",
+        },
+      },
+      return: {
+        name: "$return",
+        displayName: "Result",
+        type: "file",
+        role: "value",
+      },
+    },
+    generatePeopleCsv: {
+      name: "generatePeopleCsv",
+      displayName: "Generate People Csv",
+      transportType: "item",
+      httpMethod: "POST",
+      isStatic: true,
+      params: {
+        delaySeconds: {
+          name: "delaySeconds",
+          displayName: "Delay Seconds",
+          type: "number",
+          role: "value",
+        },
+        fail: {
+          name: "fail",
+          displayName: "Fail",
+          type: "boolean",
+          role: "value",
+        },
+      },
+      return: {
+        name: "$return",
+        displayName: "Result",
+        type: "file",
         role: "value",
       },
     },

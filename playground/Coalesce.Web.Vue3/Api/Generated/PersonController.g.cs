@@ -571,6 +571,116 @@ namespace Coalesce.Web.Vue3.Api
         }
 
         /// <summary>
+        /// Method: GetPeopleCsv
+        /// </summary>
+        [HttpGet("GetPeopleCsv")]
+        [Authorize]
+        public virtual async Task<ActionResult<ItemResult<IntelliTect.Coalesce.Models.IFile>>> GetPeopleCsv(
+            [FromQuery] int delaySeconds,
+            [FromQuery] bool fail)
+        {
+            var _method = GeneratedForClassViewModel!.MethodByName("GetPeopleCsv");
+            var _params = new
+            {
+                DelaySeconds = delaySeconds,
+                Fail = fail
+            };
+
+            if (Context.Options.ValidateAttributesForMethods)
+            {
+                var _validationResult = ItemResult.FromParameterValidation(_method, _params, ServiceProvider);
+                if (!_validationResult.WasSuccessful) return new ItemResult<IntelliTect.Coalesce.Models.IFile>(_validationResult);
+            }
+
+            var _methodResult = await Coalesce.Domain.Person.GetPeopleCsv(
+                Db,
+                _params.DelaySeconds,
+                _params.Fail
+            );
+            if (_methodResult.Object != null)
+            {
+                return File(_methodResult.Object);
+            }
+            var _result = new ItemResult<IntelliTect.Coalesce.Models.IFile>(_methodResult);
+            _result.Object = _methodResult.Object;
+            return _result;
+        }
+
+        /// <summary>
+        /// Method: GeneratePeopleCsv
+        /// </summary>
+        [HttpPost("GeneratePeopleCsv")]
+        [Authorize]
+        [Consumes("application/x-www-form-urlencoded", "multipart/form-data")]
+        public virtual async Task<ActionResult<ItemResult<IntelliTect.Coalesce.Models.IFile>>> GeneratePeopleCsv(
+            [FromForm(Name = "delaySeconds")] int delaySeconds,
+            [FromForm(Name = "fail")] bool fail)
+        {
+            var _method = GeneratedForClassViewModel!.MethodByName("GeneratePeopleCsv");
+            var _params = new
+            {
+                DelaySeconds = delaySeconds,
+                Fail = fail
+            };
+
+            if (Context.Options.ValidateAttributesForMethods)
+            {
+                var _validationResult = ItemResult.FromParameterValidation(_method, _params, ServiceProvider);
+                if (!_validationResult.WasSuccessful) return new ItemResult<IntelliTect.Coalesce.Models.IFile>(_validationResult);
+            }
+
+            var _methodResult = await Coalesce.Domain.Person.GeneratePeopleCsv(
+                Db,
+                _params.DelaySeconds,
+                _params.Fail
+            );
+            if (_methodResult.Object != null)
+            {
+                return File(_methodResult.Object);
+            }
+            var _result = new ItemResult<IntelliTect.Coalesce.Models.IFile>(_methodResult);
+            _result.Object = _methodResult.Object;
+            return _result;
+        }
+
+        public class GeneratePeopleCsvParameters
+        {
+            public int DelaySeconds { get; set; }
+            public bool Fail { get; set; }
+        }
+
+        /// <summary>
+        /// Method: GeneratePeopleCsv
+        /// </summary>
+        [HttpPost("GeneratePeopleCsv")]
+        [Authorize]
+        [Consumes("application/json")]
+        public virtual async Task<ActionResult<ItemResult<IntelliTect.Coalesce.Models.IFile>>> GeneratePeopleCsv(
+            [FromBody] GeneratePeopleCsvParameters _params
+        )
+        {
+            var _method = GeneratedForClassViewModel!.MethodByName("GeneratePeopleCsv");
+            if (Context.Options.ValidateAttributesForMethods)
+            {
+                var _validationResult = ItemResult.FromParameterValidation(_method, _params, ServiceProvider);
+                if (!_validationResult.WasSuccessful) return new ItemResult<IntelliTect.Coalesce.Models.IFile>(_validationResult);
+            }
+
+            var _methodResult = await Coalesce.Domain.Person.GeneratePeopleCsv(
+                Db,
+                _params.DelaySeconds,
+                _params.Fail
+            );
+            if (_methodResult.Object != null)
+            {
+                return File(_methodResult.Object);
+            }
+            var _result = new ItemResult<IntelliTect.Coalesce.Models.IFile>(_methodResult);
+            _result.Object = _methodResult.Object;
+            return _result;
+        }
+
+        /// <summary>
         /// Method: FullNameAndAge
         /// </summary>
         [HttpGet("FullNameAndAge")]
@@ -870,7 +980,7 @@ namespace Coalesce.Web.Vue3.Api
             var _method = GeneratedForClassViewModel!.MethodByName("MethodWithStringArrayParameter");
             var _params = new
             {
-                Strings = strings.ToList()
+                Strings = strings?.ToList()
             };
 
             if (Context.Options.ValidateAttributesForMethods)
@@ -933,7 +1043,7 @@ namespace Coalesce.Web.Vue3.Api
             var _params = new
             {
                 Person = !Request.Form.HasAnyValue("person") ? null : person,
-                People = !Request.Form.HasAnyValue("people") ? null : people.ToList()
+                People = !Request.Form.HasAnyValue("people") ? null : people?.ToList()
             };
 
             if (Context.Options.ValidateAttributesForMethods)

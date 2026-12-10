@@ -15,8 +15,7 @@ export class AbstractClassListViewModel extends ListViewModel<$models.AbstractCl
     const getCount = this.$apiClient.$makeCaller(
       this.$metadata.methods.getCount,
       (c) => c.getCount(),
-      () => ({}),
-      (c, args) => c.getCount())
+      (c, args: {}) => c.getCount())
     
     Object.defineProperty(this, 'getCount', {value: getCount});
     return getCount
@@ -26,8 +25,7 @@ export class AbstractClassListViewModel extends ListViewModel<$models.AbstractCl
     const echoAbstractModel = this.$apiClient.$makeCaller(
       this.$metadata.methods.echoAbstractModel,
       (c, model: $models.AbstractClass | null) => c.echoAbstractModel(model),
-      () => ({model: null as $models.AbstractClass | null, }),
-      (c, args) => c.echoAbstractModel(args.model))
+      (c, args: {model: $models.AbstractClass | null}) => c.echoAbstractModel(args.model))
     
     Object.defineProperty(this, 'echoAbstractModel', {value: echoAbstractModel});
     return echoAbstractModel
@@ -62,8 +60,7 @@ export class AbstractClassImplViewModel extends ViewModel<$models.AbstractClassI
     const getId = this.$apiClient.$makeCaller(
       this.$metadata.methods.getId,
       (c) => c.getId(this.$primaryKey),
-      () => ({}),
-      (c, args) => c.getId(this.$primaryKey))
+      (c, args: {}) => c.getId(this.$primaryKey))
     
     Object.defineProperty(this, 'getId', {value: getId});
     return getId
@@ -82,8 +79,7 @@ export class AbstractClassImplListViewModel extends ListViewModel<$models.Abstra
     const getCount = this.$apiClient.$makeCaller(
       this.$metadata.methods.getCount,
       (c) => c.getCount(),
-      () => ({}),
-      (c, args) => c.getCount())
+      (c, args: {}) => c.getCount())
     
     Object.defineProperty(this, 'getCount', {value: getCount});
     return getCount
@@ -93,8 +89,7 @@ export class AbstractClassImplListViewModel extends ListViewModel<$models.Abstra
     const echoAbstractModel = this.$apiClient.$makeCaller(
       this.$metadata.methods.echoAbstractModel,
       (c, model: $models.AbstractClass | null) => c.echoAbstractModel(model),
-      () => ({model: null as $models.AbstractClass | null, }),
-      (c, args) => c.echoAbstractModel(args.model))
+      (c, args: {model: $models.AbstractClass | null}) => c.echoAbstractModel(args.model))
     
     Object.defineProperty(this, 'echoAbstractModel', {value: echoAbstractModel});
     return echoAbstractModel
@@ -289,8 +284,7 @@ export class CaseViewModel extends ViewModel<$models.Case, $apiClients.CaseApiCl
     const uploadImage = this.$apiClient.$makeCaller(
       this.$metadata.methods.uploadImage,
       (c, file: File | null) => c.uploadImage(this.$primaryKey, file),
-      () => ({file: null as File | null, }),
-      (c, args) => c.uploadImage(this.$primaryKey, args.file))
+      (c, args: {file: File | null}) => c.uploadImage(this.$primaryKey, args.file))
     
     Object.defineProperty(this, 'uploadImage', {value: uploadImage});
     return uploadImage
@@ -300,8 +294,7 @@ export class CaseViewModel extends ViewModel<$models.Case, $apiClients.CaseApiCl
     const downloadImage = this.$apiClient.$makeCaller(
       this.$metadata.methods.downloadImage,
       (c) => c.downloadImage(this.$primaryKey, this.attachmentHash),
-      () => ({}),
-      (c, args) => c.downloadImage(this.$primaryKey, this.attachmentHash))
+      (c, args: {}) => c.downloadImage(this.$primaryKey, this.attachmentHash))
     
     Object.defineProperty(this, 'downloadImage', {value: downloadImage});
     return downloadImage
@@ -311,8 +304,7 @@ export class CaseViewModel extends ViewModel<$models.Case, $apiClients.CaseApiCl
     const uploadAndDownload = this.$apiClient.$makeCaller(
       this.$metadata.methods.uploadAndDownload,
       (c, file: File | null) => c.uploadAndDownload(this.$primaryKey, file),
-      () => ({file: null as File | null, }),
-      (c, args) => c.uploadAndDownload(this.$primaryKey, args.file))
+      (c, args: {file: File | null}) => c.uploadAndDownload(this.$primaryKey, args.file))
     
     Object.defineProperty(this, 'uploadAndDownload', {value: uploadAndDownload});
     return uploadAndDownload
@@ -322,8 +314,7 @@ export class CaseViewModel extends ViewModel<$models.Case, $apiClients.CaseApiCl
     const uploadImages = this.$apiClient.$makeCaller(
       this.$metadata.methods.uploadImages,
       (c, files: File[] | null) => c.uploadImages(this.$primaryKey, files),
-      () => ({files: null as File[] | null, }),
-      (c, args) => c.uploadImages(this.$primaryKey, args.files))
+      (c, args: {files: File[] | null}) => c.uploadImages(this.$primaryKey, args.files))
     
     Object.defineProperty(this, 'uploadImages', {value: uploadImages});
     return uploadImages
@@ -333,8 +324,7 @@ export class CaseViewModel extends ViewModel<$models.Case, $apiClients.CaseApiCl
     const uploadByteArray = this.$apiClient.$makeCaller(
       this.$metadata.methods.uploadByteArray,
       (c, file: string | Uint8Array | null) => c.uploadByteArray(this.$primaryKey, file),
-      () => ({file: null as string | Uint8Array | null, }),
-      (c, args) => c.uploadByteArray(this.$primaryKey, args.file))
+      (c, args: {file: string | Uint8Array | null}) => c.uploadByteArray(this.$primaryKey, args.file))
     
     Object.defineProperty(this, 'uploadByteArray', {value: uploadByteArray});
     return uploadByteArray
@@ -357,8 +347,7 @@ export class CaseListViewModel extends ListViewModel<$models.Case, $apiClients.C
     const getCaseTitles = this.$apiClient.$makeCaller(
       this.$metadata.methods.getCaseTitles,
       (c, search: string | null) => c.getCaseTitles(search),
-      () => ({search: null as string | null, }),
-      (c, args) => c.getCaseTitles(args.search))
+      (c, args: {search: string | null}) => c.getCaseTitles(args.search))
     
     Object.defineProperty(this, 'getCaseTitles', {value: getCaseTitles});
     return getCaseTitles
@@ -368,8 +357,7 @@ export class CaseListViewModel extends ListViewModel<$models.Case, $apiClients.C
     const getSomeCases = this.$apiClient.$makeCaller(
       this.$metadata.methods.getSomeCases,
       (c) => c.getSomeCases(),
-      () => ({}),
-      (c, args) => c.getSomeCases())
+      (c, args: {}) => c.getSomeCases())
     
     Object.defineProperty(this, 'getSomeCases', {value: getSomeCases});
     return getSomeCases
@@ -379,8 +367,7 @@ export class CaseListViewModel extends ListViewModel<$models.Case, $apiClients.C
     const getAllOpenCasesCount = this.$apiClient.$makeCaller(
       this.$metadata.methods.getAllOpenCasesCount,
       (c) => c.getAllOpenCasesCount(),
-      () => ({}),
-      (c, args) => c.getAllOpenCasesCount())
+      (c, args: {}) => c.getAllOpenCasesCount())
     
     Object.defineProperty(this, 'getAllOpenCasesCount', {value: getAllOpenCasesCount});
     return getAllOpenCasesCount
@@ -390,8 +377,7 @@ export class CaseListViewModel extends ListViewModel<$models.Case, $apiClients.C
     const randomizeDatesAndStatus = this.$apiClient.$makeCaller(
       this.$metadata.methods.randomizeDatesAndStatus,
       (c) => c.randomizeDatesAndStatus(),
-      () => ({}),
-      (c, args) => c.randomizeDatesAndStatus())
+      (c, args: {}) => c.randomizeDatesAndStatus())
     
     Object.defineProperty(this, 'randomizeDatesAndStatus', {value: randomizeDatesAndStatus});
     return randomizeDatesAndStatus
@@ -402,8 +388,7 @@ export class CaseListViewModel extends ListViewModel<$models.Case, $apiClients.C
     const getCaseSummary = this.$apiClient.$makeCaller(
       this.$metadata.methods.getCaseSummary,
       (c) => c.getCaseSummary(),
-      () => ({}),
-      (c, args) => c.getCaseSummary())
+      (c, args: {}) => c.getCaseSummary())
     
     Object.defineProperty(this, 'getCaseSummary', {value: getCaseSummary});
     return getCaseSummary
@@ -427,8 +412,7 @@ export class CaseDtoViewModel extends ViewModel<$models.CaseDto, $apiClients.Cas
     const asyncMethodOnIClassDto = this.$apiClient.$makeCaller(
       this.$metadata.methods.asyncMethodOnIClassDto,
       (c, input: string | null) => c.asyncMethodOnIClassDto(this.$primaryKey, input),
-      () => ({input: null as string | null, }),
-      (c, args) => c.asyncMethodOnIClassDto(this.$primaryKey, args.input))
+      (c, args: {input: string | null}) => c.asyncMethodOnIClassDto(this.$primaryKey, args.input))
     
     Object.defineProperty(this, 'asyncMethodOnIClassDto', {value: asyncMethodOnIClassDto});
     return asyncMethodOnIClassDto
@@ -547,8 +531,7 @@ export class CompanyViewModel extends ViewModel<$models.Company, $apiClients.Com
     const conflictingParameterNames = this.$apiClient.$makeCaller(
       this.$metadata.methods.conflictingParameterNames,
       (c, companyParam: $models.Company | null, name: string | null) => c.conflictingParameterNames(this.$primaryKey, companyParam, name),
-      () => ({companyParam: null as $models.Company | null, name: null as string | null, }),
-      (c, args) => c.conflictingParameterNames(this.$primaryKey, args.companyParam, args.name))
+      (c, args: {companyParam: $models.Company | null, name: string | null}) => c.conflictingParameterNames(this.$primaryKey, args.companyParam, args.name))
     
     Object.defineProperty(this, 'conflictingParameterNames', {value: conflictingParameterNames});
     return conflictingParameterNames
@@ -567,8 +550,7 @@ export class CompanyListViewModel extends ListViewModel<$models.Company, $apiCli
     const getCertainItems = this.$apiClient.$makeCaller(
       this.$metadata.methods.getCertainItems,
       (c, isDeleted?: boolean | null) => c.getCertainItems(isDeleted),
-      () => ({isDeleted: null as boolean | null, }),
-      (c, args) => c.getCertainItems(args.isDeleted))
+      (c, args: {isDeleted: boolean | null}) => c.getCertainItems(args.isDeleted))
     
     Object.defineProperty(this, 'getCertainItems', {value: getCertainItems});
     return getCertainItems
@@ -699,8 +681,7 @@ export class PersonViewModel extends ViewModel<$models.Person, $apiClients.Perso
     const rename = this.$apiClient.$makeCaller(
       this.$metadata.methods.rename,
       (c, name: string | null) => c.rename(this.$primaryKey, name),
-      () => ({name: null as string | null, }),
-      (c, args) => c.rename(this.$primaryKey, args.name))
+      (c, args: {name: string | null}) => c.rename(this.$primaryKey, args.name))
     
     Object.defineProperty(this, 'rename', {value: rename});
     return rename
@@ -710,8 +691,7 @@ export class PersonViewModel extends ViewModel<$models.Person, $apiClients.Perso
     const uploadPicture = this.$apiClient.$makeCaller(
       this.$metadata.methods.uploadPicture,
       (c, file: File | null) => c.uploadPicture(this.$primaryKey, file),
-      () => ({file: null as File | null, }),
-      (c, args) => c.uploadPicture(this.$primaryKey, args.file))
+      (c, args: {file: File | null}) => c.uploadPicture(this.$primaryKey, args.file))
     
     Object.defineProperty(this, 'uploadPicture', {value: uploadPicture});
     return uploadPicture
@@ -722,8 +702,7 @@ export class PersonViewModel extends ViewModel<$models.Person, $apiClients.Perso
     const changeSpacesToDashesInName = this.$apiClient.$makeCaller(
       this.$metadata.methods.changeSpacesToDashesInName,
       (c) => c.changeSpacesToDashesInName(this.$primaryKey),
-      () => ({}),
-      (c, args) => c.changeSpacesToDashesInName(this.$primaryKey))
+      (c, args: {}) => c.changeSpacesToDashesInName(this.$primaryKey))
     
     Object.defineProperty(this, 'changeSpacesToDashesInName', {value: changeSpacesToDashesInName});
     return changeSpacesToDashesInName
@@ -733,8 +712,7 @@ export class PersonViewModel extends ViewModel<$models.Person, $apiClients.Perso
     const getBirthdate = this.$apiClient.$makeCaller(
       this.$metadata.methods.getBirthdate,
       (c) => c.getBirthdate(this.$primaryKey),
-      () => ({}),
-      (c, args) => c.getBirthdate(this.$primaryKey))
+      (c, args: {}) => c.getBirthdate(this.$primaryKey))
     
     Object.defineProperty(this, 'getBirthdate', {value: getBirthdate});
     return getBirthdate
@@ -745,8 +723,7 @@ export class PersonViewModel extends ViewModel<$models.Person, $apiClients.Perso
     const setBirthDate = this.$apiClient.$makeCaller(
       this.$metadata.methods.setBirthDate,
       (c, date?: Date | null, time?: Date | null) => c.setBirthDate(this.$primaryKey, date, time),
-      () => ({date: null as Date | null, time: null as Date | null, }),
-      (c, args) => c.setBirthDate(this.$primaryKey, args.date, args.time))
+      (c, args: {date: Date | null, time: Date | null}) => c.setBirthDate(this.$primaryKey, args.date, args.time))
     
     Object.defineProperty(this, 'setBirthDate', {value: setBirthDate});
     return setBirthDate
@@ -756,8 +733,7 @@ export class PersonViewModel extends ViewModel<$models.Person, $apiClients.Perso
     const fullNameAndAge = this.$apiClient.$makeCaller(
       this.$metadata.methods.fullNameAndAge,
       (c) => c.fullNameAndAge(this.$primaryKey),
-      () => ({}),
-      (c, args) => c.fullNameAndAge(this.$primaryKey))
+      (c, args: {}) => c.fullNameAndAge(this.$primaryKey))
     
     Object.defineProperty(this, 'fullNameAndAge', {value: fullNameAndAge});
     return fullNameAndAge
@@ -767,8 +743,7 @@ export class PersonViewModel extends ViewModel<$models.Person, $apiClients.Perso
     const obfuscateEmail = this.$apiClient.$makeCaller(
       this.$metadata.methods.obfuscateEmail,
       (c) => c.obfuscateEmail(this.$primaryKey),
-      () => ({}),
-      (c, args) => c.obfuscateEmail(this.$primaryKey))
+      (c, args: {}) => c.obfuscateEmail(this.$primaryKey))
     
     Object.defineProperty(this, 'obfuscateEmail', {value: obfuscateEmail});
     return obfuscateEmail
@@ -778,8 +753,7 @@ export class PersonViewModel extends ViewModel<$models.Person, $apiClients.Perso
     const changeFirstName = this.$apiClient.$makeCaller(
       this.$metadata.methods.changeFirstName,
       (c, firstName: string | null, title?: $models.Titles | null) => c.changeFirstName(this.$primaryKey, firstName, title),
-      () => ({firstName: null as string | null, title: null as $models.Titles | null, }),
-      (c, args) => c.changeFirstName(this.$primaryKey, args.firstName, args.title))
+      (c, args: {firstName: string | null, title: $models.Titles | null}) => c.changeFirstName(this.$primaryKey, args.firstName, args.title))
     
     Object.defineProperty(this, 'changeFirstName', {value: changeFirstName});
     return changeFirstName
@@ -803,8 +777,7 @@ export class PersonListViewModel extends ListViewModel<$models.Person, $apiClien
     const add = this.$apiClient.$makeCaller(
       this.$metadata.methods.add,
       (c, numberOne?: number | null, numberTwo?: number | null) => c.add(numberOne, numberTwo),
-      () => ({numberOne: null as number | null, numberTwo: null as number | null, }),
-      (c, args) => c.add(args.numberOne, args.numberTwo))
+      (c, args: {numberOne: number | null, numberTwo: number | null}) => c.add(args.numberOne, args.numberTwo))
     
     Object.defineProperty(this, 'add', {value: add});
     return add
@@ -815,8 +788,7 @@ export class PersonListViewModel extends ListViewModel<$models.Person, $apiClien
     const getUser = this.$apiClient.$makeCaller(
       this.$metadata.methods.getUser,
       (c) => c.getUser(),
-      () => ({}),
-      (c, args) => c.getUser())
+      (c, args: {}) => c.getUser())
     
     Object.defineProperty(this, 'getUser', {value: getUser});
     return getUser
@@ -827,19 +799,37 @@ export class PersonListViewModel extends ListViewModel<$models.Person, $apiClien
     const personCount = this.$apiClient.$makeCaller(
       this.$metadata.methods.personCount,
       (c, lastNameStartsWith?: string | null) => c.personCount(lastNameStartsWith),
-      () => ({lastNameStartsWith: null as string | null, }),
-      (c, args) => c.personCount(args.lastNameStartsWith))
+      (c, args: {lastNameStartsWith: string | null}) => c.personCount(args.lastNameStartsWith))
     
     Object.defineProperty(this, 'personCount', {value: personCount});
     return personCount
+  }
+  
+  public get getPeopleCsv() {
+    const getPeopleCsv = this.$apiClient.$makeCaller(
+      this.$metadata.methods.getPeopleCsv,
+      (c, delaySeconds?: number | null, fail?: boolean | null) => c.getPeopleCsv(delaySeconds, fail),
+      (c, args: {delaySeconds: number | null, fail: boolean | null}) => c.getPeopleCsv(args.delaySeconds, args.fail))
+    
+    Object.defineProperty(this, 'getPeopleCsv', {value: getPeopleCsv});
+    return getPeopleCsv
+  }
+  
+  public get generatePeopleCsv() {
+    const generatePeopleCsv = this.$apiClient.$makeCaller(
+      this.$metadata.methods.generatePeopleCsv,
+      (c, delaySeconds?: number | null, fail?: boolean | null) => c.generatePeopleCsv(delaySeconds, fail),
+      (c, args: {delaySeconds: number | null, fail: boolean | null}) => c.generatePeopleCsv(args.delaySeconds, args.fail))
+    
+    Object.defineProperty(this, 'generatePeopleCsv', {value: generatePeopleCsv});
+    return generatePeopleCsv
   }
   
   public get removePersonById() {
     const removePersonById = this.$apiClient.$makeCaller(
       this.$metadata.methods.removePersonById,
       (c, id?: number | null) => c.removePersonById(id),
-      () => ({id: null as number | null, }),
-      (c, args) => c.removePersonById(args.id))
+      (c, args: {id: number | null}) => c.removePersonById(args.id))
     
     Object.defineProperty(this, 'removePersonById', {value: removePersonById});
     return removePersonById
@@ -850,8 +840,7 @@ export class PersonListViewModel extends ListViewModel<$models.Person, $apiClien
     const getUserPublic = this.$apiClient.$makeCaller(
       this.$metadata.methods.getUserPublic,
       (c) => c.getUserPublic(),
-      () => ({}),
-      (c, args) => c.getUserPublic())
+      (c, args: {}) => c.getUserPublic())
     
     Object.defineProperty(this, 'getUserPublic', {value: getUserPublic});
     return getUserPublic
@@ -862,8 +851,7 @@ export class PersonListViewModel extends ListViewModel<$models.Person, $apiClien
     const namesStartingWith = this.$apiClient.$makeCaller(
       this.$metadata.methods.namesStartingWith,
       (c, characters: string | null) => c.namesStartingWith(characters),
-      () => ({characters: null as string | null, }),
-      (c, args) => c.namesStartingWith(args.characters))
+      (c, args: {characters: string | null}) => c.namesStartingWith(args.characters))
     
     Object.defineProperty(this, 'namesStartingWith', {value: namesStartingWith});
     return namesStartingWith
@@ -873,8 +861,7 @@ export class PersonListViewModel extends ListViewModel<$models.Person, $apiClien
     const methodWithStringArrayParameter = this.$apiClient.$makeCaller(
       this.$metadata.methods.methodWithStringArrayParameter,
       (c, strings: string[] | null) => c.methodWithStringArrayParameter(strings),
-      () => ({strings: null as string[] | null, }),
-      (c, args) => c.methodWithStringArrayParameter(args.strings))
+      (c, args: {strings: string[] | null}) => c.methodWithStringArrayParameter(args.strings))
     
     Object.defineProperty(this, 'methodWithStringArrayParameter', {value: methodWithStringArrayParameter});
     return methodWithStringArrayParameter
@@ -884,8 +871,7 @@ export class PersonListViewModel extends ListViewModel<$models.Person, $apiClien
     const methodWithEntityParameter = this.$apiClient.$makeCaller(
       this.$metadata.methods.methodWithEntityParameter,
       (c, person: $models.Person | null, people: $models.Person[] | null) => c.methodWithEntityParameter(person, people),
-      () => ({person: null as $models.Person | null, people: null as $models.Person[] | null, }),
-      (c, args) => c.methodWithEntityParameter(args.person, args.people))
+      (c, args: {person: $models.Person | null, people: $models.Person[] | null}) => c.methodWithEntityParameter(args.person, args.people))
     
     Object.defineProperty(this, 'methodWithEntityParameter', {value: methodWithEntityParameter});
     return methodWithEntityParameter
@@ -895,8 +881,7 @@ export class PersonListViewModel extends ListViewModel<$models.Person, $apiClien
     const methodWithOptionalEntityParameter = this.$apiClient.$makeCaller(
       this.$metadata.methods.methodWithOptionalEntityParameter,
       (c, person?: $models.Person | null) => c.methodWithOptionalEntityParameter(person),
-      () => ({person: null as $models.Person | null, }),
-      (c, args) => c.methodWithOptionalEntityParameter(args.person))
+      (c, args: {person: $models.Person | null}) => c.methodWithOptionalEntityParameter(args.person))
     
     Object.defineProperty(this, 'methodWithOptionalEntityParameter', {value: methodWithOptionalEntityParameter});
     return methodWithOptionalEntityParameter
@@ -906,8 +891,7 @@ export class PersonListViewModel extends ListViewModel<$models.Person, $apiClien
     const methodWithExplicitlyInjectedDataSource = this.$apiClient.$makeCaller(
       this.$metadata.methods.methodWithExplicitlyInjectedDataSource,
       (c) => c.methodWithExplicitlyInjectedDataSource(),
-      () => ({}),
-      (c, args) => c.methodWithExplicitlyInjectedDataSource())
+      (c, args: {}) => c.methodWithExplicitlyInjectedDataSource())
     
     Object.defineProperty(this, 'methodWithExplicitlyInjectedDataSource', {value: methodWithExplicitlyInjectedDataSource});
     return methodWithExplicitlyInjectedDataSource
@@ -918,8 +902,7 @@ export class PersonListViewModel extends ListViewModel<$models.Person, $apiClien
     const searchPeople = this.$apiClient.$makeCaller(
       this.$metadata.methods.searchPeople,
       (c, criteria: $models.PersonCriteria | null, page?: number | null) => c.searchPeople(criteria, page),
-      () => ({criteria: null as $models.PersonCriteria | null, page: null as number | null, }),
-      (c, args) => c.searchPeople(args.criteria, args.page))
+      (c, args: {criteria: $models.PersonCriteria | null, page: number | null}) => c.searchPeople(args.criteria, args.page))
     
     Object.defineProperty(this, 'searchPeople', {value: searchPeople});
     return searchPeople
@@ -1102,8 +1085,7 @@ export class AIAgentServiceViewModel extends ServiceViewModel<typeof $metadata.A
     const chatAgent = this.$apiClient.$makeCaller(
       this.$metadata.methods.chatAgent,
       (c, history: string | null, prompt: string | null) => c.chatAgent(history, prompt),
-      () => ({history: null as string | null, prompt: null as string | null, }),
-      (c, args) => c.chatAgent(args.history, args.prompt))
+      (c, args: {history: string | null, prompt: string | null}) => c.chatAgent(args.history, args.prompt))
     
     Object.defineProperty(this, 'chatAgent', {value: chatAgent});
     return chatAgent
@@ -1121,8 +1103,7 @@ export class WeatherServiceViewModel extends ServiceViewModel<typeof $metadata.W
     const getWeather = this.$apiClient.$makeCaller(
       this.$metadata.methods.getWeather,
       (c, location: $models.Location | null, dateTime?: Date | null) => c.getWeather(location, dateTime),
-      () => ({location: null as $models.Location | null, dateTime: null as Date | null, }),
-      (c, args) => c.getWeather(args.location, args.dateTime))
+      (c, args: {location: $models.Location | null, dateTime: Date | null}) => c.getWeather(args.location, args.dateTime))
     
     Object.defineProperty(this, 'getWeather', {value: getWeather});
     return getWeather

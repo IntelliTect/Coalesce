@@ -625,3 +625,40 @@ Returns an Object URL for file-returning methods.
   // Load the avatar file
   person.getAvatar(person.personId);
   ```
+
+### download() {#download}
+
+Invokes a file-returning method as a native browser download.
+
+- **Type**
+
+  ```ts
+  download(...args: TArgs): Promise<void>
+  downloadWithArgs(args?: TArgsObj): Promise<void>
+  ```
+
+- **Details**
+
+  `isLoading` is true until the server starts sending the file, which covers the time the server spends generating it. The browser then downloads the file with its own download UI, without loading it into memory as `invoke()` does. Errors set `wasSuccessful` and `message` as usual. `result` is set to `null`.
+
+  The request is made by a hidden iframe or form, with the server setting a cookie when the response starts. As a result:
+  - Only GET and POST methods without file parameters are supported.
+  - The request carries cookies but not custom headers, so it is only authenticated if your app uses cookie authentication.
+  - The API must be on the same origin as the page.
+  - Scripts must be able to read the cookie, so it can't be made `HttpOnly`, such as by `CookiePolicyOptions.HttpOnly`.
+  - If the server doesn't start responding within axios's `timeout`, or 10 minutes when that isn't set, the download fails.
+  - The file is always downloaded as an attachment, even if it was returned with `ForceDownload = false`.
+
+  `downloadWithArgs()` uses the caller's args object, like [`invokeWithArgs()`](#invokewithargs).
+
+- **Example**
+
+  ```vue-html
+  <v-btn
+    :loading="people.exportCsv.isLoading"
+    @click="people.exportCsv.downloadWithArgs()"
+  >
+    Export
+  </v-btn>
+  <c-loader-status :loaders="{ 'no-initial-content': [people.exportCsv] }" />
+  ```

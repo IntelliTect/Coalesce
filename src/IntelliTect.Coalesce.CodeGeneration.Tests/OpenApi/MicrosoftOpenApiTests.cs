@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.OpenApi;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace IntelliTect.Coalesce.CodeGeneration.Tests.OpenApi;
 
@@ -83,6 +84,15 @@ public class MicrosoftOpenApiTests(OpenApiFixture fixture)
     }
 
     [Test]
+    public async Task Schemas_AreNotEmpty()
+    {
+        var json = await Fixture.App.GetTestClient().GetStringAsync("/openapi/v1.json");
+        var schemas = JsonNode.Parse(json)!["components"]!["schemas"]!.AsObject();
+
+        await Assert.That(OpenApiSchemaChecks.EmptySchemas(schemas)).IsEmpty();
+    }
+
+    [Test]
     public async Task Schema_DoesNotContainCrudStrategyClasses()
     {
         var doc = await Fixture.GetDocumentAsync();
@@ -159,5 +169,90 @@ public class MicrosoftOpenApiTests(OpenApiFixture fixture)
 
         var param = await Assert.That(parameters.Where(p => p.Name == "dataSource.IntArray")).HasSingleItem();
         await Assert.That(param.Description).IsEqualTo("Used by data sources ParameterTestsSource, ParameterTestsSourceSubclass.");
+    }
+
+    [Test]
+    public async Task DataSourceParameters_HaveDescriptionsWithoutDataSourceNameParameter()
+    {
+        var doc = await Fixture.GetDocumentAsync();
+
+        var param = await Assert.That(doc
+            .Paths["/api/Person/delete/{id}"]
+            .Operations[HttpMethod.Post]
+            .Parameters
+            .Where(p => p.Name == "dataSource.PersonCriterion")
+        ).HasSingleItem();
+
+        await Assert.That(param.Description).IsEqualTo("Used by data sources ParameterTestsSource, ParameterTestsSourceSubclass.");
+    }
+
+    [Test]
+    public async Task DataSourceObjectParameters_UseParameterDto()
+    {
+        var doc = await Fixture.GetDocumentAsync();
+
+        var param = await Assert.That(doc
+            .Paths["/api/Person/list"]
+            .Operations[HttpMethod.Get]
+            .Parameters
+            .Where(p => p.Name == "dataSource.PersonCriterion")
+        ).HasSingleItem();
+
+        // DataSourceModelBinder binds the generated parameter DTO, not the declared type.
+        await Assert.That(param.Schema).IsTypeOf<OpenApiSchemaReference>();
+        await Assert.That(((OpenApiSchemaReference)param.Schema).Reference.Id).IsEqualTo("PersonCriteriaParameter");
+    }
+
+    /// <summary>
+    /// Workaround for https://github.com/dotnet/aspnetcore/issues/66299 on .NET 10.
+    /// </summary>
+    [Test]
+    public async Task SchemaIds_DoNotContainArrayBrackets()
+    {
+        var doc = await Fixture.GetDocumentAsync();
+
+        var responseSchema = doc
+            .Paths["/api/ComplexModel/MethodWithStringArrayParameterAndReturn"]
+            .Operations[HttpMethod.Post]
+            .Responses["200"].Content["application/json"].Schema;
+
+        await Assert.That(responseSchema).IsTypeOf<OpenApiSchemaReference>();
+        await Assert.That(((OpenApiSchemaReference)responseSchema).Reference.Id).DoesNotContain("[]");
+        await Assert.That(doc.Components.Schemas.Keys).DoesNotContain(k => k.Contains("[]"));
+    }
+
+    /// <summary>
+    /// Workaround for https://github.com/dotnet/aspnetcore/issues/58329.
+    /// </summary>
+    [Test]
+    public async Task Endpoints_DescribeJsonAndFormBodies()
+    {
+        var doc = await Fixture.GetDocumentAsync();
+
+        var content = doc
+            .Paths["/api/Case/save"]
+            .Operations[HttpMethod.Post]
+            .RequestBody.Content;
+
+        await Assert.That(content.Keys).Contains("application/json");
+        await Assert.That(content.Keys).Contains("application/x-www-form-urlencoded");
+    }
+
+    /// <summary>
+    /// https://github.com/IntelliTect/Coalesce/issues/436
+    /// </summary>
+    [Test]
+    public async Task FileDownloadEndpoints_HaveBinaryResponse()
+    {
+        var doc = await Fixture.GetDocumentAsync();
+
+        var content = doc
+            .Paths["/api/ComplexModel/DownloadAttachment"]
+            .Operations[HttpMethod.Post]
+            .Responses["200"].Content;
+
+        await Assert.That(content.Keys).IsEquivalentTo(["application/octet-stream"]);
+        await Assert.That(content["application/octet-stream"].Schema.Type).IsEqualTo(JsonSchemaType.String);
+        await Assert.That(content["application/octet-stream"].Schema.Format).IsEqualTo("binary");
     }
 }

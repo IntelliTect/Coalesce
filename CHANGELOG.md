@@ -48,7 +48,7 @@
 - Fixed ViewModels throwing "Attempted to load a X ViewModel with a X object" after Vite HMR re-evaluates generated metadata.
 
 ## Backend
-- Added .NET 11 target. The `net11.0` assemblies are compiled with runtime async (`<Features>runtime-async=on</Features>`). `IntelliTect.Coalesce.Swashbuckle` does not yet target .NET 11.
+- Added .NET 11 target. The `net11.0` assemblies are compiled with runtime async (`<Features>runtime-async=on</Features>`).
 - Added `IntelliTect.Coalesce.MultiTenancy` package, extracting the template's multi-tenancy database mechanics into a reusable library to reduce boilerplate duplication in projects.
 - Open generic data sources whose single type parameter is constrained to a base class are now automatically available as data sources for that base class and all derived entity types.
 - Added `headerComment` generator configuration option to emit custom comments at the start of all generated files. Supports cascading hierarchical configuration—define on a parent generator and child generators automatically inherit the value.
@@ -64,10 +64,13 @@
 - Fixed generated controllers throwing `ArgumentNullException` when an optional collection method parameter with a default value is omitted by the client.
 - Fixed list requests failing when `orderBy` and `orderByDescending` name the same field.
 - Fixed generated Semantic Kernel `save_*` functions, and other functions with object parameters, failing with "Object of type 'System.String' cannot be converted" when the model gives an enum value by name. To fix existing projects, pass `KernelPluginBase.JsonSerializerOptions` to `KernelPluginFactory.CreateFromType` where plugins are registered.
+- Swashbuckle documents now give object-typed data source parameters the schema of their generated parameter DTO, as Microsoft.AspNetCore.OpenApi already did. Data source parameters on endpoints without a `DataSource` parameter, such as delete, now have descriptions in both.
+- Fixed `Microsoft.AspNetCore.OpenApi` documents having empty schemas for properties and components of recursive types reached through a polymorphic type ([dotnet/aspnetcore#65759](https://github.com/dotnet/aspnetcore/issues/65759), [dotnet/aspnetcore#71091](https://github.com/dotnet/aspnetcore/issues/71091)).
 
 ## Template Changes
 - Upgraded to Aspire 17. The AppHost is now a `Microsoft.NET.Sdk` project that references `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` instead of using `Aspire.AppHost.Sdk`, and registers projects with `AddDotnetProject` instead of `AddProject<T>`. Running the AppHost requires the [Aspire CLI](https://aspire.dev/get-started/install-cli/). The AI chat feature uses `Aspire.Azure.AI.Extensions.OpenAI` in place of the discontinued `Aspire.Azure.AI.OpenAI`, which registers an `OpenAIClient` instead of an `AzureOpenAIClient`, so Semantic Kernel is now registered with `AddOpenAIChatCompletion`. To migrate an existing project, follow [Aspire's upgrade guide](https://aspire.dev/whats-new/upgrade-aspire/).
 - The AI Chat feature uses Microsoft Agent Framework and `[AITool]` instead of Semantic Kernel and `[SemanticKernel]`. `AIAgentService` runs a `ChatClientAgent` over the registered `IChatClient`, with the generated tools registered as keyed `AITool` services. Chat histories saved by the Semantic Kernel version start a new conversation.
+- The OpenAPI feature uses ASP.NET Core's `Microsoft.AspNetCore.OpenApi` instead of Swashbuckle, and serves the document at `/openapi/current.json`. To migrate an existing project, replace the `IntelliTect.Coalesce.Swashbuckle` package with `Microsoft.AspNetCore.OpenApi`, `AddSwaggerGen` with `AddOpenApi`, and `MapSwagger` with `MapOpenApi`, and remove `OpenApiRoutePattern` from `MapScalarApiReference`.
 - `VDatePicker` now defaults to `controlVariant: "modal"`.
 - Removed the Vuetify 4 CSS layer ordering workaround from `index.html`. `main.ts` now imports `vuetify/styles` before anything else, so Vuetify's layer order is declared before any component styles load. To migrate an existing project, move `import "vuetify/styles";` to the top of `main.ts`, delete the `<style>` block of `@layer` declarations from `index.html`, and upgrade `vite` to `^8.4.0`.
 - Terraform now targets `hashicorp/azurerm` `~> 5.8`. `azurerm_ai_services` is replaced by `azurerm_cognitive_account` (`kind = "AIServices"`), and the container apps subnet uses `service_endpoint` blocks instead of `service_endpoints`.

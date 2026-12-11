@@ -6,7 +6,7 @@ When using Coalesce to generate API endpoints, the default OpenAPI generation _(
 
 ### Swashbuckle
 
-The `IntelliTect.Coalesce.Swashbuckle` package is built on top of [Swashbuckle.AspNetCore](https://github.com/domaindrivendev/Swashbuckle.AspNetCore) and provides Coalesce-specific enhancements to the OpenAPI document generation. This is the recommended approach and is used by the Coalesce template.
+The `IntelliTect.Coalesce.Swashbuckle` package is built on top of [Swashbuckle.AspNetCore](https://github.com/domaindrivendev/Swashbuckle.AspNetCore) and provides Coalesce-specific enhancements to the OpenAPI document generation.
 
 #### Setup
 
@@ -92,12 +92,14 @@ With the `IntelliTect.Coalesce.Swashbuckle` package, OpenAPI can interpret the D
 
 ### Microsoft.AspNetCore.OpenApi
 
-ASP.NET Core includes [built-in OpenAPI document generation](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi) via `Microsoft.AspNetCore.OpenApi`. However, this package is **not recommended for use with Coalesce** until .NET 10 or later, as versions older than that contain a number of bugs.
+ASP.NET Core includes [built-in OpenAPI document generation](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi) via `Microsoft.AspNetCore.OpenApi`. This is what the Coalesce template uses. Coalesce adds its data source and parameter enhancements to it automatically, with no additional package.
 
-Adding it is as simple as installing `Microsoft.AspNetCore.OpenApi`, then in Program.cs:
+Install `Microsoft.AspNetCore.OpenApi`, then in Program.cs:
 
 ``` cs
 services.AddOpenApi();
+// ...
+app.MapOpenApi();
 ```
 
 ## UI Options

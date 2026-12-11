@@ -202,21 +202,23 @@ internal class CoalesceApiOperationFilter : IOpenApiOperationTransformer
             var index = operation.Parameters.IndexOf(dataSourceNameParam);
             operation.Parameters.RemoveAt(index);
             operation.Parameters.Insert(index, newParam);
+        }
 
-            foreach (var param in dataSources.SelectMany(ds => ds.DataSourceParameters).GroupBy(ds => ds.Name))
+        if (operation.Parameters is null) return;
+
+        foreach (var param in dataSources.SelectMany(ds => ds.DataSourceParameters).GroupBy(ds => ds.Name))
+        {
+            var openApiParam = operation.Parameters.FirstOrDefault(p =>
+                p.Name?.Equals($"{iDataSourceParam.Name}.{param.Key}", StringComparison.OrdinalIgnoreCase) == true);
+
+            if (openApiParam is not null)
             {
-                var openApiParam = operation.Parameters.FirstOrDefault(p =>
-                    p.Name?.Equals($"{dataSourceNameParam.Name}.{param.Key}", StringComparison.OrdinalIgnoreCase) == true);
+                var dataSourceNames = string.Join(", ", param.Select(p => p.EffectiveParent.ClientTypeName));
 
-                if (openApiParam is not null)
+                openApiParam.Description = string.Join(". \n", (new List<string?>(param.Select(p => p.Description))
                 {
-                    var dataSourceNames = string.Join(", ", param.Select(p => p.EffectiveParent.ClientTypeName));
-
-                    openApiParam.Description = string.Join(". \n", (new List<string?>(param.Select(p => p.Description))
-                    {
-                        $"Used by data source{(param.Count() == 1 ? "" : "s")} {dataSourceNames}."
-                    }).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());
-                }
+                    $"Used by data source{(param.Count() == 1 ? "" : "s")} {dataSourceNames}."
+                }).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());
             }
         }
     }

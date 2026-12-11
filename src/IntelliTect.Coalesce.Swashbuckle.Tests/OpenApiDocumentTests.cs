@@ -87,4 +87,65 @@ public class OpenApiDocumentTests
         var param = await Assert.That(parameters.Where(p => p.Name == "dataSource.IntArray")).HasSingleItem();
         await Assert.That(param.Description).IsEqualTo("Used by data sources ParameterTestsSource, ParameterTestsSourceSubclass.");
     }
+
+    [Test]
+    public async Task DataSourceParameters_HaveDescriptionsWithoutDataSourceNameParameter()
+    {
+        var doc = await Fixture.GetDocumentAsync();
+
+        var param = await Assert.That(doc
+            .Paths["/api/Person/delete/{id}"]
+            .Operations[HttpMethod.Post]
+            .Parameters
+            .Where(p => p.Name == "dataSource.PersonCriterion")
+        ).HasSingleItem();
+
+        await Assert.That(param.Description).IsEqualTo("Used by data sources ParameterTestsSource, ParameterTestsSourceSubclass.");
+    }
+
+    [Test]
+    public async Task DataSourceObjectParameters_UseParameterDto()
+    {
+        var doc = await Fixture.GetDocumentAsync();
+
+        var param = await Assert.That(doc
+            .Paths["/api/Person/list"]
+            .Operations[HttpMethod.Get]
+            .Parameters
+            .Where(p => p.Name == "dataSource.PersonCriterion")
+        ).HasSingleItem();
+
+        // DataSourceModelBinder binds the generated parameter DTO, not the declared type.
+        await Assert.That(param.Schema).IsTypeOf<OpenApiSchemaReference>();
+        await Assert.That(((OpenApiSchemaReference)param.Schema).Reference.Id).IsEqualTo("PersonCriteriaParameter");
+    }
+
+    /// <summary>
+    /// https://github.com/IntelliTect/Coalesce/issues/436
+    /// </summary>
+    [Test]
+    public async Task FileDownloadEndpoints_HaveBinaryResponse()
+    {
+        var doc = await Fixture.GetDocumentAsync();
+
+        var content = doc
+            .Paths["/api/ComplexModel/DownloadAttachment"]
+            .Operations[HttpMethod.Post]
+            .Responses["200"].Content;
+
+        await Assert.That(content.Keys).IsEquivalentTo(["application/octet-stream"]);
+        await Assert.That(content["application/octet-stream"].Schema.Type).IsEqualTo(JsonSchemaType.String);
+        await Assert.That(content["application/octet-stream"].Schema.Format).IsEqualTo("binary");
+    }
+
+    /// <summary>
+    /// https://github.com/IntelliTect/Coalesce/issues/436
+    /// </summary>
+    [Test]
+    public async Task Schema_DoesNotContainFileTypes()
+    {
+        var doc = await Fixture.GetDocumentAsync();
+
+        await Assert.That(doc.Components.Schemas.Keys).DoesNotContain(k => k is "IFile" or "IFileItemResult");
+    }
 }

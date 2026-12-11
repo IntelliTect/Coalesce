@@ -40,6 +40,7 @@ public class PolymorphicRecursionOpenApiTests
         public Person? Person { get; set; }
     }
 
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public class Company
     {
         public string? Name { get; set; }
@@ -82,6 +83,7 @@ public class PolymorphicRecursionOpenApiTests
             .IsEqualTo("#/components/schemas/Person");
         await Assert.That(schemas["Company"]!["properties"]!.AsObject().Select(p => p.Key))
             .IsEquivalentTo(["name", "employees"]);
+        await Assert.That(schemas["Company"]!["additionalProperties"]?.GetValue<bool>()).IsFalse();
     }
 }
 

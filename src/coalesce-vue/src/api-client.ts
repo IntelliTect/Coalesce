@@ -1202,12 +1202,18 @@ export class ApiClient<T extends ApiRoutedType> {
 
     let promise = AxiosClient.request(axiosRequest).then((r) => {
       if (typeof r.data !== "object") {
-        // This case usually only happens if the endpoint doesn't exist on the server,
-        // causing the server to return a SPA fallback route (as HTML) with a 200 status.
+        // Typically a missing endpoint answered by the SPA fallback route (HTML, 200 status),
+        // or a proxy that returned an empty body.
+        console.error("Unexpected response from server.", {
+          url: r.config?.url,
+          status: r.status,
+          contentType:
+            r.headers?.["content-type"] || r.headers?.["Content-Type"],
+        });
         throw new Error(
-          `Unexpected ${
-            r.headers?.["content-type"] || r.headers?.["Content-Type"]
-          } ${typeof r.data} response from server.`,
+          r.data == null || String(r.data).trim() === ""
+            ? "The server returned an empty response."
+            : "The server returned an unexpected response.",
         );
       }
 

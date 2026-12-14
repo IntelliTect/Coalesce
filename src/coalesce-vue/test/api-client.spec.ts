@@ -64,21 +64,41 @@ function makeEndpointMock<TParam = number | undefined | null>(result?: any) {
 }
 
 describe("error handling", () => {
-  test("throws error when server returns raw string instead of object", async () => {
-    AxiosClient.defaults.adapter = vitest.fn().mockResolvedValue(<
-      AxiosResponse<any>
-    >{
+  test.each([
+    {
       data: "<!doctype html><html><body></body></html>",
-      status: 200,
-      statusText: "OK",
-      config: {} as any,
       headers: { "Content-Type": "text/html" },
-    });
+      message: "The server returned an unexpected response.",
+    },
+    {
+      data: "",
+      headers: {},
+      message: "The server returned an empty response.",
+    },
+  ])(
+    "throws error when server returns raw string instead of object: $message",
+    async ({ data, headers, message }) => {
+      const consoleError = vitest
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      AxiosClient.defaults.adapter = vitest.fn().mockResolvedValue(<
+        AxiosResponse<any>
+      >{
+        data,
+        status: 200,
+        statusText: "OK",
+        config: {} as any,
+        headers,
+      });
 
-    await expect(new PersonApiClient().get(1)).rejects.toThrow(
-      "Unexpected text/html string response from server.",
-    );
-  });
+      try {
+        await expect(new PersonApiClient().get(1)).rejects.toThrow(message);
+        expect(consoleError).toHaveBeenCalledOnce();
+      } finally {
+        consoleError.mockRestore();
+      }
+    },
+  );
 
   test("a failure and its message are set together", async () => {
     mockEndpoint("/ComplexModel/get", () => ({

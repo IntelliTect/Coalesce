@@ -5,6 +5,7 @@
     "skipLibCheck": true,
     "module": "nodenext",
     "moduleResolution": "nodenext",
+    "rewriteRelativeImportExtensions": true,
     "types": ["node", "vitest", "vitest/config"]
   },
   "include": ["vite.config.ts"],

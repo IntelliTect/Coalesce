@@ -41,12 +41,7 @@ using Coalesce.Starter.Vue.Data.Services;
 
 CoalesceOptions.PreventAspNetBrowserRefresh();
 
-var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-{
-    Args = args,
-    // Explicit declaration prevents ASP.NET Core from erroring if wwwroot doesn't exist at startup:
-    WebRootPath = "wwwroot"
-});
+var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)

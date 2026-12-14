@@ -18,6 +18,7 @@
 - `c-table` clamps long text to three lines and shows the full text in a tooltip. In edit mode it's a grid of borderless inputs.
 - `c-admin-table` column headings have a menu to sort, filter or hide the column.
 - `c-display` shows booleans as "Yes" and "No".
+- A successful API response that isn't JSON now fails with "The server returned an empty response." or "The server returned an unexpected response." instead of "Unexpected {content type} {type} response from server.". The URL, status and content type are logged with `console.error`.
 - `c-admin-audit-log-page`: long property values collapse to two lines, and a link opens the full values in a dialog.
 - API callers (`ItemApiState`, `ListApiState`) are now awaitable. `await caller` now resolves to `caller.result` after the current operation is complete, or resolves immediately to the previous result if no operation is in progress.
 - `useAppUpdateCheck` now also listens for Vite's `vite:preloadError` event, showing the update notification when dynamic imports fail due to stale chunks after a deployment.

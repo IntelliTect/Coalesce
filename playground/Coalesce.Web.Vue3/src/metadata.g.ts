@@ -1680,6 +1680,7 @@ export const Log = domain.types.Log = {
       name: "message",
       displayName: "Message",
       type: "string",
+      subtype: "multiline",
       role: "value",
     },
   },

@@ -33,13 +33,14 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
         {
             var dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Domain.Person, Coalesce.Domain.Person>();
             var behaviors = behaviorsFactory.GetBehaviors<Coalesce.Domain.Person>(GeneratedForClassViewModel);
+            var _dataSourceParams = new DataSourceParameters { Includes = "ai-get" };
 
-            var kind = (await behaviors.DetermineSaveKindAsync(dto, dataSource, new DataSourceParameters())).Kind;
+            var kind = (await behaviors.DetermineSaveKindAsync(dto, dataSource, _dataSourceParams)).Kind;
             if (kind == SaveKind.Create && !GeneratedForClassViewModel.SecurityInfo.IsCreateAllowed(User))
                 return "Creation of Person items not allowed.";
             if (kind == SaveKind.Update && !GeneratedForClassViewModel.SecurityInfo.IsEditAllowed(User))
                 return "Editing of Person items not allowed.";
-            return await behaviors.SaveAsync<PersonParameter, PersonResponse>(dto, dataSource, new DataSourceParameters());
+            return await behaviors.SaveAsync<PersonParameter, PersonResponse>(dto, dataSource, _dataSourceParams);
         });
     }
 
@@ -54,10 +55,11 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
         {
             var dataSource = dataSourceFactory.GetDefaultDataSource<Coalesce.Domain.Person, Coalesce.Domain.Person>();
             var behaviors = behaviorsFactory.GetBehaviors<Coalesce.Domain.Person>(GeneratedForClassViewModel);
+            var _dataSourceParams = new DataSourceParameters { Includes = "ai-get" };
 
             if (!GeneratedForClassViewModel.SecurityInfo.IsDeleteAllowed(User))
                 return "Deleting of Person items not allowed.";
-            return await behaviors.DeleteAsync<PersonResponse>(personId, dataSource, new DataSourceParameters());
+            return await behaviors.DeleteAsync<PersonResponse>(personId, dataSource, _dataSourceParams);
         });
     }
 
@@ -73,7 +75,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
             if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return "Unauthorized.";
 
             var _dataSource = dataSourceFactory.GetDataSource<Coalesce.Domain.Person, Coalesce.Domain.Person>("NamesStartingWithAWithCases");
-            var _dataSourceParams = new DataSourceParameters { DataSource = "NamesStartingWithAWithCases" };
+            var _dataSourceParams = new DataSourceParameters { DataSource = "NamesStartingWithAWithCases", Includes = "ai-get" };
             return await _dataSource.GetMappedItemAsync<PersonResponse>(personId, _dataSourceParams);
         });
     }
@@ -105,7 +107,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
             if (ItemResult.FromValidation(_dataSource) is { WasSuccessful: false } _validationResult)
                 return new ListResult<PersonResponse>(_validationResult);
 
-            var _listParams = new ListParameters { DataSource = "NamesStartingWithAWithCases", Search = search, Page = page, Fields = string.Join(',', fields), PageSize = 25 };
+            var _listParams = new ListParameters { DataSource = "NamesStartingWithAWithCases", Search = search, Page = page, Fields = string.Join(',', fields), PageSize = 25, Includes = "ai-list" };
             if (countOnly)
             {
                 var result = await _dataSource.GetCountAsync(_listParams);
@@ -127,7 +129,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
             if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return "Unauthorized.";
 
             var _dataSource = dataSourceFactory.GetDataSource<Coalesce.Domain.Person, Coalesce.Domain.Person>("WithoutCases");
-            var _dataSourceParams = new DataSourceParameters { DataSource = "WithoutCases" };
+            var _dataSourceParams = new DataSourceParameters { DataSource = "WithoutCases", Includes = "ai-get" };
             return await _dataSource.GetMappedItemAsync<PersonResponse>(personId, _dataSourceParams);
         });
     }
@@ -159,7 +161,7 @@ public class PersonKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> contex
             if (ItemResult.FromValidation(_dataSource) is { WasSuccessful: false } _validationResult)
                 return new ListResult<PersonResponse>(_validationResult);
 
-            var _listParams = new ListParameters { DataSource = "WithoutCases", Search = search, Page = page, Fields = string.Join(',', fields), PageSize = 25 };
+            var _listParams = new ListParameters { DataSource = "WithoutCases", Search = search, Page = page, Fields = string.Join(',', fields), PageSize = 25, Includes = "ai-list" };
             if (countOnly)
             {
                 var result = await _dataSource.GetCountAsync(_listParams);

@@ -59,6 +59,7 @@
                 'prop-' + prop.name,
                 'c-table--type-' + prop.type,
                 prop.type == 'date' && 'c-table--date-' + prop.dateKind,
+                isMultiline(prop) && 'c-table--multiline',
                 editable &&
                   (isPropReadOnly(prop, item)
                     ? 'c-table--cell-readonly'
@@ -89,6 +90,18 @@
                 />
               </component>
 
+              <c-clamp
+                v-else-if="isMultiline(prop) && !editable"
+                :key="itemKey(item)"
+                expand
+              >
+                <component
+                  :is="admin ? resolveAdminDisplayComponent(prop) : CDisplay"
+                  :model="item"
+                  :for="prop"
+                  :model-value="(item as any)[prop.name]"
+                />
+              </c-clamp>
               <component
                 :is="resolveAdminDisplayComponent(prop)"
                 v-else-if="admin"
@@ -126,12 +139,18 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import { ListViewModel, ModelType, HiddenAreas } from "coalesce-vue";
+import {
+  ListViewModel,
+  ModelType,
+  HiddenAreas,
+  type Property,
+} from "coalesce-vue";
 import { VTable } from "vuetify/components";
 import { isPropReadOnly } from "../../util";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
 import CInput from "../input/c-input.vue";
 import CDisplay from "./c-display.vue";
+import CClamp from "./c-clamp.vue";
 import type { TableHeader } from "../../util";
 
 const props = defineProps<{
@@ -245,6 +264,19 @@ onUnmounted(() => {
 
 const metadata = computed((): ModelType => props.list.$metadata);
 
+function isMultiline(prop: Property) {
+  return prop.type == "string" && prop.subtype == "multiline";
+}
+
+// Model-only rows are keyed by index, so a cell's expanded state is tied to its item instead.
+const itemKeys = new WeakMap<object, number>();
+let nextItemKey = 0;
+function itemKey(item: object) {
+  let key = itemKeys.get(item);
+  if (key === undefined) itemKeys.set(item, (key = ++nextItemKey));
+  return key;
+}
+
 const effectiveProps = computed(() => {
   if (props.props?.length) {
     return props.props
@@ -316,6 +348,10 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     max-height: 50px;
     max-width: 150px;
   }
+  // Editing must not change a row's height, so cells take their height from the row, not their inputs.
+  &.c-table--editable .v-table tbody tr {
+    height: var(--v-table-row-height);
+  }
   &.c-table--editable .v-table tr {
     td {
       padding: 0px 0px;
@@ -355,10 +391,14 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       .v-switch {
         margin-left: 16px;
       }
+      .v-selection-control {
+        min-height: 0;
+      }
       // Plain fields keep top padding for a floating label; these cells have none.
       // The append icons below get the same padding, to stay level with the text.
       .v-field__input {
         padding: 4px 8px;
+        min-height: 0;
       }
       .v-field__append-inner {
         padding-top: 4px;
@@ -414,15 +454,36 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     }
     td:not(.c-admin-table--actions) > *:not(.v-input) {
       display: block;
-      padding: 10px 8px;
+      padding: 0 8px;
     }
-    // Margin, not padding: the clamp clips at its padding edge, which would show part of the next line.
+    // Read-only cells keep to one line whatever --c-table-lines says, so editing never makes a row taller.
     td.c-table--cell-readonly > .c-table--clamp {
       display: -webkit-box;
       -webkit-line-clamp: 1;
       line-clamp: 1;
-      padding: 0;
-      margin: 10px 8px;
+    }
+
+    // The table's outer edges keep read mode's 16px. Inside the field, so the whole cell stays clickable.
+    th:first-child {
+      padding-left: 16px;
+    }
+    th:last-child {
+      padding-right: 16px;
+    }
+    td:first-child {
+      .v-field__input,
+      > *:not(.v-input) {
+        padding-left: 16px;
+      }
+    }
+    td:last-child:not(.c-admin-table--actions) {
+      .v-field__input,
+      > *:not(.v-input) {
+        padding-right: 16px;
+      }
+      .v-field__append-inner {
+        padding-right: 14px;
+      }
     }
   }
 
@@ -450,17 +511,33 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     }
   }
 
+  .c-clamp {
+    --c-clamp-lines: var(--c-table-lines, 3);
+  }
   .c-table--clamp {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: var(--c-table-lines, 3);
+    line-clamp: var(--c-table-lines, 3);
     overflow: hidden;
     // Without a cap, one long unbreakable value widens its column without limit.
     max-width: 48ch;
+
     overflow-wrap: break-word;
     // Inline and clipped, it would sit on the baseline with descender space below.
     vertical-align: top;
+  }
+
+  // Multiline text takes the width the table has to spare; other columns keep their natural widths.
+  td.c-table--multiline.c-table--type-string {
+    width: 100%;
+    > .c-clamp,
+    > .c-table--clamp {
+      max-width: none;
+      // Breaking anywhere keeps one long word from widening the column; the minimum keeps it readable when space is short.
+      overflow-wrap: anywhere;
+      min-width: 32ch;
+    }
   }
 
   &.c-table--fill {

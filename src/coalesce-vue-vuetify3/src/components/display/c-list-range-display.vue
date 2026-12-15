@@ -2,18 +2,17 @@
   <span class="c-list-range-display">
     <!-- These use list.$load explicitly so that the numbers match
     the actual currently displayed data, rather than the state of the parameters. -->
-    <span class="c-list-range-display--start">
-      {{ rangeStart }}
-    </span>
-    -
-    <span class="c-list-range-display--end">
-      {{ rangeEnd }}
-    </span>
+    <span class="c-list-range-display--start">{{
+      rangeStart.toLocaleString()
+    }}</span
+    >–<span class="c-list-range-display--end">{{
+      rangeEnd.toLocaleString()
+    }}</span>
 
     <template v-if="list.$load.totalCount !== -1">
       of
       <span class="c-list-range-display--total">
-        {{ list.$load.totalCount }}
+        {{ list.$load.totalCount?.toLocaleString() }}
       </span>
     </template>
   </span>

@@ -266,6 +266,9 @@ describe("CAdminTableToolbar", () => {
       expect(rowParts(wrapper)).toEqual([
         ["title", "search", "columns", "reload", "page-arrows"],
       ]);
+      expect(
+        wrapper.find(".c-admin-table-toolbar--page-arrows").text(),
+      ).toContain("of 0");
     });
 
     test("two-row with paging in the toolbar reproduces the 6.x arrangement", async () => {
@@ -378,6 +381,153 @@ describe("CAdminTableToolbar", () => {
       );
     });
 
+    const people = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({ personId: i + 1 }));
+
+    test("page arrows show the requested range, dimmed until it loads", async () => {
+      const response = (page: number) => () => ({
+        wasSuccessful: true,
+        list: people(10),
+        page,
+        pageCount: 3,
+        pageSize: 10,
+        totalCount: 30,
+      });
+      mockEndpoint("/Person/list", response(1));
+      const list = new PersonListViewModel();
+      list.$pageSize = 10;
+      await list.$load();
+
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+      const range = () => wrapper.find(".c-admin-table-toolbar--page-range");
+      expect(range().text()).toBe("1–10 of 30");
+      expect(range().classes()).not.toContain(
+        "c-admin-table-toolbar--page-range-pending",
+      );
+
+      await wrapper
+        .findAll(".c-admin-table-toolbar--page-arrows button")[1]
+        .trigger("click");
+      expect(range().text()).toBe("11–20 of 30");
+      expect(range().classes()).toContain(
+        "c-admin-table-toolbar--page-range-pending",
+      );
+
+      mockEndpoint("/Person/list", response(2));
+      await list.$load();
+      await wrapper.vm.$nextTick();
+      expect(range().text()).toBe("11–20 of 30");
+      expect(range().classes()).not.toContain(
+        "c-admin-table-toolbar--page-range-pending",
+      );
+    });
+
+    test("page arrows show the page size the server used", async () => {
+      mockEndpoint("/Person/list", () => ({
+        wasSuccessful: true,
+        list: people(25),
+        page: 2,
+        pageCount: 3,
+        pageSize: 25,
+        totalCount: 60,
+      }));
+      const list = new PersonListViewModel();
+      list.$page = 2;
+      await list.$load();
+
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+      const range = wrapper.find(".c-admin-table-toolbar--page-range");
+      expect(range.text()).toBe("26–50 of 60");
+      expect(range.classes()).not.toContain(
+        "c-admin-table-toolbar--page-range-pending",
+      );
+    });
+
+    const pendingClass = "c-admin-table-toolbar--page-range-pending";
+    const pageResponse =
+      (page: number, rows: number, pageSize = 10) =>
+      () => ({
+        wasSuccessful: true,
+        list: people(rows),
+        page,
+        pageCount: 3,
+        pageSize,
+        totalCount: 30,
+      });
+
+    test("page arrows show the loaded range after a failed load", async () => {
+      mockEndpoint("/Person/list", pageResponse(1, 10));
+      const list = new PersonListViewModel();
+      list.$pageSize = 10;
+      await list.$load();
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+
+      mockEndpoint("/Person/list", () => ({
+        wasSuccessful: false,
+        message: "Server error",
+      }));
+      list.$page = 2;
+      await list.$load().catch(() => {});
+      await wrapper.vm.$nextTick();
+
+      const range = wrapper.find(".c-admin-table-toolbar--page-range");
+      expect(range.text()).toBe("1–10 of 30");
+      expect(range.classes()).not.toContain(pendingClass);
+    });
+
+    test("page arrows settle on a page past the last one", async () => {
+      mockEndpoint("/Person/list", pageResponse(4, 0));
+      const list = new PersonListViewModel();
+      list.$page = 4;
+      list.$pageSize = 10;
+      await list.$load();
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+
+      const range = wrapper.find(".c-admin-table-toolbar--page-range");
+      expect(range.text()).toBe("0–0 of 30");
+      expect(range.classes()).not.toContain(pendingClass);
+    });
+
+    test("page arrows settle after the page size changes during a load", async () => {
+      mockEndpoint("/Person/list", pageResponse(1, 10));
+      const list = new PersonListViewModel();
+      list.$load.setConcurrency("cancel");
+      list.$pageSize = 10;
+      await list.$load();
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+
+      mockEndpoint("/Person/list", pageResponse(1, 25, 25));
+      const first = list.$load().catch(() => {});
+      list.$pageSize = 25;
+      await list.$load();
+      await first;
+      await wrapper.vm.$nextTick();
+
+      const range = wrapper.find(".c-admin-table-toolbar--page-range");
+      expect(range.text()).toBe("1–25 of 30");
+      expect(range.classes()).not.toContain(pendingClass);
+    });
+
+    test("page arrows count a short last page's rows when the total is unknown", async () => {
+      mockEndpoint("/Person/list", () => ({
+        wasSuccessful: true,
+        list: people(3),
+        page: 3,
+        pageCount: -1,
+        pageSize: 10,
+        totalCount: -1,
+      }));
+      const list = new PersonListViewModel();
+      list.$page = 3;
+      list.$pageSize = 10;
+      await list.$load();
+
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+      expect(wrapper.find(".c-admin-table-toolbar--page-range").text()).toBe(
+        "21–23",
+      );
+    });
+
     test("page arrows show and step from the last page when $page is past it", async () => {
       mockEndpoint("/Person/list", () => ({
         wasSuccessful: true,
@@ -394,9 +544,6 @@ describe("CAdminTableToolbar", () => {
       const wrapper = mount(() => <CAdminTableToolbar list={list} />);
       const arrows = wrapper.find(".c-admin-table-toolbar--page-arrows");
 
-      expect(
-        arrows.find(".c-admin-table-toolbar--page-number span").text(),
-      ).toBe("3");
       expect(arrows.findAll("button")[1].attributes("disabled")).toBeDefined();
 
       await arrows.findAll("button")[0].trigger("click");

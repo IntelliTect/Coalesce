@@ -39,8 +39,9 @@
             }"
           >
             <div class="c-audit-logs--filters">
+              <!-- The combobox counts "" as a selection and floats its label. -->
               <v-combobox
-                v-model="filter.type"
+                :model-value="filter.type || null"
                 :items="
                   Object.values($coalesce.metadata.types)
                     .filter((t) => 'controllerRoute' in t)
@@ -50,6 +51,7 @@
                 class="c-audit-logs--filter-type"
                 :clearable="!!filter.type"
                 :list-props="{ density: 'compact' }"
+                @update:model-value="filter.type = $event ?? ''"
                 @click:clear="$nextTick(() => delete filter.type)"
               />
 
@@ -207,11 +209,7 @@
                         <td
                           class="c-audit-logs--property-value c-audit-logs--property-old"
                         >
-                          <div
-                            v-observe-overflow
-                            :data-value-key="prop.id + '-old'"
-                            class="c-audit-logs--property-value-preview"
-                          >
+                          <c-clamp @more="showValues(auditLog, prop)">
                             {{ prop.oldValue }}
 
                             <span
@@ -220,24 +218,12 @@
                             >
                               ({{ prop.oldValueDescription }})
                             </span>
-                          </div>
-                          <button
-                            v-if="overflowingValues.has(prop.id + '-old')"
-                            type="button"
-                            class="c-audit-logs--property-value-more"
-                            @click="showValues(auditLog, prop)"
-                          >
-                            Show more
-                          </button>
+                          </c-clamp>
                         </td>
                         <td
                           class="c-audit-logs--property-value c-audit-logs--property-new"
                         >
-                          <div
-                            v-observe-overflow
-                            :data-value-key="prop.id + '-new'"
-                            class="c-audit-logs--property-value-preview"
-                          >
+                          <c-clamp @more="showValues(auditLog, prop)">
                             {{ prop.newValue }}
 
                             <span
@@ -246,15 +232,7 @@
                             >
                               ({{ prop.newValueDescription }})
                             </span>
-                          </div>
-                          <button
-                            v-if="overflowingValues.has(prop.id + '-new')"
-                            type="button"
-                            class="c-audit-logs--property-value-more"
-                            @click="showValues(auditLog, prop)"
-                          >
-                            Show more
-                          </button>
+                          </c-clamp>
                         </td>
                       </tr>
                     </tbody>
@@ -306,15 +284,7 @@
 </template>
 
 <script setup lang="ts">
-import {
-  computed,
-  onBeforeUnmount,
-  reactive,
-  ref,
-  shallowRef,
-  toRaw,
-  type Directive,
-} from "vue";
+import { computed, reactive, ref, shallowRef, toRaw } from "vue";
 import {
   adminSurface,
   useAdminDefaults,
@@ -325,6 +295,7 @@ import {
 import CAdminPageHeader from "./c-admin-page-header.vue";
 import CAdminTableToolbar from "./c-admin-table-toolbar.vue";
 import CAdminDialogHeader from "./c-admin-dialog-header.vue";
+import CClamp from "../display/c-clamp.vue";
 import { isShownAsNavigation } from "./util";
 import { differenceInMilliseconds } from "date-fns";
 import {
@@ -407,6 +378,8 @@ if (props.list) {
   listVm = new ListViewModel.typeLookup![props.type]() as any;
   listVm.$load.setConcurrency("cancel");
   listVm.$modelOnlyMode = true;
+  // A pageSize in the URL still wins.
+  if (props.fillHeight) listVm.$params.pageSize = 25;
 }
 
 const items = computed(() =>
@@ -492,26 +465,6 @@ function showValues(log: AuditLogBase, prop: AuditLogProperty) {
   valuesDialogItem.value = { log, prop };
   valuesDialog.value = true;
 }
-
-const overflowingValues = reactive(new Set<string>());
-
-const overflowObserver = new ResizeObserver((entries) => {
-  for (const { target } of entries) {
-    const el = target as HTMLElement;
-    const key = el.dataset.valueKey!;
-    if (el.scrollHeight > el.clientHeight) overflowingValues.add(key);
-    else overflowingValues.delete(key);
-  }
-});
-onBeforeUnmount(() => overflowObserver.disconnect());
-
-const vObserveOverflow: Directive<HTMLElement> = {
-  mounted: (el) => overflowObserver.observe(el),
-  beforeUnmount: (el) => {
-    overflowObserver.unobserve(el);
-    overflowingValues.delete(el.dataset.valueKey!);
-  },
-};
 
 const filter = (listVm.$params.filter = reactive({
   type: "",
@@ -662,28 +615,6 @@ defineExpose({
     overflow: auto;
     min-width: 100px;
   }
-  .c-audit-logs--property-value-preview {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-  }
-  .c-audit-logs--property-value-more {
-    color: LinkText;
-    background: none;
-    border: none;
-    font: inherit;
-    padding: 0;
-    // The cell keeps whitespace for the values; here it would indent the text by a space.
-    white-space: normal;
-    cursor: pointer;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-
   th,
   td {
     padding: 1px 6px;

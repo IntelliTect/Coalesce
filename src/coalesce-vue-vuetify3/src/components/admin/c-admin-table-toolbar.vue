@@ -126,6 +126,15 @@
                 v-else-if="part == 'page-arrows' || (part == 'page' && xs)"
                 class="c-admin-table-toolbar--page-arrows"
               >
+                <span
+                  v-if="part == 'page-arrows'"
+                  class="c-admin-table-toolbar--page-range"
+                  :class="{
+                    'c-admin-table-toolbar--page-range-pending':
+                      requestedRange.pending,
+                  }"
+                  >{{ requestedRange.text }}</span
+                >
                 <v-btn
                   icon="$prev"
                   size="small"
@@ -134,8 +143,10 @@
                   :disabled="!list.$hasPreviousPage"
                   @click="list.$previousPage()"
                 />
-                <span class="c-admin-table-toolbar--page-number">
-                  <template v-if="!xs">Page&nbsp;</template>
+                <span
+                  v-if="part == 'page'"
+                  class="c-admin-table-toolbar--page-number"
+                >
                   <span
                     :style="{
                       minWidth: String(list.$load.pageCount ?? 1).length + 'ch',
@@ -173,7 +184,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, PropType, toRef } from "vue";
+import {
+  computed,
+  getCurrentInstance,
+  PropType,
+  shallowRef,
+  toRef,
+  watch,
+} from "vue";
 import { ListViewModel, ModelType } from "coalesce-vue";
 import { useDisplay } from "vuetify";
 import {
@@ -281,8 +299,8 @@ const namedLayouts: Record<"one-row" | "two-row", string[][]> = {
       "filter",
       "columns",
       "reload",
-      "page-arrows",
       "spacer",
+      "page-arrows",
       "range",
       "page",
       "page-size",
@@ -304,6 +322,67 @@ const phoneHiddenParts = [
   "divider",
 ];
 const { xs } = useDisplay();
+
+// The range follows the requested page, so it moves on click instead of after the response.
+// It compares against the last successful load: a failed one clears $load's paging, and
+// the server can normalize the page size, so the size that load asked for is kept too.
+function loadedPaging() {
+  const list = props.list;
+  const load = list.$load;
+  return {
+    page: load.page,
+    pageSize: load.pageSize,
+    pageCount: load.pageCount,
+    totalCount: load.totalCount,
+    requestedSize: list.$params.pageSize ?? null,
+    rows: (list.$modelOnlyMode ? list.$modelItems : list.$items)?.length ?? 0,
+  };
+}
+const loaded = shallowRef(loadedPaging());
+watch(
+  () => props.list.$load.result,
+  () => {
+    if (props.list.$load.wasSuccessful) loaded.value = loadedPaging();
+  },
+);
+
+const requestedRange = computed(() => {
+  const list = props.list;
+  const load = list.$load;
+  const last = loaded.value;
+  const total = last.totalCount;
+  const n = (x: number) => x.toLocaleString();
+  const of = total == null || total == -1 ? "" : ` of ${n(total)}`;
+
+  // The server returns a page past the end as asked, while $effectivePage stops at the last one.
+  const lastPage =
+    last.page != null && last.pageCount != null && last.pageCount > 0
+      ? Math.min(last.page, last.pageCount)
+      : last.page;
+  const failed = load.wasSuccessful === false && !load.isLoading;
+  const pending =
+    !failed &&
+    (load.isLoading ||
+      lastPage != list.$effectivePage ||
+      (list.$params.pageSize ?? null) != last.requestedSize);
+
+  if (total == 0) return { text: "0–0 of 0", pending };
+
+  if (pending || last.page == null || last.pageSize == null) {
+    const page = list.$effectivePage;
+    const pageSize = list.$params.pageSize ?? last.pageSize ?? list.$pageSize;
+    const start = (page - 1) * pageSize + 1;
+    const end =
+      total == null || total == -1
+        ? page * pageSize
+        : Math.min(page * pageSize, total);
+    return { text: `${n(start)}–${n(end)}${of}`, pending: !failed };
+  }
+
+  if (!last.rows) return { text: `0–0${of}`, pending };
+  const start = (last.page - 1) * last.pageSize + 1;
+  return { text: `${n(start)}–${n(start + last.rows - 1)}${of}`, pending };
+});
 
 /** Rows of parts, each split into a start group and a right-aligned end group after its last spacer. */
 const rows = computed(() => {
@@ -427,6 +506,17 @@ function tidy(row: string[]) {
   .c-admin-table-toolbar--page-arrows {
     display: flex;
     align-items: center;
+  }
+  .c-admin-table-toolbar--page-range {
+    font-size: 14px;
+    white-space: nowrap;
+    margin-inline-end: 4px;
+    opacity: 0.8;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 0.15s;
+  }
+  .c-admin-table-toolbar--page-range-pending {
+    opacity: 0.45;
   }
   .c-admin-table-toolbar--page-number {
     font-size: 14px;

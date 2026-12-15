@@ -6,7 +6,15 @@ A table component for displaying the contents of a [ListViewModel](/stacks/vue/l
 
 <!-- MARKER:summary-end -->
 
-Long text in a cell is clamped to three lines and 48 characters wide, with the full text as a tooltip. In edit mode, read-only cells show one line.
+Long text in a cell is clamped to three lines and 48 characters wide, with the full text as a tooltip. Columns for `[DataType(DataType.MultilineText)]` properties aren't capped at 48 characters, and take whatever width the table has to spare. When their text is cut off, Show more expands it in place. In edit mode, read-only cells show one line.
+
+The `--c-table-lines` CSS variable sets how many lines a cell shows, and `none` shows all of them. Set it for every table, one table, or one column:
+
+```css
+:root { --c-table-lines: 2; }
+.my-table { --c-table-lines: none; }
+.c-table td.prop-description { --c-table-lines: 5; }
+```
 
 ## Example Usage
 

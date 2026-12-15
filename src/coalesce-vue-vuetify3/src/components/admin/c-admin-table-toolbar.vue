@@ -184,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, PropType, toRef } from "vue";
+import { computed, getCurrentInstance, PropType, ref, toRef, watch } from "vue";
 import { ListViewModel, ModelType } from "coalesce-vue";
 import { useDisplay } from "vuetify";
 import {
@@ -317,18 +317,39 @@ const phoneHiddenParts = [
 const { xs } = useDisplay();
 
 // The page being asked for, so the range moves on click instead of after the response.
+// The server can normalize a page size, so a size counts as changed only against the one the last load asked for.
+const requestedSizeAtLoad = ref(props.list.$params.pageSize ?? null);
+watch(
+  () => props.list.$load.isLoading,
+  (loading) => {
+    if (loading)
+      requestedSizeAtLoad.value = props.list.$params.pageSize ?? null;
+  },
+);
+
 const requestedRange = computed(() => {
   const list = props.list;
-  const total = list.$load.totalCount;
+  const load = list.$load;
+  const total = load.totalCount;
   const page = list.$effectivePage;
-  const pageSize = list.$pageSize;
-  const pending = list.$load.page != page || list.$load.pageSize != pageSize;
+  const pending =
+    load.page != page ||
+    (list.$params.pageSize ?? null) != requestedSizeAtLoad.value;
 
   if (total == 0 || total == null) return { text: "0–0 of 0", pending };
 
+  let start: number, end: number;
+  if (pending || load.page == null || load.pageSize == null) {
+    const pageSize = list.$params.pageSize ?? load.pageSize ?? list.$pageSize;
+    start = (page - 1) * pageSize + 1;
+    end = total == -1 ? page * pageSize : Math.min(page * pageSize, total);
+  } else {
+    const rows = list.$modelOnlyMode ? list.$modelItems : list.$items;
+    start = (load.page - 1) * load.pageSize + 1;
+    end = start + (rows?.length ?? 0) - 1;
+  }
+
   const n = (x: number) => x.toLocaleString();
-  const start = (page - 1) * pageSize + 1;
-  const end = total == -1 ? page * pageSize : Math.min(page * pageSize, total);
   return {
     text: `${n(start)}–${n(end)}` + (total == -1 ? "" : ` of ${n(total)}`),
     pending,

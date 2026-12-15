@@ -90,7 +90,11 @@
                 />
               </component>
 
-              <c-clamp v-else-if="isMultiline(prop)" expand>
+              <c-clamp
+                v-else-if="isMultiline(prop) && !editable"
+                :key="itemKey(item)"
+                expand
+              >
                 <component
                   :is="admin ? resolveAdminDisplayComponent(prop) : CDisplay"
                   :model="item"
@@ -264,6 +268,15 @@ function isMultiline(prop: Property) {
   return prop.type == "string" && prop.subtype == "multiline";
 }
 
+// Model-only rows are keyed by index, so a cell's expanded state is tied to its item instead.
+const itemKeys = new WeakMap<object, number>();
+let nextItemKey = 0;
+function itemKey(item: object) {
+  let key = itemKeys.get(item);
+  if (key === undefined) itemKeys.set(item, (key = ++nextItemKey));
+  return key;
+}
+
 const effectiveProps = computed(() => {
   if (props.props?.length) {
     return props.props
@@ -335,9 +348,11 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     max-height: 50px;
     max-width: 150px;
   }
-  &.c-table--editable .v-table tr {
-    // Editing must not change a row's height, so cells take their height from the row, not their inputs.
+  // Editing must not change a row's height, so cells take their height from the row, not their inputs.
+  &.c-table--editable .v-table tbody tr {
     height: var(--v-table-row-height);
+  }
+  &.c-table--editable .v-table tr {
     td {
       padding: 0px 0px;
     }
@@ -447,9 +462,6 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       -webkit-line-clamp: 1;
       line-clamp: 1;
     }
-    td.c-table--cell-readonly > .c-clamp {
-      --c-clamp-lines: 1;
-    }
 
     // The table's outer edges keep read mode's 16px. Inside the field, so the whole cell stays clickable.
     th:first-child {
@@ -519,7 +531,8 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
   // Multiline text takes the width the table has to spare; other columns keep their natural widths.
   td.c-table--multiline.c-table--type-string {
     width: 100%;
-    > .c-clamp {
+    > .c-clamp,
+    > .c-table--clamp {
       max-width: none;
       // Breaking anywhere keeps one long word from widening the column; the minimum keeps it readable when space is short.
       overflow-wrap: anywhere;

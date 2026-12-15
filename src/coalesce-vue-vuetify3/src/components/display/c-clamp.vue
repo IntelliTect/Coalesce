@@ -54,12 +54,24 @@ function onClick() {
   else emit("more");
 }
 
-const observer = new ResizeObserver(check);
+// New content can overflow without changing the clamped box's size, so watch both.
+const resizeObserver = new ResizeObserver(check);
+const mutationObserver = new MutationObserver(check);
 onMounted(() => {
-  if (preview.value) observer.observe(preview.value);
+  if (preview.value) {
+    resizeObserver.observe(preview.value);
+    mutationObserver.observe(preview.value, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  }
   check();
 });
-onBeforeUnmount(() => observer.disconnect());
+onBeforeUnmount(() => {
+  resizeObserver.disconnect();
+  mutationObserver.disconnect();
+});
 </script>
 
 <style lang="scss">

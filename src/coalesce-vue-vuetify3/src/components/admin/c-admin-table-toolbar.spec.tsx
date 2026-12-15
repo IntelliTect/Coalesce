@@ -381,10 +381,13 @@ describe("CAdminTableToolbar", () => {
       );
     });
 
+    const people = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({ personId: i + 1 }));
+
     test("page arrows show the requested range, dimmed until it loads", async () => {
       const response = (page: number) => () => ({
         wasSuccessful: true,
-        list: [],
+        list: people(10),
         page,
         pageCount: 3,
         pageSize: 10,
@@ -413,8 +416,50 @@ describe("CAdminTableToolbar", () => {
       mockEndpoint("/Person/list", response(2));
       await list.$load();
       await wrapper.vm.$nextTick();
+      expect(range().text()).toBe("11–20 of 30");
       expect(range().classes()).not.toContain(
         "c-admin-table-toolbar--page-range-pending",
+      );
+    });
+
+    test("page arrows show the page size the server used", async () => {
+      mockEndpoint("/Person/list", () => ({
+        wasSuccessful: true,
+        list: people(25),
+        page: 2,
+        pageCount: 3,
+        pageSize: 25,
+        totalCount: 60,
+      }));
+      const list = new PersonListViewModel();
+      list.$page = 2;
+      await list.$load();
+
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+      const range = wrapper.find(".c-admin-table-toolbar--page-range");
+      expect(range.text()).toBe("26–50 of 60");
+      expect(range.classes()).not.toContain(
+        "c-admin-table-toolbar--page-range-pending",
+      );
+    });
+
+    test("page arrows count a short last page's rows when the total is unknown", async () => {
+      mockEndpoint("/Person/list", () => ({
+        wasSuccessful: true,
+        list: people(3),
+        page: 3,
+        pageCount: -1,
+        pageSize: 10,
+        totalCount: -1,
+      }));
+      const list = new PersonListViewModel();
+      list.$page = 3;
+      list.$pageSize = 10;
+      await list.$load();
+
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+      expect(wrapper.find(".c-admin-table-toolbar--page-range").text()).toBe(
+        "21–23",
       );
     });
 

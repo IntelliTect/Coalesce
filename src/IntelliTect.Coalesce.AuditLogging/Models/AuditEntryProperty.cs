@@ -23,11 +23,6 @@ public class AuditEntryProperty
 
     public bool IsKey => MemberEntry.Metadata is IProperty p && p.IsKey();
 
-    /// <summary>
-    /// Whether the member is a complex property or complex collection, whose values are held as JSON strings.
-    /// </summary>
-    public bool IsComplex => MemberEntry.Metadata is IComplexProperty;
-
     public object? NewValue { get; set; }
     public string? NewValueDescription { get; set; }
 

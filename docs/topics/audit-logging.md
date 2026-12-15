@@ -181,7 +181,7 @@ In other words, if the same user is making repeated changes to the same property
 
 This merging only happens together if the existing audit record is recent; the default cutoff for this is 30 seconds, but can be configured with `.WithMergeWindow(TimeSpan.FromSeconds(15))` when calling `UseCoalesceAuditLogging`. It can also be turned off by setting this value to `TimeSpan.Zero`. The merging logic respects all custom properties you add to your `IAuditLog` implementation, requiring their values to match between the existing and new audit records for a merge to occur.
 
-By default, changes to foreign keys, booleans, enums, complex properties and complex collections never merge. Changes to any other property can. To change this, pass a `MergeMode` to `.WithMergeBehavior()` when calling `UseCoalesceAuditLogging`: `None`, `All`, `NonDiscreteOnly` (the default) or `StringsOnly`. To decide for a single property change, set `AuditLogProperty.CanMerge` in your `IAuditOperationContext.Populate` implementation.
+By default, changes to foreign keys, booleans and enums never merge. Changes to any other property can. To change this, pass a `MergeMode` to `.WithMergeBehavior()` when calling `UseCoalesceAuditLogging`: `None`, `All`, `NonDiscreteOnly` (the default) or `StringsOnly`. To decide for a single property change, set `AuditLogProperty.CanMerge` in your `IAuditOperationContext.Populate` implementation.
 
 ## Caveats
 Only changes that are tracked by the `DbContext`'s `ChangeTracker` can be audited. Changes that are made with raw SQL, or changes that are made with bulk update functions like [`ExecuteUpdate` or `ExecuteDelete`](https://learn.microsoft.com/en-us/ef/core/performance/efficient-updating?tabs=ef7) will not be audited using this package.

@@ -482,7 +482,6 @@ internal sealed class AuditInterceptor<TAuditLog> : SaveChangesInterceptor
                                 MergeMode.All => true,
 
                                 MergeMode.NonDiscreteOnly =>
-                                    !property.IsComplex &&
                                     !isForeignKey &&
                                     !propPureType.IsEnum &&
                                     propPureType != typeof(bool),

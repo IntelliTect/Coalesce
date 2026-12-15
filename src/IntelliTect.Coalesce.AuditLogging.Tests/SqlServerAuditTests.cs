@@ -226,26 +226,9 @@ public class SqlServerAuditTests
     }
 
     [Test]
-    public async Task WithSqlServer_ComplexMembersAreNotMergedByDefault()
+    public async Task WithSqlServer_ComplexMembersMerge()
     {
         using TestDbContext db = BuildDbContext();
-
-        var invoice = new Invoice { Lines = [new() { Bucket = "A", Amount = 1m }] };
-        db.Add(invoice);
-        await db.SaveChangesAsync();
-
-        invoice.Lines[0].Amount = 2m;
-        await db.SaveChangesAsync();
-        invoice.Lines[0].Amount = 3m;
-        await db.SaveChangesAsync();
-
-        await Assert.That(db.AuditLogs.Count(l => l.State == AuditEntryState.EntityModified)).IsEqualTo(2);
-    }
-
-    [Test]
-    public async Task WithSqlServer_ComplexMembersMergeWithMergeModeAll()
-    {
-        using TestDbContext db = BuildDbContext(mergeMode: MergeMode.All);
 
         var invoice = new Invoice { Lines = [new() { Bucket = "A", Amount = 1m }] };
         db.Add(invoice);
@@ -264,11 +247,11 @@ public class SqlServerAuditTests
         await Assert.That(prop.NewValue).IsEqualTo(db.Database.SqlQueryRaw<string>("SELECT Lines AS Value FROM Invoices").Single());
     }
 
-    private static TestDbContext BuildDbContext(bool storedProcedures = false, MergeMode mergeMode = MergeMode.NonDiscreteOnly)
+    private static TestDbContext BuildDbContext(bool storedProcedures = false)
     {
         var db = new TestDbContext(new DbContextOptionsBuilder<TestDbContext>()
                     .UseSqlServer(SqlServerTestDatabase.ConnectionString("CoalesceAuditLoggingTests"))
-                    .UseCoalesceAuditLogging<TestAuditLog>(x => x.WithStoredProcedures(storedProcedures).WithMergeBehavior(mergeMode))
+                    .UseCoalesceAuditLogging<TestAuditLog>(x => x.WithStoredProcedures(storedProcedures))
                     .Options);
 
         AuditOptions.ClearStoredProcedureCache();

@@ -88,7 +88,6 @@
 - `ASPNETCORE_WEBROOT` is set in the web project's `launchSettings.json` instead of `WebRootPath` in `Program.cs`, so `--webroot` can override it.
 - `tsconfig.node.json` sets `rewriteRelativeImportExtensions`, so `vite.config.ts` can import relative files with a `.ts` extension as Vite's `configLoader: 'native'` requires.
 - `web.config` raises IIS's `maxQueryString` to 4096, since OAuth/OIDC sign-in callbacks, e.g. with Entra auth codes, can exceed the 2048 default.
-- Fixed projects created with AI Chat but without Hangfire failing to build.
 - Fixed several passkey bugs: `RenamePasskey`/`DeletePasskey` returning HTTP 500 for a null `credentialId`, the "Add a new passkey" button showing on unsupported browsers, browsers lacking `PublicKeyCredential.toJSON` being treated as supported, a stale passkey credential overriding a password or code sign-in after navigating back to `/SignIn`, and an expired passkey sign-in request silently reloading `/SignIn`.
 
 # 6.5.2

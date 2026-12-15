@@ -151,7 +151,7 @@ public enum MergeMode
 
     /// <summary>
     /// Only values that take on generally non-discrete values are candidates for merging.
-    /// This excludes foreign keys, enums, and booleans.
+    /// This excludes foreign keys, enums, booleans, complex properties, and complex collections.
     /// </summary>
     NonDiscreteOnly = 2,
 

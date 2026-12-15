@@ -1,5 +1,6 @@
 using IntelliTect.Coalesce.Utilities;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,11 +10,11 @@ namespace IntelliTect.Coalesce.AuditLogging;
 
 public class AuditConfiguration
 {
-    internal List<Func<PropertyEntry, Func<object, string?>?>> Formatters { get; init; } = new();
+    internal List<Func<MemberEntry, Func<object, string?>?>> Formatters { get; init; } = new();
 
     internal List<Func<EntityEntry, bool?>> EntityPredicates { get; init; } = new();
 
-    internal List<Func<PropertyEntry, bool?>> PropertyPredicates { get; init; } = new();
+    internal List<Func<MemberEntry, bool?>> PropertyPredicates { get; init; } = new();
 
     /// <summary>
     /// If enabled, properties whose value is <see langword="default"/> are excluded from <see cref="AuditEntryState.EntityAdded"/> audit logs.
@@ -127,12 +128,18 @@ public class AuditConfiguration
         return this;
     }
 
+    /// <summary>
+    /// Format the values of the specified properties with <paramref name="formatter"/>. For a complex property or complex collection, the formatter receives its JSON string.
+    /// </summary>
     public AuditConfiguration Format<T>(Expression<Func<T, object?>> propertySelector, Func<object, string?> formatter) where T : class
     {
         var props = propertySelector.GetExpressedProperties<T>().Select(p => p.Name).ToArray();
         return Format<T>(props, formatter);
     }
 
+    /// <summary>
+    /// Format the values of the specified properties with <paramref name="formatter"/>. For a complex property or complex collection, the formatter receives its JSON string.
+    /// </summary>
     public AuditConfiguration Format<T>(IEnumerable<string> propNames, Func<object, string?> formatter)
     {
         var props = propNames.ToHashSet();
@@ -142,20 +149,25 @@ public class AuditConfiguration
         return this;
     }
 
+    /// <summary>
+    /// Format the values of all scalar properties of type <typeparamref name="T"/> with <paramref name="formatter"/>. Complex properties and complex collections are not matched.
+    /// </summary>
     public AuditConfiguration FormatType<T>(Func<T, string?> formatter)
     {
         var wrappedFormatter = (object v) => formatter((T)v);
 
+        // Complex members are formatted from their JSON, never from an instance of their CLR type.
         Formatters.Add((e) =>
+            e.Metadata is not IComplexProperty && (
             e.Metadata.ClrType.IsAssignableTo(typeof(T)) ||
-            Nullable.GetUnderlyingType(e.Metadata.ClrType)?.IsAssignableTo(typeof(T)) == true
+            Nullable.GetUnderlyingType(e.Metadata.ClrType)?.IsAssignableTo(typeof(T)) == true)
                 ? wrappedFormatter
                 : null);
 
         return this;
     }
 
-    internal string? GetFormattedValue(PropertyEntry property, object? currentValue)
+    internal string? GetFormattedValue(MemberEntry property, object? currentValue)
     {
         if (currentValue == null || currentValue == DBNull.Value) return null;
 
@@ -192,7 +204,7 @@ public class AuditConfiguration
         return true;
     }
 
-    internal bool IsAuditedProperty(PropertyEntry entry)
+    internal bool IsAuditedProperty(MemberEntry entry)
     {
         // Reverse iteration makes the last defined rule win.
         for (int i = PropertyPredicates.Count - 1; i >= 0; i--)

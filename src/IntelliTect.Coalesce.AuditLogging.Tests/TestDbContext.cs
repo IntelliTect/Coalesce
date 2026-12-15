@@ -21,7 +21,23 @@ internal class TestDbContext : DbContext, IAuditLogDbContext<TestAuditLog>
     public DbSet<OneToOneParent> OneToOneParent => Set<OneToOneParent>();
     public DbSet<OneToOneChild> OneToOneChild => Set<OneToOneChild>();
 
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+
     public bool SuppressAudit { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Invoice>(b =>
+        {
+            b.ComplexCollection(x => x.Lines, cb =>
+            {
+                cb.ToJson();
+                cb.Property(l => l.Amount).HasJsonPropertyName("amt");
+            });
+            b.ComplexProperty(x => x.Shipping, cb => cb.ToJson());
+            b.ComplexProperty(x => x.Billing);
+        });
+    }
 }
 
 class AppUser
@@ -82,6 +98,29 @@ class OneToOneChild
     [ForeignKey(nameof(ParentId))]
     [InverseProperty("Child")]
     public OneToOneParent? Parent { get; set; }
+}
+
+class Invoice
+{
+    public int Id { get; set; }
+    public string? Name { get; set; }
+
+    public List<InvoiceLine> Lines { get; set; } = [];
+
+    public InvoiceAddress Shipping { get; set; } = new();
+
+    public InvoiceAddress Billing { get; set; } = new();
+}
+
+class InvoiceLine
+{
+    public string? Bucket { get; set; }
+    public decimal Amount { get; set; }
+}
+
+class InvoiceAddress
+{
+    public string? City { get; set; }
 }
 
 internal class TestAuditLog : DefaultAuditLog

@@ -225,11 +225,50 @@ public class SqlServerAuditTests
         await Assert.That(finalCount).IsEqualTo(initialCount);
     }
 
-    private static TestDbContext BuildDbContext(bool storedProcedures = false)
+    [Test]
+    public async Task WithSqlServer_ComplexMembersAreNotMergedByDefault()
+    {
+        using TestDbContext db = BuildDbContext();
+
+        var invoice = new Invoice { Lines = [new() { Bucket = "A", Amount = 1m }] };
+        db.Add(invoice);
+        await db.SaveChangesAsync();
+
+        invoice.Lines[0].Amount = 2m;
+        await db.SaveChangesAsync();
+        invoice.Lines[0].Amount = 3m;
+        await db.SaveChangesAsync();
+
+        await Assert.That(db.AuditLogs.Count(l => l.State == AuditEntryState.EntityModified)).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task WithSqlServer_ComplexMembersMergeWithMergeModeAll()
+    {
+        using TestDbContext db = BuildDbContext(mergeMode: MergeMode.All);
+
+        var invoice = new Invoice { Lines = [new() { Bucket = "A", Amount = 1m }] };
+        db.Add(invoice);
+        await db.SaveChangesAsync();
+
+        invoice.Lines[0].Amount = 2m;
+        await db.SaveChangesAsync();
+        invoice.Lines[0].Amount = 3m;
+        await db.SaveChangesAsync();
+
+        var entry = await Assert.That(db.AuditLogs.Include(c => c.Properties).Where(c => c.State == AuditEntryState.EntityModified)).HasSingleItem();
+        var prop = await Assert.That(entry.Properties!).HasSingleItem();
+        await Assert.That(prop.PropertyName).IsEqualTo(nameof(Invoice.Lines));
+        await Assert.That(prop.OldValue).IsEqualTo("""[{"amt":1,"Bucket":"A"}]""");
+        await Assert.That(prop.NewValue).IsEqualTo("""[{"amt":3,"Bucket":"A"}]""");
+        await Assert.That(prop.NewValue).IsEqualTo(db.Database.SqlQueryRaw<string>("SELECT Lines AS Value FROM Invoices").Single());
+    }
+
+    private static TestDbContext BuildDbContext(bool storedProcedures = false, MergeMode mergeMode = MergeMode.NonDiscreteOnly)
     {
         var db = new TestDbContext(new DbContextOptionsBuilder<TestDbContext>()
                     .UseSqlServer(SqlServerTestDatabase.ConnectionString("CoalesceAuditLoggingTests"))
-                    .UseCoalesceAuditLogging<TestAuditLog>(x => x.WithStoredProcedures(storedProcedures))
+                    .UseCoalesceAuditLogging<TestAuditLog>(x => x.WithStoredProcedures(storedProcedures).WithMergeBehavior(mergeMode))
                     .Options);
 
         AuditOptions.ClearStoredProcedureCache();

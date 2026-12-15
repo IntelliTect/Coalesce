@@ -58,13 +58,13 @@ public class CoalesceAudit
                     };
                     audit.Entries.Add(auditEntry);
 
-                    auditEntry.Properties = item.Properties
+                    auditEntry.Properties = GetMembers(item)
                         .Where(p => audit.Configuration.IsAuditedProperty(p))
                         .Select(p => new AuditEntryProperty
                         {
                             Parent = auditEntry,
-                            PropertyEntry = p,
-                            OldValue = p.OriginalValue
+                            MemberEntry = p,
+                            OldValue = GetOriginalValue(p)
                         })
                         .ToList();
 
@@ -79,16 +79,16 @@ public class CoalesceAudit
                     };
                     audit.Entries.Add(auditEntry);
 
-                    auditEntry.Properties = item.Properties
-                        .Where(p => 
-                            audit.Configuration.IsAuditedProperty(p) && 
-                            !object.Equals(p.CurrentValue, p.OriginalValue)
+                    auditEntry.Properties = GetMembers(item)
+                        .Where(p =>
+                            audit.Configuration.IsAuditedProperty(p) &&
+                            IsChanged(p)
                         )
                         .Select(p => new AuditEntryProperty
                         {
                             Parent = auditEntry,
-                            PropertyEntry = p,
-                            OldValue = p.OriginalValue
+                            MemberEntry = p,
+                            OldValue = GetOriginalValue(p)
                         })
                         .ToList();
 
@@ -104,34 +104,25 @@ public class CoalesceAudit
             switch (auditEntry.State)
             {
                 case AuditEntryState.EntityAdded:
-                    foreach (var propertyEntry in auditEntry.Entry.Properties)
+                    foreach (var memberEntry in GetMembers(auditEntry.Entry))
                     {
-                        if (!auditEntry.Parent.Configuration.IsAuditedProperty(propertyEntry))
+                        if (!auditEntry.Parent.Configuration.IsAuditedProperty(memberEntry))
                         {
                             continue;
                         }
 
-                        object? newValue = propertyEntry.CurrentValue;
+                        object? newValue = GetCurrentValue(memberEntry);
                         if (newValue == null) continue;
 
-                        if (!auditEntry.Parent.Configuration.KeepAddedDefaultValues &&
-                            // Only applicable to types that can't be null,
-                            // i.e. non-nullable value tyepes:
-                            propertyEntry.Metadata.ClrType.IsValueType && 
-                            Nullable.GetUnderlyingType(propertyEntry.Metadata.ClrType) is null
-                        )
+                        if (!auditEntry.Parent.Configuration.KeepAddedDefaultValues && IsDefault(memberEntry))
                         {
-                            object defaultValue = Activator.CreateInstance(propertyEntry.Metadata.ClrType)!;
-                            if (defaultValue.Equals(propertyEntry.CurrentValue))
-                            {
-                                continue;
-                            }
+                            continue;
                         }
 
                         AuditEntryProperty auditEntryProperty = new()
                         {
                             Parent = auditEntry,
-                            PropertyEntry = propertyEntry,
+                            MemberEntry = memberEntry,
                             NewValue = newValue
                         };
                         auditEntry.Properties.Add(auditEntryProperty);
@@ -142,18 +133,52 @@ public class CoalesceAudit
                     if (auditEntry.Entry.State == EntityState.Detached)
                     {
                         auditEntry.State = AuditEntryState.EntityDeleted;
-                        auditEntry.Properties.RemoveAll((x) => !x.PropertyEntry.Metadata.IsKey());
+                        auditEntry.Properties.RemoveAll((x) => !x.IsKey);
                         break;
                     }
 
                     foreach (var property in auditEntry.Properties)
                     {
-                        property.NewValue = property.PropertyEntry.CurrentValue;
+                        property.NewValue = GetCurrentValue(property.MemberEntry);
                     }
 
                     break;
             }
         }
+    }
+
+    private static IEnumerable<MemberEntry> GetMembers(EntityEntry entry)
+        => entry.Properties.Cast<MemberEntry>()
+            .Concat(entry.ComplexProperties)
+            .Concat(entry.ComplexCollections);
+
+    private static bool IsChanged(MemberEntry member) => member switch
+    {
+        PropertyEntry p => !object.Equals(p.CurrentValue, p.OriginalValue),
+        // Compared as the JSON EF would write, since the same instances may have been edited in place.
+        _ => member.IsModified && ComplexMemberJson.GetOriginalJson(member) != ComplexMemberJson.GetCurrentJson(member),
+    };
+
+    private static object? GetOriginalValue(MemberEntry member) => member is PropertyEntry p
+        ? p.OriginalValue
+        : ComplexMemberJson.GetOriginalJson(member);
+
+    private static object? GetCurrentValue(MemberEntry member) => member is PropertyEntry p
+        ? p.CurrentValue
+        : ComplexMemberJson.GetCurrentJson(member);
+
+    private static bool IsDefault(MemberEntry member)
+    {
+        if (member is not PropertyEntry propertyEntry) return ComplexMemberJson.IsDefault(member);
+
+        var clrType = propertyEntry.Metadata.ClrType;
+
+        // Only applicable to types that can't be null,
+        // i.e. non-nullable value tyepes:
+        if (!clrType.IsValueType || Nullable.GetUnderlyingType(clrType) is not null) return false;
+
+        object defaultValue = Activator.CreateInstance(clrType)!;
+        return defaultValue.Equals(propertyEntry.CurrentValue);
     }
 
     internal async ValueTask PopulateOldDescriptions(DbContext db, bool async)
@@ -229,7 +254,7 @@ public class CoalesceAudit
 
         if (auditProp is null) return;
 
-        var auditPropEntry = entry.Properties.FirstOrDefault(p => p.PropertyEntry.Metadata == auditProp);
+        var auditPropEntry = entry.Properties.FirstOrDefault(p => p.MemberEntry.Metadata == auditProp);
 
         if (auditPropEntry is null) return;
 

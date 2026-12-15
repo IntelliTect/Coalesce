@@ -1,0 +1,292 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace IntelliTect.Coalesce.AuditLogging.Tests;
+
+[NotInParallel]
+public class ComplexPropertyAuditTests : IDisposable
+{
+    public SqliteConnection SqliteConn { get; }
+
+    public ComplexPropertyAuditTests()
+    {
+        SqliteConn = new SqliteConnection("Data Source=:memory:");
+        SqliteConn.Open();
+    }
+
+    public void Dispose()
+    {
+        SqliteConn?.Dispose();
+    }
+
+    private static Invoice NewInvoice() => new()
+    {
+        Id = 1,
+        Name = "Inv",
+        Lines = [new() { Bucket = "A", Amount = 1.5m }, new() { Bucket = "B", Amount = 2m }],
+        Shipping = new() { City = "Spokane" },
+        Billing = new() { City = "Seattle" },
+    };
+
+    [Test]
+    public async Task Added_IncludesComplexMembersAsStoredJson()
+    {
+        using var db = BuildDbContext();
+
+        db.Add(NewInvoice());
+        db.SaveChanges();
+
+        var log = await Assert.That(db.AuditLogs.Include(l => l.Properties)).HasSingleItem();
+        await Assert.That(log.State).IsEqualTo(AuditEntryState.EntityAdded);
+
+        var lines = log.Properties!.Single(p => p.PropertyName == nameof(Invoice.Lines));
+        await Assert.That(lines.OldValue).IsNull();
+        await Assert.That(lines.NewValue).IsEqualTo(ReadColumn(nameof(Invoice.Lines)));
+        await Assert.That(lines.NewValue).IsEqualTo("""[{"amt":"1.5","Bucket":"A"},{"amt":"2.0","Bucket":"B"}]""");
+
+        var shipping = log.Properties!.Single(p => p.PropertyName == nameof(Invoice.Shipping));
+        await Assert.That(shipping.NewValue).IsEqualTo(ReadColumn(nameof(Invoice.Shipping)));
+
+        var billing = log.Properties!.Single(p => p.PropertyName == nameof(Invoice.Billing));
+        await Assert.That(billing.NewValue).IsEqualTo("""{"City":"Seattle"}""");
+    }
+
+    [Test]
+    [Arguments(false, 0)]
+    [Arguments(true, 1)]
+    public async Task Added_EmptyCollectionFollowsIncludeAddedDefaultValues(bool include, int expectedCount)
+    {
+        using var db = BuildDbContext(c => c.IncludeAddedDefaultValues(include));
+
+        db.Add(new Invoice { Id = 1, Name = "Inv" });
+        db.SaveChanges();
+
+        var lines = db.AuditLogProperties.Where(p => p.PropertyName == nameof(Invoice.Lines)).ToList();
+        await Assert.That(lines.Count).IsEqualTo(expectedCount);
+        if (include) await Assert.That(lines[0].NewValue).IsEqualTo("[]");
+    }
+
+    [Test]
+    public async Task Modified_EditItemInPlace()
+    {
+        using var db = BuildDbContext();
+        var invoice = NewInvoice();
+        db.Add(invoice);
+        db.SaveChanges();
+
+        invoice.Lines[0].Amount = 5m;
+        db.SaveChanges();
+
+        var log = await Assert.That(db.AuditLogs.Include(l => l.Properties).Where(l => l.State == AuditEntryState.EntityModified)).HasSingleItem();
+        var prop = await Assert.That(log.Properties!).HasSingleItem();
+        await Assert.That(prop.PropertyName).IsEqualTo(nameof(Invoice.Lines));
+        await Assert.That(prop.OldValue).IsEqualTo("""[{"amt":"1.5","Bucket":"A"},{"amt":"2.0","Bucket":"B"}]""");
+        await Assert.That(prop.NewValue).IsEqualTo("""[{"amt":"5.0","Bucket":"A"},{"amt":"2.0","Bucket":"B"}]""");
+        await Assert.That(prop.NewValue).IsEqualTo(ReadColumn(nameof(Invoice.Lines)));
+    }
+
+    [Test]
+    public async Task Modified_EditItemInPlace_FromFreshContext()
+    {
+        using (var setup = BuildDbContext())
+        {
+            setup.Add(NewInvoice());
+            setup.SaveChanges();
+        }
+
+        using var db = BuildDbContext();
+        var invoice = db.Invoices.Single();
+        invoice.Lines[1].Bucket = "C";
+        db.SaveChanges();
+
+        var prop = await Assert.That(db.AuditLogs.Include(l => l.Properties).Where(l => l.State == AuditEntryState.EntityModified).SelectMany(l => l.Properties!)).HasSingleItem();
+        await Assert.That(prop.OldValue).IsEqualTo("""[{"amt":"1.5","Bucket":"A"},{"amt":"2.0","Bucket":"B"}]""");
+        await Assert.That(prop.NewValue).IsEqualTo("""[{"amt":"1.5","Bucket":"A"},{"amt":"2.0","Bucket":"C"}]""");
+    }
+
+    [Test]
+    public async Task Modified_AddAndRemoveItems()
+    {
+        using var db = BuildDbContext();
+        var invoice = NewInvoice();
+        db.Add(invoice);
+        db.SaveChanges();
+
+        invoice.Lines.Add(new() { Bucket = "C", Amount = 3m });
+        db.SaveChanges();
+
+        invoice.Lines.RemoveAt(0);
+        db.SaveChanges();
+
+        var props = db.AuditLogs
+            .Include(l => l.Properties)
+            .Where(l => l.State == AuditEntryState.EntityModified)
+            .OrderBy(l => l.Id)
+            .AsEnumerable()
+            .Select(l => l.Properties!.Single())
+            .ToList();
+
+        await Assert.That(props.Count).IsEqualTo(2);
+        await Assert.That(props[0].OldValue).IsEqualTo("""[{"amt":"1.5","Bucket":"A"},{"amt":"2.0","Bucket":"B"}]""");
+        await Assert.That(props[0].NewValue).IsEqualTo("""[{"amt":"1.5","Bucket":"A"},{"amt":"2.0","Bucket":"B"},{"amt":"3.0","Bucket":"C"}]""");
+        await Assert.That(props[1].OldValue).IsEqualTo(props[0].NewValue);
+        await Assert.That(props[1].NewValue).IsEqualTo("""[{"amt":"2.0","Bucket":"B"},{"amt":"3.0","Bucket":"C"}]""");
+    }
+
+    [Test]
+    public async Task Modified_SingleComplexProperty()
+    {
+        using var db = BuildDbContext();
+        var invoice = NewInvoice();
+        db.Add(invoice);
+        db.SaveChanges();
+
+        invoice.Shipping.City = "Boise";
+        invoice.Billing = new() { City = "Portland" };
+        db.SaveChanges();
+
+        var log = await Assert.That(db.AuditLogs.Include(l => l.Properties).Where(l => l.State == AuditEntryState.EntityModified)).HasSingleItem();
+        await Assert.That(log.Properties!.Select(p => p.PropertyName)).IsEquivalentTo([nameof(Invoice.Shipping), nameof(Invoice.Billing)]);
+
+        var shipping = log.Properties!.Single(p => p.PropertyName == nameof(Invoice.Shipping));
+        await Assert.That(shipping.OldValue).IsEqualTo("""{"City":"Spokane"}""");
+        await Assert.That(shipping.NewValue).IsEqualTo("""{"City":"Boise"}""");
+
+        var billing = log.Properties!.Single(p => p.PropertyName == nameof(Invoice.Billing));
+        await Assert.That(billing.OldValue).IsEqualTo("""{"City":"Seattle"}""");
+        await Assert.That(billing.NewValue).IsEqualTo("""{"City":"Portland"}""");
+    }
+
+    [Test]
+    public async Task Modified_UnchangedComplexMembersAreOmitted()
+    {
+        using var db = BuildDbContext();
+        var invoice = NewInvoice();
+        db.Add(invoice);
+        db.SaveChanges();
+
+        invoice.Name = "Renamed";
+        // Equal contents in new instances
+        invoice.Lines = [new() { Bucket = "A", Amount = 1.5m }, new() { Bucket = "B", Amount = 2m }];
+        invoice.Shipping = new() { City = "Spokane" };
+        db.SaveChanges();
+
+        var log = await Assert.That(db.AuditLogs.Include(l => l.Properties).Where(l => l.State == AuditEntryState.EntityModified)).HasSingleItem();
+        var prop = await Assert.That(log.Properties!).HasSingleItem();
+        await Assert.That(prop.PropertyName).IsEqualTo(nameof(Invoice.Name));
+    }
+
+    [Test]
+    public async Task Deleted_IncludesComplexMembers()
+    {
+        using var db = BuildDbContext();
+        var invoice = NewInvoice();
+        db.Add(invoice);
+        db.SaveChanges();
+
+        // Edited in place before the delete; the log has the stored values.
+        invoice.Lines[0].Amount = 9m;
+        db.Remove(invoice);
+        db.SaveChanges();
+
+        var log = await Assert.That(db.AuditLogs.Include(l => l.Properties).Where(l => l.State == AuditEntryState.EntityDeleted)).HasSingleItem();
+
+        var lines = log.Properties!.Single(p => p.PropertyName == nameof(Invoice.Lines));
+        await Assert.That(lines.OldValue).IsEqualTo("""[{"amt":"1.5","Bucket":"A"},{"amt":"2.0","Bucket":"B"}]""");
+        await Assert.That(lines.NewValue).IsNull();
+
+        var shipping = log.Properties!.Single(p => p.PropertyName == nameof(Invoice.Shipping));
+        await Assert.That(shipping.OldValue).IsEqualTo("""{"City":"Spokane"}""");
+
+        var billing = log.Properties!.Single(p => p.PropertyName == nameof(Invoice.Billing));
+        await Assert.That(billing.OldValue).IsEqualTo("""{"City":"Seattle"}""");
+    }
+
+    [Test]
+    public async Task ExcludeProperty_AppliesToComplexMembers()
+    {
+        using var db = BuildDbContext(c => c.ExcludeProperty<Invoice>(x => new { x.Lines, x.Billing }));
+        var invoice = NewInvoice();
+        db.Add(invoice);
+        db.SaveChanges();
+
+        invoice.Lines[0].Amount = 5m;
+        invoice.Billing.City = "Portland";
+        db.SaveChanges();
+
+        await Assert.That(db.AuditLogProperties.Where(p => p.PropertyName == nameof(Invoice.Lines) || p.PropertyName == nameof(Invoice.Billing))).IsEmpty();
+        await Assert.That(db.AuditLogProperties.Where(p => p.PropertyName == nameof(Invoice.Shipping))).IsNotEmpty();
+        await Assert.That(db.AuditLogs.Count(l => l.State == AuditEntryState.EntityModified)).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task IncludeProperty_AppliesToComplexMembers()
+    {
+        using var db = BuildDbContext(c => c
+            .ExcludeProperty()
+            .IncludeProperty<Invoice>(x => x.Lines));
+
+        db.Add(NewInvoice());
+        db.SaveChanges();
+
+        var prop = await Assert.That(db.AuditLogProperties).HasSingleItem();
+        await Assert.That(prop.PropertyName).IsEqualTo(nameof(Invoice.Lines));
+    }
+
+    [Test]
+    public async Task ExcludeType_AppliesToEntitiesWithComplexMembers()
+    {
+        using var db = BuildDbContext(c => c.Exclude<Invoice>());
+        var invoice = NewInvoice();
+        db.Add(invoice);
+        db.SaveChanges();
+
+        invoice.Lines[0].Amount = 5m;
+        db.SaveChanges();
+
+        await Assert.That(db.AuditLogs).IsEmpty();
+    }
+
+    [Test]
+    public async Task Format_ReceivesJson()
+    {
+        List<object> received = [];
+        using var db = BuildDbContext(c => c
+            .Format<Invoice>(x => x.Lines, v => { received.Add(v); return $"len {((string)v).Length}"; })
+            .FormatType<InvoiceAddress>(v => "should not be used"));
+
+        var invoice = NewInvoice();
+        db.Add(invoice);
+        db.SaveChanges();
+
+        invoice.Lines[0].Amount = 15m;
+        db.SaveChanges();
+
+        var prop = await Assert.That(db.AuditLogProperties.Where(p => p.PropertyName == nameof(Invoice.Lines) && p.OldValue != null)).HasSingleItem();
+        await Assert.That(prop.OldValue).IsEqualTo("len 55");
+        await Assert.That(prop.NewValue).IsEqualTo("len 56");
+        await Assert.That(received).Contains("""[{"amt":"15.0","Bucket":"A"},{"amt":"2.0","Bucket":"B"}]""");
+
+        await Assert.That(db.AuditLogProperties.Single(p => p.PropertyName == nameof(Invoice.Shipping)).NewValue).IsEqualTo("""{"City":"Spokane"}""");
+    }
+
+    private string? ReadColumn(string column)
+    {
+        using var cmd = SqliteConn.CreateCommand();
+        cmd.CommandText = $"SELECT \"{column}\" FROM \"Invoices\"";
+        return cmd.ExecuteScalar() as string;
+    }
+
+    private TestDbContext BuildDbContext(Action<AuditConfiguration>? setup = null)
+    {
+        var db = new TestDbContext(new DbContextOptionsBuilder<TestDbContext>()
+            .UseSqlite(SqliteConn)
+            .UseCoalesceAuditLogging<TestAuditLog>(x => x
+                .ConfigureAudit(static (c, s) => s?.Invoke(c), setup)
+            ).Options);
+
+        db.Database.EnsureCreated();
+
+        return db;
+    }
+}

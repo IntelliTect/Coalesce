@@ -16,6 +16,24 @@ public class StandardDataSourceTests : TestDbContextFixture
         => new StandardDataSource<T, AppDbContext>(CrudContext);
 
     [Test]
+    [Arguments(3, 30, 3)]
+    [Arguments(4, 30, 3)]
+    [Arguments(4, 31, 4)]
+    [Arguments(9, 30, 3)]
+    [Arguments(2, 0, 1)]
+    public async Task ApplyListPaging_PagePastTheEnd_CapsAtLastPage(int requested, int totalCount, int expected)
+    {
+        Source<Case>().ApplyListPaging(
+            Enumerable.Empty<Case>().AsQueryable(),
+            new ListParameters { Page = requested, PageSize = 10 },
+            totalCount,
+            out var page,
+            out _);
+
+        await Assert.That(page).IsEqualTo(expected);
+    }
+
+    [Test]
     [Arguments("none")]
     [Arguments("NONE")]
     public async Task GetQuery_WhenIncludesStringNone_DoesNotIncludeChildren(string includes)

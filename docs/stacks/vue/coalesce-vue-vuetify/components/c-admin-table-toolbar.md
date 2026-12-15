@@ -105,7 +105,7 @@ Slot for injecting custom content after the built-in toolbar buttons (Create, Re
 | `range` | [c-list-range-display](/stacks/vue/coalesce-vue-vuetify/components/c-list-range-display.md) |
 | `page` | [c-list-page](/stacks/vue/coalesce-vue-vuetify/components/c-list-page.md) |
 | `page-size` | [c-list-page-size](/stacks/vue/coalesce-vue-vuetify/components/c-list-page-size.md) |
-| `page-arrows` | [c-list-range-display](/stacks/vue/coalesce-vue-vuetify/components/c-list-range-display.md) with previous and next page buttons |
+| `page-arrows` | The range of rows on the page, with previous and next page buttons. The range changes as soon as a button is clicked and is dimmed until that page loads |
 | `spacer` | Pushes what follows to the right |
 | `divider` | A vertical divider |
 

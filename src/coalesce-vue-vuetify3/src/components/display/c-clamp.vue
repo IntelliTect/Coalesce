@@ -1,6 +1,7 @@
 <template>
   <div class="c-clamp" :class="{ 'c-clamp--expanded': expanded }">
     <div
+      :id="previewId"
       ref="preview"
       class="c-clamp--preview"
       :class="{ 'c-clamp--preview-overflowing': overflowing && !expanded }"
@@ -11,6 +12,8 @@
       v-if="overflowing || expanded"
       type="button"
       class="c-clamp--more"
+      :aria-expanded="expand ? expanded : undefined"
+      :aria-controls="expand ? previewId : undefined"
       @click.stop="onClick"
     >
       {{ expanded ? "Show less" : "Show more" }}
@@ -19,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import { onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from "vue";
 
 defineOptions({
   name: "c-clamp",
@@ -39,6 +42,7 @@ const emit = defineEmits<{
 }>();
 
 const preview = useTemplateRef("preview");
+const previewId = useId();
 const overflowing = ref(false);
 const expanded = ref(false);
 
@@ -93,10 +97,11 @@ onBeforeUnmount(() => {
 }
 // Fades the end of the last line under Show more, whatever the background.
 .c-clamp--preview-overflowing {
+  --c-clamp-fade-direction: to right;
   mask-image:
     linear-gradient(#000, #000),
     linear-gradient(
-      to right,
+      var(--c-clamp-fade-direction),
       #000 calc(100% - 7em),
       transparent calc(100% - 5em)
     );
@@ -105,10 +110,14 @@ onBeforeUnmount(() => {
     100% 1lh;
   mask-position: top, bottom;
   mask-repeat: no-repeat;
+
+  &:dir(rtl) {
+    --c-clamp-fade-direction: to left;
+  }
 }
 .c-clamp--more {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
   line-height: 1lh;
   color: LinkText;

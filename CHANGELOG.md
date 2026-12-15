@@ -44,6 +44,7 @@
 - Fixed `c-datetime-picker` and `c-select` ignoring a passed `append-inner-icon`, and `c-datetime-picker` ignoring a passed `placeholder`. An empty `append-inner-icon` removes the icon.
 - Fixed `c-datetime-picker` with `openOn="icon"` dropping a passed `click:append-inner` listener.
 - Fixed the admin table's Create button showing when the app has no `coalesce-admin-item` route.
+- Fixed a list request for the page just past the last one returning an empty page instead of the last page.
 - Fixed `c-admin-audit-log-page`'s Entity Type filter showing its label raised while empty.
 - Fixed a failed API call setting `wasSuccessful` before `message`.
 - Fixed readonly `c-select` showing a pointer cursor on its icon and preventing its selected item's text from being selected.

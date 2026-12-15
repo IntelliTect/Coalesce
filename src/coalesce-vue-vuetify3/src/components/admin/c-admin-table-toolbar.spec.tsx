@@ -443,6 +443,71 @@ describe("CAdminTableToolbar", () => {
       );
     });
 
+    const pendingClass = "c-admin-table-toolbar--page-range-pending";
+    const pageResponse =
+      (page: number, rows: number, pageSize = 10) =>
+      () => ({
+        wasSuccessful: true,
+        list: people(rows),
+        page,
+        pageCount: 3,
+        pageSize,
+        totalCount: 30,
+      });
+
+    test("page arrows show the loaded range after a failed load", async () => {
+      mockEndpoint("/Person/list", pageResponse(1, 10));
+      const list = new PersonListViewModel();
+      list.$pageSize = 10;
+      await list.$load();
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+
+      mockEndpoint("/Person/list", () => ({
+        wasSuccessful: false,
+        message: "Server error",
+      }));
+      list.$page = 2;
+      await list.$load().catch(() => {});
+      await wrapper.vm.$nextTick();
+
+      const range = wrapper.find(".c-admin-table-toolbar--page-range");
+      expect(range.text()).toBe("1–10 of 30");
+      expect(range.classes()).not.toContain(pendingClass);
+    });
+
+    test("page arrows settle on a page past the last one", async () => {
+      mockEndpoint("/Person/list", pageResponse(4, 0));
+      const list = new PersonListViewModel();
+      list.$page = 4;
+      list.$pageSize = 10;
+      await list.$load();
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+
+      const range = wrapper.find(".c-admin-table-toolbar--page-range");
+      expect(range.text()).toBe("0–0 of 30");
+      expect(range.classes()).not.toContain(pendingClass);
+    });
+
+    test("page arrows settle after the page size changes during a load", async () => {
+      mockEndpoint("/Person/list", pageResponse(1, 10));
+      const list = new PersonListViewModel();
+      list.$load.setConcurrency("cancel");
+      list.$pageSize = 10;
+      await list.$load();
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+
+      mockEndpoint("/Person/list", pageResponse(1, 25, 25));
+      const first = list.$load().catch(() => {});
+      list.$pageSize = 25;
+      await list.$load();
+      await first;
+      await wrapper.vm.$nextTick();
+
+      const range = wrapper.find(".c-admin-table-toolbar--page-range");
+      expect(range.text()).toBe("1–25 of 30");
+      expect(range.classes()).not.toContain(pendingClass);
+    });
+
     test("page arrows count a short last page's rows when the total is unknown", async () => {
       mockEndpoint("/Person/list", () => ({
         wasSuccessful: true,

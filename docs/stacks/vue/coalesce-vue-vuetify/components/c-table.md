@@ -6,7 +6,7 @@ A table component for displaying the contents of a [ListViewModel](/stacks/vue/l
 
 <!-- MARKER:summary-end -->
 
-Long text in a cell is clamped to three lines and 48 characters wide, with the full text as a tooltip. In edit mode, read-only cells show one line.
+Long text in a cell is clamped to three lines and 48 characters wide, with the full text as a tooltip. Columns for `[DataType(DataType.MultilineText)]` properties aren't capped at 48 characters, and take whatever width the table has to spare. In edit mode, read-only cells show one line.
 
 ## Example Usage
 

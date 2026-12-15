@@ -59,6 +59,9 @@
                 'prop-' + prop.name,
                 'c-table--type-' + prop.type,
                 prop.type == 'date' && 'c-table--date-' + prop.dateKind,
+                prop.type == 'string' &&
+                  prop.subtype == 'multiline' &&
+                  'c-table--multiline',
                 editable &&
                   (isPropReadOnly(prop, item)
                     ? 'c-table--cell-readonly'
@@ -93,7 +96,6 @@
                 :is="resolveAdminDisplayComponent(prop)"
                 v-else-if="admin"
                 class="c-table--clamp"
-                :class="{ 'c-table--clamp-long': isLongValue(item, prop) }"
                 :model="item"
                 :for="prop"
                 :model-value="(item as any)[prop.name]"
@@ -101,20 +103,9 @@
               <c-display
                 v-else
                 class="c-table--clamp"
-                :class="{ 'c-table--clamp-long': isLongValue(item, prop) }"
                 :model="item"
                 :for="prop"
               />
-              <div
-                v-if="
-                  isLongValue(item, prop) &&
-                  !(editable && !isPropReadOnly(prop, item))
-                "
-                class="c-table--clamp c-table--clamp-sizer"
-                aria-hidden="true"
-              >
-                {{ (item as any)[prop.name] }}
-              </div>
             </td>
             <slot
               name="item-append"
@@ -138,12 +129,7 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import {
-  ListViewModel,
-  ModelType,
-  HiddenAreas,
-  type Property,
-} from "coalesce-vue";
+import { ListViewModel, ModelType, HiddenAreas } from "coalesce-vue";
 import { VTable } from "vuetify/components";
 import { isPropReadOnly } from "../../util";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
@@ -203,19 +189,11 @@ function checkHorizontalScrollbar() {
   }
 }
 
-/** Long enough that the 48ch cap would cut it. */
-function isLongValue(item: any, prop: Property) {
-  const value = item[prop.name];
-  return prop.type == "string" && typeof value == "string" && value.length > 48;
-}
-
 // Clamped cells get their full text as a tooltip. Only titles set here are
 // removed again, so a title from a display component is left alone.
 function updateClampTitles() {
   cTable.value
-    ?.querySelectorAll<HTMLElement>(
-      ".c-table--clamp:not(.c-table--clamp-sizer)",
-    )
+    ?.querySelectorAll<HTMLElement>(".c-table--clamp")
     .forEach((el) => {
       const clamped =
         el.scrollHeight > el.clientHeight + 1 ||
@@ -510,20 +488,20 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     // Without a cap, one long unbreakable value widens its column without limit.
     max-width: 48ch;
 
-    // A long value fills its column. The hidden sizer beside it, capped like any other
-    // value, decides how wide the column is; containment keeps the long value out of that.
-    &.c-table--clamp-long {
-      max-width: none;
-      width: 100%;
-      contain: inline-size;
-    }
-    &.c-table--clamp-sizer {
-      height: 0;
-      visibility: hidden;
-    }
     overflow-wrap: break-word;
     // Inline and clipped, it would sit on the baseline with descender space below.
     vertical-align: top;
+  }
+
+  // Multiline text takes the width the table has to spare; other columns keep their natural widths.
+  td.c-table--multiline.c-table--type-string {
+    width: 100%;
+    > .c-table--clamp {
+      max-width: none;
+      // Breaking anywhere keeps one long word from widening the column; the minimum keeps it readable when space is short.
+      overflow-wrap: anywhere;
+      min-width: 32ch;
+    }
   }
 
   &.c-table--fill {

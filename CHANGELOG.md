@@ -15,7 +15,7 @@
 - `c-admin-table-toolbar`: the new `layout` prop arranges the toolbar from named parts. Each part has a `#part-<name>` slot.
 - Added the `c-list-filter-chips` filter bar. Each filter's editor fits its type.
 - `c-table`, `c-loader-status` and `c-admin-method`: added `fillHeight`. `c-table`: added the `#header-append` slot and the `contextmenu:header` event.
-- `c-table` clamps long text to three lines and shows the full text in a tooltip. In edit mode it's a grid of borderless inputs.
+- `c-table` clamps long text to three lines and shows the full text in a tooltip. In edit mode it's a grid of borderless inputs. MultilineText columns take the table's spare width.
 - `c-admin-table` column headings have a menu to sort, filter or hide the column.
 - `c-display` shows booleans as "Yes" and "No".
 - `c-list-range-display` and `c-list-page` format numbers with thousands separators, and the range uses an en dash: "1–10 of 2,238".

@@ -1,4 +1,5 @@
 ﻿using IntelliTect.Coalesce.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Coalesce.Domain;
 
@@ -10,5 +11,6 @@ public class Log
 #nullable disable
     public int LogId { get; set; }
     public string Level { get; set; }
+    [DataType(DataType.MultilineText)]
     public string Message { get; set; }
 }

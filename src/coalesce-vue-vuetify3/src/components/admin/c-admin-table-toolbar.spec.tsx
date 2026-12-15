@@ -266,6 +266,9 @@ describe("CAdminTableToolbar", () => {
       expect(rowParts(wrapper)).toEqual([
         ["title", "search", "columns", "reload", "page-arrows"],
       ]);
+      expect(
+        wrapper.find(".c-admin-table-toolbar--page-arrows").text(),
+      ).toContain("of 0");
     });
 
     test("two-row with paging in the toolbar reproduces the 6.x arrangement", async () => {
@@ -378,6 +381,43 @@ describe("CAdminTableToolbar", () => {
       );
     });
 
+    test("page arrows show the requested range, dimmed until it loads", async () => {
+      const response = (page: number) => () => ({
+        wasSuccessful: true,
+        list: [],
+        page,
+        pageCount: 3,
+        pageSize: 10,
+        totalCount: 30,
+      });
+      mockEndpoint("/Person/list", response(1));
+      const list = new PersonListViewModel();
+      list.$pageSize = 10;
+      await list.$load();
+
+      const wrapper = mount(() => <CAdminTableToolbar list={list} />);
+      const range = () => wrapper.find(".c-admin-table-toolbar--page-range");
+      expect(range().text()).toBe("1–10 of 30");
+      expect(range().classes()).not.toContain(
+        "c-admin-table-toolbar--page-range-pending",
+      );
+
+      await wrapper
+        .findAll(".c-admin-table-toolbar--page-arrows button")[1]
+        .trigger("click");
+      expect(range().text()).toBe("11–20 of 30");
+      expect(range().classes()).toContain(
+        "c-admin-table-toolbar--page-range-pending",
+      );
+
+      mockEndpoint("/Person/list", response(2));
+      await list.$load();
+      await wrapper.vm.$nextTick();
+      expect(range().classes()).not.toContain(
+        "c-admin-table-toolbar--page-range-pending",
+      );
+    });
+
     test("page arrows show and step from the last page when $page is past it", async () => {
       mockEndpoint("/Person/list", () => ({
         wasSuccessful: true,
@@ -394,9 +434,6 @@ describe("CAdminTableToolbar", () => {
       const wrapper = mount(() => <CAdminTableToolbar list={list} />);
       const arrows = wrapper.find(".c-admin-table-toolbar--page-arrows");
 
-      expect(
-        arrows.find(".c-admin-table-toolbar--page-number span").text(),
-      ).toBe("3");
       expect(arrows.findAll("button")[1].attributes("disabled")).toBeDefined();
 
       await arrows.findAll("button")[0].trigger("click");

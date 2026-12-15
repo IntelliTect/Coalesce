@@ -60,7 +60,7 @@ Sets where the page's title shows. `toolbar` puts it at the start of the card's 
 
 <Prop def="fillHeight?: boolean = false" lang="ts" />
 
-Fill the window below the app bar. Entries scroll inside, under pinned column headings.
+Fill the window below the app bar. Entries scroll inside, under pinned column headings. When the page creates its own list, it shows 25 entries per page unless the URL sets `pageSize`.
 
 See [Appearance and Layout](/stacks/vue/admin-pages.md#appearance-and-layout) for the values and how to set them app-wide.
 

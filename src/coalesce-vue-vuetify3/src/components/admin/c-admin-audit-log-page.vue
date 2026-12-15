@@ -39,8 +39,9 @@
             }"
           >
             <div class="c-audit-logs--filters">
+              <!-- The combobox counts "" as a selection and floats its label. -->
               <v-combobox
-                v-model="filter.type"
+                :model-value="filter.type || null"
                 :items="
                   Object.values($coalesce.metadata.types)
                     .filter((t) => 'controllerRoute' in t)
@@ -48,6 +49,7 @@
                 "
                 label="Entity Type"
                 class="c-audit-logs--filter-type"
+                @update:model-value="filter.type = $event ?? ''"
                 :clearable="!!filter.type"
                 :list-props="{ density: 'compact' }"
                 @click:clear="$nextTick(() => delete filter.type)"
@@ -207,54 +209,66 @@
                         <td
                           class="c-audit-logs--property-value c-audit-logs--property-old"
                         >
-                          <div
-                            v-observe-overflow
-                            :data-value-key="prop.id + '-old'"
-                            class="c-audit-logs--property-value-preview"
-                          >
-                            {{ prop.oldValue }}
-
-                            <span
-                              v-if="prop.oldValueDescription"
-                              class="c-audit-logs--property-value-desc text-grey"
+                          <div class="c-audit-logs--property-value-clamp">
+                            <div
+                              v-observe-overflow
+                              :data-value-key="prop.id + '-old'"
+                              class="c-audit-logs--property-value-preview"
+                              :class="{
+                                'c-audit-logs--property-value-preview--overflowing':
+                                  overflowingValues.has(prop.id + '-old'),
+                              }"
                             >
-                              ({{ prop.oldValueDescription }})
-                            </span>
+                              {{ prop.oldValue }}
+
+                              <span
+                                v-if="prop.oldValueDescription"
+                                class="c-audit-logs--property-value-desc text-grey"
+                              >
+                                ({{ prop.oldValueDescription }})
+                              </span>
+                            </div>
+                            <button
+                              v-if="overflowingValues.has(prop.id + '-old')"
+                              type="button"
+                              class="c-audit-logs--property-value-more"
+                              @click="showValues(auditLog, prop)"
+                            >
+                              Show more
+                            </button>
                           </div>
-                          <button
-                            v-if="overflowingValues.has(prop.id + '-old')"
-                            type="button"
-                            class="c-audit-logs--property-value-more"
-                            @click="showValues(auditLog, prop)"
-                          >
-                            Show more
-                          </button>
                         </td>
                         <td
                           class="c-audit-logs--property-value c-audit-logs--property-new"
                         >
-                          <div
-                            v-observe-overflow
-                            :data-value-key="prop.id + '-new'"
-                            class="c-audit-logs--property-value-preview"
-                          >
-                            {{ prop.newValue }}
-
-                            <span
-                              v-if="prop.newValueDescription"
-                              class="c-audit-logs--property-value-desc text-grey"
+                          <div class="c-audit-logs--property-value-clamp">
+                            <div
+                              v-observe-overflow
+                              :data-value-key="prop.id + '-new'"
+                              class="c-audit-logs--property-value-preview"
+                              :class="{
+                                'c-audit-logs--property-value-preview--overflowing':
+                                  overflowingValues.has(prop.id + '-new'),
+                              }"
                             >
-                              ({{ prop.newValueDescription }})
-                            </span>
+                              {{ prop.newValue }}
+
+                              <span
+                                v-if="prop.newValueDescription"
+                                class="c-audit-logs--property-value-desc text-grey"
+                              >
+                                ({{ prop.newValueDescription }})
+                              </span>
+                            </div>
+                            <button
+                              v-if="overflowingValues.has(prop.id + '-new')"
+                              type="button"
+                              class="c-audit-logs--property-value-more"
+                              @click="showValues(auditLog, prop)"
+                            >
+                              Show more
+                            </button>
                           </div>
-                          <button
-                            v-if="overflowingValues.has(prop.id + '-new')"
-                            type="button"
-                            class="c-audit-logs--property-value-more"
-                            @click="showValues(auditLog, prop)"
-                          >
-                            Show more
-                          </button>
                         </td>
                       </tr>
                     </tbody>
@@ -407,6 +421,8 @@ if (props.list) {
   listVm = new ListViewModel.typeLookup![props.type]() as any;
   listVm.$load.setConcurrency("cancel");
   listVm.$modelOnlyMode = true;
+  // A pageSize in the URL still wins.
+  if (props.fillHeight) listVm.$params.pageSize = 25;
 }
 
 const items = computed(() =>
@@ -662,14 +678,36 @@ defineExpose({
     overflow: auto;
     min-width: 100px;
   }
+  .c-audit-logs--property-value-clamp {
+    position: relative;
+  }
   .c-audit-logs--property-value-preview {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     overflow: hidden;
   }
+  // Fades the end of the last line under Show more, whatever the background.
+  .c-audit-logs--property-value-preview--overflowing {
+    mask-image:
+      linear-gradient(#000, #000),
+      linear-gradient(
+        to right,
+        #000 calc(100% - 7em),
+        transparent calc(100% - 5em)
+      );
+    mask-size:
+      100% calc(100% - 1lh),
+      100% 1lh;
+    mask-position: top, bottom;
+    mask-repeat: no-repeat;
+  }
   .c-audit-logs--property-value-more {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    line-height: 1lh;
     color: LinkText;
     background: none;
     border: none;

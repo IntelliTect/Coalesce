@@ -18,8 +18,9 @@
 - `c-table` clamps long text to three lines and shows the full text in a tooltip. In edit mode it's a grid of borderless inputs.
 - `c-admin-table` column headings have a menu to sort, filter or hide the column.
 - `c-display` shows booleans as "Yes" and "No".
+- `c-list-range-display` and `c-list-page` format numbers with thousands separators, and the range uses an en dash: "1–10 of 2,238".
 - A successful API response that isn't JSON now fails with "The server returned an empty response." or "The server returned an unexpected response." instead of "Unexpected {content type} {type} response from server.". The URL, status and content type are logged with `console.error`.
-- `c-admin-audit-log-page`: long property values collapse to two lines, and a link opens the full values in a dialog.
+- `c-admin-audit-log-page`: long property values collapse to three lines, and a link opens the full values in a dialog.
 - API callers (`ItemApiState`, `ListApiState`) are now awaitable. `await caller` now resolves to `caller.result` after the current operation is complete, or resolves immediately to the previous result if no operation is in progress.
 - `useAppUpdateCheck` now also listens for Vite's `vite:preloadError` event, showing the update notification when dynamic imports fail due to stale chunks after a deployment.
 - `useAppUpdateCheck` now persists the observed build in `sessionStorage` (keyed by a fingerprint of loaded script URLs), enabling detection of server updates after a browser discards and restores a tab from cached HTML.
@@ -43,6 +44,7 @@
 - Fixed `c-datetime-picker` and `c-select` ignoring a passed `append-inner-icon`, and `c-datetime-picker` ignoring a passed `placeholder`. An empty `append-inner-icon` removes the icon.
 - Fixed `c-datetime-picker` with `openOn="icon"` dropping a passed `click:append-inner` listener.
 - Fixed the admin table's Create button showing when the app has no `coalesce-admin-item` route.
+- Fixed `c-admin-audit-log-page`'s Entity Type filter showing its label raised while empty.
 - Fixed a failed API call setting `wasSuccessful` before `message`.
 - Fixed readonly `c-select` showing a pointer cursor on its icon and preventing its selected item's text from being selected.
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.

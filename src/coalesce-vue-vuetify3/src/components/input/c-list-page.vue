@@ -26,12 +26,12 @@
       @update:model-value="list.$page = +$event"
     ></v-text-field>
     <span class="c-list-page--number text-no-wrap">{{
-      list.$effectivePage
+      list.$effectivePage.toLocaleString()
     }}</span>
     <span
       v-if="list.$load.pageCount !== -1"
       class="c-list-page--count text-no-wrap"
-      >of {{ list.$load.pageCount }}</span
+      >of {{ list.$load.pageCount?.toLocaleString() }}</span
     >
 
     <v-btn

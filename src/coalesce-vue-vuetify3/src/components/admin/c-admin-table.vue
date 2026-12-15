@@ -586,7 +586,10 @@ onMounted(() => {
   }
   // Centers the last row icon over the footer's next-page arrow, in both modes.
   .c-table .v-table tr td.c-admin-table--actions {
-    padding-inline-end: 8px;
+    padding-inline: 8px;
+  }
+  .c-table .v-table tr th:last-child {
+    padding-inline-start: 8px;
   }
 
   &.c-admin-surface--flat > .c-admin-table--chips {

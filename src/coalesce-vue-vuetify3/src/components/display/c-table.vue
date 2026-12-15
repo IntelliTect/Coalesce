@@ -93,6 +93,7 @@
                 :is="resolveAdminDisplayComponent(prop)"
                 v-else-if="admin"
                 class="c-table--clamp"
+                :class="{ 'c-table--clamp-long': isLongValue(item, prop) }"
                 :model="item"
                 :for="prop"
                 :model-value="(item as any)[prop.name]"
@@ -100,9 +101,20 @@
               <c-display
                 v-else
                 class="c-table--clamp"
+                :class="{ 'c-table--clamp-long': isLongValue(item, prop) }"
                 :model="item"
                 :for="prop"
               />
+              <div
+                v-if="
+                  isLongValue(item, prop) &&
+                  !(editable && !isPropReadOnly(prop, item))
+                "
+                class="c-table--clamp c-table--clamp-sizer"
+                aria-hidden="true"
+              >
+                {{ (item as any)[prop.name] }}
+              </div>
             </td>
             <slot
               name="item-append"
@@ -126,7 +138,12 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import { ListViewModel, ModelType, HiddenAreas } from "coalesce-vue";
+import {
+  ListViewModel,
+  ModelType,
+  HiddenAreas,
+  type Property,
+} from "coalesce-vue";
 import { VTable } from "vuetify/components";
 import { isPropReadOnly } from "../../util";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
@@ -186,11 +203,19 @@ function checkHorizontalScrollbar() {
   }
 }
 
+/** Long enough that the 48ch cap would cut it. */
+function isLongValue(item: any, prop: Property) {
+  const value = item[prop.name];
+  return prop.type == "string" && typeof value == "string" && value.length > 48;
+}
+
 // Clamped cells get their full text as a tooltip. Only titles set here are
 // removed again, so a title from a display component is left alone.
 function updateClampTitles() {
   cTable.value
-    ?.querySelectorAll<HTMLElement>(".c-table--clamp")
+    ?.querySelectorAll<HTMLElement>(
+      ".c-table--clamp:not(.c-table--clamp-sizer)",
+    )
     .forEach((el) => {
       const clamped =
         el.scrollHeight > el.clientHeight + 1 ||
@@ -317,6 +342,8 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     max-width: 150px;
   }
   &.c-table--editable .v-table tr {
+    // Editing must not change a row's height, so cells take their height from the row, not their inputs.
+    height: var(--v-table-row-height);
     td {
       padding: 0px 0px;
     }
@@ -355,10 +382,14 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       .v-switch {
         margin-left: 16px;
       }
+      .v-selection-control {
+        min-height: 0;
+      }
       // Plain fields keep top padding for a floating label; these cells have none.
       // The append icons below get the same padding, to stay level with the text.
       .v-field__input {
         padding: 4px 8px;
+        min-height: 0;
       }
       .v-field__append-inner {
         padding-top: 4px;
@@ -414,15 +445,35 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     }
     td:not(.c-admin-table--actions) > *:not(.v-input) {
       display: block;
-      padding: 10px 8px;
+      padding: 0 8px;
     }
-    // Margin, not padding: the clamp clips at its padding edge, which would show part of the next line.
     td.c-table--cell-readonly > .c-table--clamp {
       display: -webkit-box;
       -webkit-line-clamp: 1;
       line-clamp: 1;
-      padding: 0;
-      margin: 10px 8px;
+    }
+
+    // The table's outer edges keep read mode's 16px. Inside the field, so the whole cell stays clickable.
+    th:first-child {
+      padding-left: 16px;
+    }
+    th:last-child {
+      padding-right: 16px;
+    }
+    td:first-child {
+      .v-field__input,
+      > *:not(.v-input) {
+        padding-left: 16px;
+      }
+    }
+    td:last-child:not(.c-admin-table--actions) {
+      .v-field__input,
+      > *:not(.v-input) {
+        padding-right: 16px;
+      }
+      .v-field__append-inner {
+        padding-right: 14px;
+      }
     }
   }
 
@@ -458,6 +509,18 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     overflow: hidden;
     // Without a cap, one long unbreakable value widens its column without limit.
     max-width: 48ch;
+
+    // A long value fills its column. The hidden sizer beside it, capped like any other
+    // value, decides how wide the column is; containment keeps the long value out of that.
+    &.c-table--clamp-long {
+      max-width: none;
+      width: 100%;
+      contain: inline-size;
+    }
+    &.c-table--clamp-sizer {
+      height: 0;
+      visibility: hidden;
+    }
     overflow-wrap: break-word;
     // Inline and clipped, it would sit on the baseline with descender space below.
     vertical-align: top;

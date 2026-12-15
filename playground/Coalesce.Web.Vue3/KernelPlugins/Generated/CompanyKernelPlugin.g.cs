@@ -33,7 +33,7 @@ public class CompanyKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> conte
             if (!GeneratedForClassViewModel.SecurityInfo.IsReadAllowed(User)) return "Unauthorized.";
 
             var _dataSource = dataSourceFactory.GetDataSource<Coalesce.Domain.Company, Coalesce.Domain.Company>("DefaultSource");
-            var _dataSourceParams = new DataSourceParameters { DataSource = "DefaultSource" };
+            var _dataSourceParams = new DataSourceParameters { DataSource = "DefaultSource", Includes = "ai-get" };
             return await _dataSource.GetMappedItemAsync<CompanyResponse>(id, _dataSourceParams);
         });
     }
@@ -59,7 +59,7 @@ public class CompanyKernelPlugin(CrudContext<Coalesce.Domain.AppDbContext> conte
             var _dataSource = (Coalesce.Domain.Company.DefaultSource)dataSourceFactory.GetDataSource<Coalesce.Domain.Company, Coalesce.Domain.Company>("DefaultSource");
             MappingContext _mappingContext = new(context);
 
-            var _listParams = new ListParameters { DataSource = "DefaultSource", Search = search, Page = page, Fields = string.Join(',', fields), PageSize = 25 };
+            var _listParams = new ListParameters { DataSource = "DefaultSource", Search = search, Page = page, Fields = string.Join(',', fields), PageSize = 25, Includes = "ai-list" };
             if (countOnly)
             {
                 var result = await _dataSource.GetCountAsync(_listParams);

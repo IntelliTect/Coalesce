@@ -63,6 +63,7 @@
     />
     <c-admin-audit-log-page
       v-else-if="page == 'audit'"
+      :key="String(look.fillHeight)"
       type="AuditLog"
       class="pa-0"
       v-bind="pick(auditProps)"

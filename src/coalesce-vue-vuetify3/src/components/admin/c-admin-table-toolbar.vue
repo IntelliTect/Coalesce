@@ -126,6 +126,15 @@
                 v-else-if="part == 'page-arrows' || (part == 'page' && xs)"
                 class="c-admin-table-toolbar--page-arrows"
               >
+                <span
+                  v-if="part == 'page-arrows'"
+                  class="c-admin-table-toolbar--page-range"
+                  :class="{
+                    'c-admin-table-toolbar--page-range-pending':
+                      requestedRange.pending,
+                  }"
+                  >{{ requestedRange.text }}</span
+                >
                 <v-btn
                   icon="$prev"
                   size="small"
@@ -134,8 +143,10 @@
                   :disabled="!list.$hasPreviousPage"
                   @click="list.$previousPage()"
                 />
-                <span class="c-admin-table-toolbar--page-number">
-                  <template v-if="!xs">Page&nbsp;</template>
+                <span
+                  v-if="part == 'page'"
+                  class="c-admin-table-toolbar--page-number"
+                >
                   <span
                     :style="{
                       minWidth: String(list.$load.pageCount ?? 1).length + 'ch',
@@ -281,8 +292,8 @@ const namedLayouts: Record<"one-row" | "two-row", string[][]> = {
       "filter",
       "columns",
       "reload",
-      "page-arrows",
       "spacer",
+      "page-arrows",
       "range",
       "page",
       "page-size",
@@ -304,6 +315,25 @@ const phoneHiddenParts = [
   "divider",
 ];
 const { xs } = useDisplay();
+
+// The page being asked for, so the range moves on click instead of after the response.
+const requestedRange = computed(() => {
+  const list = props.list;
+  const total = list.$load.totalCount;
+  const page = list.$effectivePage;
+  const pageSize = list.$pageSize;
+  const pending = list.$load.page != page || list.$load.pageSize != pageSize;
+
+  if (total == 0 || total == null) return { text: "0–0 of 0", pending };
+
+  const n = (x: number) => x.toLocaleString();
+  const start = (page - 1) * pageSize + 1;
+  const end = total == -1 ? page * pageSize : Math.min(page * pageSize, total);
+  return {
+    text: `${n(start)}–${n(end)}` + (total == -1 ? "" : ` of ${n(total)}`),
+    pending,
+  };
+});
 
 /** Rows of parts, each split into a start group and a right-aligned end group after its last spacer. */
 const rows = computed(() => {
@@ -427,6 +457,17 @@ function tidy(row: string[]) {
   .c-admin-table-toolbar--page-arrows {
     display: flex;
     align-items: center;
+  }
+  .c-admin-table-toolbar--page-range {
+    font-size: 14px;
+    white-space: nowrap;
+    margin-inline-end: 4px;
+    opacity: 0.8;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 0.15s;
+  }
+  .c-admin-table-toolbar--page-range-pending {
+    opacity: 0.45;
   }
   .c-admin-table-toolbar--page-number {
     font-size: 14px;

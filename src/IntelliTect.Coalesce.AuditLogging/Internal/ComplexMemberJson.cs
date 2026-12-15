@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using System.Collections;
 using System.IO;
@@ -99,7 +100,7 @@ internal static class ComplexMemberJson
     private static void WriteClrObject(Utf8JsonWriter writer, IComplexType type, object instance)
     {
         writer.WriteStartObject();
-        foreach (var property in type.GetProperties())
+        foreach (var property in GetSerializedProperties(type))
         {
             writer.WritePropertyName(property.GetJsonPropertyName() ?? property.Name);
             WriteScalar(writer, property, property.GetGetter().GetClrValue(instance));
@@ -117,7 +118,7 @@ internal static class ComplexMemberJson
         var type = entry.Metadata.ComplexType;
 
         writer.WriteStartObject();
-        foreach (var property in type.GetProperties())
+        foreach (var property in GetSerializedProperties(type))
         {
             writer.WritePropertyName(property.GetJsonPropertyName() ?? property.Name);
             WriteScalar(writer, property, entry.Property(property).OriginalValue);
@@ -141,27 +142,19 @@ internal static class ComplexMemberJson
         writer.WriteEndObject();
     }
 
-    // Original values don't record a null complex property except as all-null members.
     private static bool IsOriginalNull(ComplexPropertyEntry entry)
     {
-        var type = entry.Metadata.ComplexType;
-        foreach (var property in type.GetProperties())
-        {
-            if (entry.Property(property).OriginalValue is not null) return false;
-        }
-        foreach (var complex in type.GetComplexProperties())
-        {
-            if (complex.IsCollection)
-            {
-                if (entry.EntityEntry.OriginalValues[complex] is not null) return false;
-            }
-            else if (!IsOriginalNull(entry.ComplexProperty(complex)))
-            {
-                return false;
-            }
-        }
-        return true;
+        // EF keeps the original instance of a nullable complex property only internally.
+        // It is the same reference as the current instance unless it was replaced,
+        // so it can tell null from non-null but its contents may have been edited.
+#pragma warning disable EF1001 // Internal EF Core API usage.
+        return entry.EntityEntry.GetInfrastructure().GetOriginalValue(entry.Metadata) is null;
+#pragma warning restore EF1001 // Internal EF Core API usage.
     }
+
+    // Shadow properties, such as the discriminator of an optional table-split complex type, have no CLR member.
+    private static System.Collections.Generic.IEnumerable<IProperty> GetSerializedProperties(IComplexType type)
+        => type.GetProperties().Where(p => !p.IsShadowProperty());
 
     private static void WriteScalar(Utf8JsonWriter writer, IProperty property, object? value)
     {

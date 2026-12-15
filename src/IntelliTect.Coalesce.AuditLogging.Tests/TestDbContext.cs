@@ -36,6 +36,9 @@ internal class TestDbContext : DbContext, IAuditLogDbContext<TestAuditLog>
             });
             b.ComplexProperty(x => x.Shipping, cb => cb.ToJson());
             b.ComplexProperty(x => x.Billing);
+            b.ComplexProperty(x => x.Remit, cb => cb.ToJson());
+            b.ComplexProperty(x => x.Discount, cb => cb.ComplexProperty(d => d.Approval, a => a.HasDiscriminator()));
+            b.ComplexProperty(x => x.JsonDiscount, cb => cb.ToJson());
         });
     }
 }
@@ -110,6 +113,24 @@ class Invoice
     public InvoiceAddress Shipping { get; set; } = new();
 
     public InvoiceAddress Billing { get; set; } = new();
+
+    public InvoiceAddress? Remit { get; set; }
+
+    public InvoiceDiscount? Discount { get; set; }
+
+    public InvoiceDiscount? JsonDiscount { get; set; }
+}
+
+class InvoiceDiscount
+{
+    public decimal Percent { get; set; }
+    public string? Reason { get; set; }
+    public InvoiceApproval? Approval { get; set; }
+}
+
+class InvoiceApproval
+{
+    public string? By { get; set; }
 }
 
 class InvoiceLine

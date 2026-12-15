@@ -203,6 +203,153 @@ public class ComplexPropertyAuditTests : IDisposable
     }
 
     [Test]
+    public async Task Nullable_NullIsOmittedOnAdd()
+    {
+        using var db = BuildDbContext();
+
+        db.Add(NewInvoice());
+        db.SaveChanges();
+
+        await Assert.That(db.AuditLogProperties.Where(p => p.PropertyName == nameof(Invoice.Remit) || p.PropertyName == nameof(Invoice.Discount))).IsEmpty();
+    }
+
+    [Test]
+    public async Task Nullable_NullToValueAndBack()
+    {
+        using var db = BuildDbContext();
+        var invoice = NewInvoice();
+        db.Add(invoice);
+        db.SaveChanges();
+
+        invoice.Remit = new() { City = "Boise" };
+        invoice.Discount = new() { Percent = 10m, Reason = "Loyal" };
+        db.SaveChanges();
+
+        invoice.Remit = null;
+        invoice.Discount = null;
+        db.SaveChanges();
+
+        var logs = db.AuditLogs
+            .Include(l => l.Properties)
+            .Where(l => l.State == AuditEntryState.EntityModified)
+            .OrderBy(l => l.Id)
+            .ToList();
+        await Assert.That(logs.Count).IsEqualTo(2);
+
+        var remit1 = logs[0].Properties!.Single(p => p.PropertyName == nameof(Invoice.Remit));
+        await Assert.That(remit1.OldValue).IsNull();
+        await Assert.That(remit1.NewValue).IsEqualTo("""{"City":"Boise"}""");
+        var discount1 = logs[0].Properties!.Single(p => p.PropertyName == nameof(Invoice.Discount));
+        await Assert.That(discount1.OldValue).IsNull();
+        await Assert.That(discount1.NewValue).IsEqualTo("""{"Percent":"10.0","Reason":"Loyal","Approval":null}""");
+
+        var remit2 = logs[1].Properties!.Single(p => p.PropertyName == nameof(Invoice.Remit));
+        await Assert.That(remit2.OldValue).IsEqualTo("""{"City":"Boise"}""");
+        await Assert.That(remit2.NewValue).IsNull();
+        var discount2 = logs[1].Properties!.Single(p => p.PropertyName == nameof(Invoice.Discount));
+        await Assert.That(discount2.OldValue).IsEqualTo("""{"Percent":"10.0","Reason":"Loyal","Approval":null}""");
+        await Assert.That(discount2.NewValue).IsNull();
+    }
+
+    [Test]
+    public async Task Nullable_InstanceWithAllNullMembersIsNotNull()
+    {
+        using (var setup = BuildDbContext())
+        {
+            var invoice = NewInvoice();
+            invoice.Remit = new() { City = null };
+            setup.Add(invoice);
+            setup.SaveChanges();
+        }
+
+        using var db = BuildDbContext();
+        var loaded = db.Invoices.Single();
+        await Assert.That(loaded.Remit).IsNotNull();
+
+        loaded.Remit!.City = "Boise";
+        db.SaveChanges();
+
+        var prop = await Assert.That(db.AuditLogs.Include(l => l.Properties).Where(l => l.State == AuditEntryState.EntityModified).SelectMany(l => l.Properties!)).HasSingleItem();
+        await Assert.That(prop.PropertyName).IsEqualTo(nameof(Invoice.Remit));
+        await Assert.That(prop.OldValue).IsEqualTo("""{"City":null}""");
+        await Assert.That(prop.NewValue).IsEqualTo("""{"City":"Boise"}""");
+    }
+
+    [Test]
+    public async Task Nullable_DeletedWithNullAndNonNull()
+    {
+        using (var setup = BuildDbContext())
+        {
+            var invoice = NewInvoice();
+            invoice.Discount = new() { Percent = 5m };
+            setup.Add(invoice);
+            setup.SaveChanges();
+        }
+
+        using var db = BuildDbContext();
+        db.Remove(db.Invoices.Single());
+        db.SaveChanges();
+
+        var log = await Assert.That(db.AuditLogs.Include(l => l.Properties).Where(l => l.State == AuditEntryState.EntityDeleted)).HasSingleItem();
+        await Assert.That(log.Properties!.Where(p => p.PropertyName == nameof(Invoice.Remit))).IsEmpty();
+        var discount = log.Properties!.Single(p => p.PropertyName == nameof(Invoice.Discount));
+        await Assert.That(discount.OldValue).IsEqualTo("""{"Percent":"5.0","Reason":null,"Approval":null}""");
+    }
+
+    [Test]
+    [Arguments(nameof(Invoice.Discount))]
+    [Arguments(nameof(Invoice.JsonDiscount))]
+    public async Task Nullable_Nested(string member)
+    {
+        InvoiceDiscount Get(Invoice i) => member == nameof(Invoice.Discount) ? i.Discount! : i.JsonDiscount!;
+
+        using (var setup = BuildDbContext())
+        {
+            var invoice = NewInvoice();
+            invoice.Discount = new() { Percent = 5m };
+            invoice.JsonDiscount = new() { Percent = 5m };
+            setup.Add(invoice);
+            setup.SaveChanges();
+        }
+
+        using var db = BuildDbContext();
+        var loaded = db.Invoices.Single();
+        await Assert.That(Get(loaded).Approval).IsNull();
+
+        // null -> instance with all-null members
+        Get(loaded).Approval = new() { By = null };
+        db.SaveChanges();
+        // all-null members -> value
+        Get(loaded).Approval!.By = "Ann";
+        db.SaveChanges();
+        // value -> null
+        Get(loaded).Approval = null;
+        db.SaveChanges();
+
+        var props = db.AuditLogs
+            .Include(l => l.Properties)
+            .Where(l => l.State == AuditEntryState.EntityModified)
+            .OrderBy(l => l.Id)
+            .AsEnumerable()
+            .Select(l => l.Properties!.Single(p => p.PropertyName == member))
+            .ToList();
+
+        const string none = """{"Percent":"5.0","Reason":null,"Approval":null}""";
+        const string empty = """{"Percent":"5.0","Reason":null,"Approval":{"By":null}}""";
+        const string ann = """{"Percent":"5.0","Reason":null,"Approval":{"By":"Ann"}}""";
+
+        await Assert.That(props.Select(p => $"{p.OldValue} -> {p.NewValue}")).IsEquivalentTo(
+            [$"{none} -> {empty}", $"{empty} -> {ann}", $"{ann} -> {none}"],
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+
+        if (member == nameof(Invoice.JsonDiscount))
+        {
+            await Assert.That(props[1].NewValue).IsNotNull();
+            await Assert.That(props[2].NewValue).IsEqualTo(ReadColumn(nameof(Invoice.JsonDiscount)));
+        }
+    }
+
+    [Test]
     public async Task ExcludeProperty_AppliesToComplexMembers()
     {
         using var db = BuildDbContext(c => c.ExcludeProperty<Invoice>(x => new { x.Lines, x.Billing }));

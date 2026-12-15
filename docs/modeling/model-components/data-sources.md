@@ -286,6 +286,10 @@ Allows for explicitly specifying the [Include Tree](/concepts/include-tree.md) t
 
 Called by other methods in the standard data source to determine whether or not EF Core async methods will be used to evaluate queries. This may be globally disabled when bugs like https://github.com/dotnet/SqlClient/issues/593 are present in EF Core.
 
+<Prop def="CancellationToken GetEffectiveCancellationToken(IDataSourceParameters parameters)" />
+
+Returns the cancellation token passed to the EF Core queries the data source runs. Defaults to `CancellationToken`, which is canceled when the client aborts the request. Override to return `CancellationToken.None` to let queries finish regardless.
+
 <Prop def="IQueryable<T> ApplyListFiltering(IQueryable<T> query, IFilterParameters parameters)" />
 
 A simple wrapper that calls `ApplyListPropertyFilters` and `ApplyListSearchTerm`.

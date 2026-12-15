@@ -22,7 +22,14 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from "vue";
+import {
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useId,
+  useTemplateRef,
+} from "vue";
 
 defineOptions({
   name: "c-clamp",
@@ -54,8 +61,10 @@ function check() {
 }
 
 function onClick() {
-  if (props.expand) expanded.value = !expanded.value;
-  else emit("more");
+  if (!props.expand) return emit("more");
+  expanded.value = !expanded.value;
+  // ResizeObserver waits for the next rendered frame, so collapsing rechecks right away.
+  nextTick(check);
 }
 
 // New content can overflow without changing the clamped box's size, so watch both.

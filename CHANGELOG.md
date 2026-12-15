@@ -87,7 +87,7 @@
 - The GitHub Actions workflow and Azure Pipelines definition restore, build, test and publish with `--runtime linux-x64`, so their build output, deployment artifacts and container images only carry Linux x64 native libraries.
 - `ASPNETCORE_WEBROOT` is set in the web project's `launchSettings.json` instead of `WebRootPath` in `Program.cs`, so `--webroot` can override it.
 - `tsconfig.node.json` sets `rewriteRelativeImportExtensions`, so `vite.config.ts` can import relative files with a `.ts` extension as Vite's `configLoader: 'native'` requires.
-- With Microsoft auth, `web.config` raises IIS's `maxQueryString` to 4096, since Entra auth codes can push the `/signin-microsoft` query past the 2048 default.
+- `web.config` raises IIS's `maxQueryString` to 4096, since Entra auth codes can push the `/signin-microsoft` query past the 2048 default.
 - Fixed projects created with AI Chat but without Hangfire failing to build.
 - Fixed several passkey bugs: `RenamePasskey`/`DeletePasskey` returning HTTP 500 for a null `credentialId`, the "Add a new passkey" button showing on unsupported browsers, browsers lacking `PublicKeyCredential.toJSON` being treated as supported, a stale passkey credential overriding a password or code sign-in after navigating back to `/SignIn`, and an expired passkey sign-in request silently reloading `/SignIn`.
 

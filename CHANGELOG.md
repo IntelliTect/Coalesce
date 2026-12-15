@@ -63,6 +63,7 @@
 - Generated `[AITool]` and `[SemanticKernel]` functions set the includes string: `ai-list` for list functions, and `ai-get` for get, save and delete. A list function's description names the properties it leaves out that get returns. Results leave out null properties.
 - Added `KnownIncludes`, with constants for the includes strings that Coalesce sets or gives a special meaning.
 - `[DtoIncludes]` and `[DtoExcludes]` take each content view as a separate constructor argument, as well as a comma-delimited string.
+- Standard data sources now cancel their queries when the client aborts the request. Override `GetEffectiveCancellationToken` to return `CancellationToken.None` to keep queries running.
 - Fixed generated DTO `MapToModelOrNew` mapping a polymorphic property onto an existing instance of the wrong concrete type. It now constructs a new instance of the correct type when the incoming type differs from the existing one, while continuing to update in place when the types match.
 - Fixed bulk saves running every delete after every save, which caused unique index violations when an entity was deleted and replaced by a new one with the same unique values. Deletes now run before saves unless a saved type has a foreign key to the deleted type.
 - Fixed generated controllers throwing `ArgumentNullException` when an optional collection method parameter with a default value is omitted by the client.

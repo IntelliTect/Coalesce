@@ -209,66 +209,30 @@
                         <td
                           class="c-audit-logs--property-value c-audit-logs--property-old"
                         >
-                          <div class="c-audit-logs--property-value-clamp">
-                            <div
-                              v-observe-overflow
-                              :data-value-key="prop.id + '-old'"
-                              class="c-audit-logs--property-value-preview"
-                              :class="{
-                                'c-audit-logs--property-value-preview--overflowing':
-                                  overflowingValues.has(prop.id + '-old'),
-                              }"
-                            >
-                              {{ prop.oldValue }}
+                          <c-clamp @more="showValues(auditLog, prop)">
+                            {{ prop.oldValue }}
 
-                              <span
-                                v-if="prop.oldValueDescription"
-                                class="c-audit-logs--property-value-desc text-grey"
-                              >
-                                ({{ prop.oldValueDescription }})
-                              </span>
-                            </div>
-                            <button
-                              v-if="overflowingValues.has(prop.id + '-old')"
-                              type="button"
-                              class="c-audit-logs--property-value-more"
-                              @click="showValues(auditLog, prop)"
+                            <span
+                              v-if="prop.oldValueDescription"
+                              class="c-audit-logs--property-value-desc text-grey"
                             >
-                              Show more
-                            </button>
-                          </div>
+                              ({{ prop.oldValueDescription }})
+                            </span>
+                          </c-clamp>
                         </td>
                         <td
                           class="c-audit-logs--property-value c-audit-logs--property-new"
                         >
-                          <div class="c-audit-logs--property-value-clamp">
-                            <div
-                              v-observe-overflow
-                              :data-value-key="prop.id + '-new'"
-                              class="c-audit-logs--property-value-preview"
-                              :class="{
-                                'c-audit-logs--property-value-preview--overflowing':
-                                  overflowingValues.has(prop.id + '-new'),
-                              }"
-                            >
-                              {{ prop.newValue }}
+                          <c-clamp @more="showValues(auditLog, prop)">
+                            {{ prop.newValue }}
 
-                              <span
-                                v-if="prop.newValueDescription"
-                                class="c-audit-logs--property-value-desc text-grey"
-                              >
-                                ({{ prop.newValueDescription }})
-                              </span>
-                            </div>
-                            <button
-                              v-if="overflowingValues.has(prop.id + '-new')"
-                              type="button"
-                              class="c-audit-logs--property-value-more"
-                              @click="showValues(auditLog, prop)"
+                            <span
+                              v-if="prop.newValueDescription"
+                              class="c-audit-logs--property-value-desc text-grey"
                             >
-                              Show more
-                            </button>
-                          </div>
+                              ({{ prop.newValueDescription }})
+                            </span>
+                          </c-clamp>
                         </td>
                       </tr>
                     </tbody>
@@ -320,15 +284,7 @@
 </template>
 
 <script setup lang="ts">
-import {
-  computed,
-  onBeforeUnmount,
-  reactive,
-  ref,
-  shallowRef,
-  toRaw,
-  type Directive,
-} from "vue";
+import { computed, reactive, ref, shallowRef, toRaw } from "vue";
 import {
   adminSurface,
   useAdminDefaults,
@@ -339,6 +295,7 @@ import {
 import CAdminPageHeader from "./c-admin-page-header.vue";
 import CAdminTableToolbar from "./c-admin-table-toolbar.vue";
 import CAdminDialogHeader from "./c-admin-dialog-header.vue";
+import CClamp from "../display/c-clamp.vue";
 import { isShownAsNavigation } from "./util";
 import { differenceInMilliseconds } from "date-fns";
 import {
@@ -509,26 +466,6 @@ function showValues(log: AuditLogBase, prop: AuditLogProperty) {
   valuesDialog.value = true;
 }
 
-const overflowingValues = reactive(new Set<string>());
-
-const overflowObserver = new ResizeObserver((entries) => {
-  for (const { target } of entries) {
-    const el = target as HTMLElement;
-    const key = el.dataset.valueKey!;
-    if (el.scrollHeight > el.clientHeight) overflowingValues.add(key);
-    else overflowingValues.delete(key);
-  }
-});
-onBeforeUnmount(() => overflowObserver.disconnect());
-
-const vObserveOverflow: Directive<HTMLElement> = {
-  mounted: (el) => overflowObserver.observe(el),
-  beforeUnmount: (el) => {
-    overflowObserver.unobserve(el);
-    overflowingValues.delete(el.dataset.valueKey!);
-  },
-};
-
 const filter = (listVm.$params.filter = reactive({
   type: "",
   keyValue: "",
@@ -678,50 +615,6 @@ defineExpose({
     overflow: auto;
     min-width: 100px;
   }
-  .c-audit-logs--property-value-clamp {
-    position: relative;
-  }
-  .c-audit-logs--property-value-preview {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
-  }
-  // Fades the end of the last line under Show more, whatever the background.
-  .c-audit-logs--property-value-preview--overflowing {
-    mask-image:
-      linear-gradient(#000, #000),
-      linear-gradient(
-        to right,
-        #000 calc(100% - 7em),
-        transparent calc(100% - 5em)
-      );
-    mask-size:
-      100% calc(100% - 1lh),
-      100% 1lh;
-    mask-position: top, bottom;
-    mask-repeat: no-repeat;
-  }
-  .c-audit-logs--property-value-more {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    line-height: 1lh;
-    color: LinkText;
-    background: none;
-    border: none;
-    font: inherit;
-    padding: 0;
-    // The cell keeps whitespace for the values; here it would indent the text by a space.
-    white-space: normal;
-    cursor: pointer;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-
   th,
   td {
     padding: 1px 6px;

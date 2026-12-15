@@ -59,9 +59,7 @@
                 'prop-' + prop.name,
                 'c-table--type-' + prop.type,
                 prop.type == 'date' && 'c-table--date-' + prop.dateKind,
-                prop.type == 'string' &&
-                  prop.subtype == 'multiline' &&
-                  'c-table--multiline',
+                isMultiline(prop) && 'c-table--multiline',
                 editable &&
                   (isPropReadOnly(prop, item)
                     ? 'c-table--cell-readonly'
@@ -92,6 +90,14 @@
                 />
               </component>
 
+              <c-clamp v-else-if="isMultiline(prop)" expand>
+                <component
+                  :is="admin ? resolveAdminDisplayComponent(prop) : CDisplay"
+                  :model="item"
+                  :for="prop"
+                  :model-value="(item as any)[prop.name]"
+                />
+              </c-clamp>
               <component
                 :is="resolveAdminDisplayComponent(prop)"
                 v-else-if="admin"
@@ -129,12 +135,18 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import { ListViewModel, ModelType, HiddenAreas } from "coalesce-vue";
+import {
+  ListViewModel,
+  ModelType,
+  HiddenAreas,
+  type Property,
+} from "coalesce-vue";
 import { VTable } from "vuetify/components";
 import { isPropReadOnly } from "../../util";
 import { useAdminOverrides } from "../../composables/useAdminOverrides";
 import CInput from "../input/c-input.vue";
 import CDisplay from "./c-display.vue";
+import CClamp from "./c-clamp.vue";
 import type { TableHeader } from "../../util";
 
 const props = defineProps<{
@@ -247,6 +259,10 @@ onUnmounted(() => {
 });
 
 const metadata = computed((): ModelType => props.list.$metadata);
+
+function isMultiline(prop: Property) {
+  return prop.type == "string" && prop.subtype == "multiline";
+}
 
 const effectiveProps = computed(() => {
   if (props.props?.length) {
@@ -425,10 +441,14 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       display: block;
       padding: 0 8px;
     }
+    // Read-only cells keep to one line whatever --c-table-lines says, so editing never makes a row taller.
     td.c-table--cell-readonly > .c-table--clamp {
       display: -webkit-box;
       -webkit-line-clamp: 1;
       line-clamp: 1;
+    }
+    td.c-table--cell-readonly > .c-clamp {
+      --c-clamp-lines: 1;
     }
 
     // The table's outer edges keep read mode's 16px. Inside the field, so the whole cell stays clickable.
@@ -479,11 +499,14 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
     }
   }
 
+  .c-clamp {
+    --c-clamp-lines: var(--c-table-lines, 3);
+  }
   .c-table--clamp {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: var(--c-table-lines, 3);
+    line-clamp: var(--c-table-lines, 3);
     overflow: hidden;
     // Without a cap, one long unbreakable value widens its column without limit.
     max-width: 48ch;
@@ -496,7 +519,7 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
   // Multiline text takes the width the table has to spare; other columns keep their natural widths.
   td.c-table--multiline.c-table--type-string {
     width: 100%;
-    > .c-table--clamp {
+    > .c-clamp {
       max-width: none;
       // Breaking anywhere keeps one long word from widening the column; the minimum keeps it readable when space is short.
       overflow-wrap: anywhere;

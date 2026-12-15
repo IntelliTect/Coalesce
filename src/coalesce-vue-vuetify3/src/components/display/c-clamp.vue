@@ -1,0 +1,119 @@
+<template>
+  <div class="c-clamp" :class="{ 'c-clamp--expanded': expanded }">
+    <div
+      ref="preview"
+      class="c-clamp--preview"
+      :class="{ 'c-clamp--preview-overflowing': overflowing && !expanded }"
+    >
+      <slot />
+    </div>
+    <button
+      v-if="overflowing || expanded"
+      type="button"
+      class="c-clamp--more"
+      @click.stop="onClick"
+    >
+      {{ expanded ? "Show less" : "Show more" }}
+    </button>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+
+defineOptions({
+  name: "c-clamp",
+});
+
+const props = withDefaults(
+  defineProps<{
+    /** Show more unclamps the content in place, instead of only emitting `more`. */
+    expand?: boolean;
+  }>(),
+  { expand: false },
+);
+
+const emit = defineEmits<{
+  /** Show more was clicked. */
+  more: [];
+}>();
+
+const preview = useTemplateRef("preview");
+const overflowing = ref(false);
+const expanded = ref(false);
+
+function check() {
+  const el = preview.value;
+  if (el && !expanded.value) {
+    overflowing.value = el.scrollHeight > el.clientHeight + 1;
+  }
+}
+
+function onClick() {
+  if (props.expand) expanded.value = !expanded.value;
+  else emit("more");
+}
+
+const observer = new ResizeObserver(check);
+onMounted(() => {
+  if (preview.value) observer.observe(preview.value);
+  check();
+});
+onBeforeUnmount(() => observer.disconnect());
+</script>
+
+<style lang="scss">
+.c-clamp {
+  position: relative;
+}
+// Lines shown come from --c-clamp-lines, so a parent's CSS can set them.
+.c-clamp--preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--c-clamp-lines, 3);
+  line-clamp: var(--c-clamp-lines, 3);
+  overflow: hidden;
+}
+.c-clamp--expanded > .c-clamp--preview {
+  display: block;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+}
+// Fades the end of the last line under Show more, whatever the background.
+.c-clamp--preview-overflowing {
+  mask-image:
+    linear-gradient(#000, #000),
+    linear-gradient(
+      to right,
+      #000 calc(100% - 7em),
+      transparent calc(100% - 5em)
+    );
+  mask-size:
+    100% calc(100% - 1lh),
+    100% 1lh;
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+}
+.c-clamp--more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  line-height: 1lh;
+  color: LinkText;
+  background: none;
+  border: none;
+  font: inherit;
+  padding: 0;
+  // Content often keeps its whitespace; here it would indent the label.
+  white-space: normal;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+// Expanded, Show less sits on its own line below the text.
+.c-clamp--expanded > .c-clamp--more {
+  position: static;
+}
+</style>

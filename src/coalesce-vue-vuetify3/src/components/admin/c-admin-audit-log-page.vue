@@ -49,9 +49,9 @@
                 "
                 label="Entity Type"
                 class="c-audit-logs--filter-type"
-                @update:model-value="filter.type = $event ?? ''"
                 :clearable="!!filter.type"
                 :list-props="{ density: 'compact' }"
+                @update:model-value="filter.type = $event ?? ''"
                 @click:clear="$nextTick(() => delete filter.type)"
               />
 

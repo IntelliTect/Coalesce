@@ -12,6 +12,19 @@ const plainDate = props.systemDateOnly;
 const plainTime = props.systemTimeOnly;
 const plainDateTime = props.dateTime;
 const instant = props.dateTimeOffset;
+const dateOnlyViaAttribute = props.dateOnlyViaAttribute;
+
+/** Runs `fn` with the runtime's time zone set to `zone`. */
+async function inTimeZone(zone: string, fn: () => Promise<void>) {
+  const originalTZ = process.env.TZ;
+  process.env.TZ = zone;
+  try {
+    await fn();
+  } finally {
+    if (originalTZ === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTZ;
+  }
+}
 
 describe("CDatetimePicker with Temporal values", () => {
   test("model binding: sets a Temporal value on the ViewModel", async () => {
@@ -78,6 +91,17 @@ describe("CDatetimePicker with Temporal values", () => {
         model={vm}
         for="systemDateOnly"
         rules={[(v: Temporal.PlainDate | null | undefined) => !!v]}
+      />
+    );
+
+    // With a model, the metadata decides the emitted type, not dateKind.
+    () => (
+      <CDatetimePicker
+        model={vm}
+        for="dateTime"
+        dateKind="plainDate"
+        //@ts-expect-error may not be a PlainDate
+        onUpdate:modelValue={(v) => v?.dayOfWeek}
       />
     );
 
@@ -372,6 +396,62 @@ describe("CDatetimePicker with Temporal values: time picker, native, step, DST",
     await delay(1);
     expect(value.value.toString()).toBe("10:00:00.0000001");
   });
+
+  test("a day picked for an empty date-only PlainDateTime gets midnight", async () => {
+    const value = ref<any>(null);
+    const wrapper = mountApp(() => (
+      <CDatetimePicker
+        for={dateOnlyViaAttribute}
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v)}
+      />
+    )).findComponent(CDatetimePicker);
+
+    const overlay = await openMenu(wrapper);
+    await overlay
+      .findAll(
+        ".v-date-picker-month__day:not(.v-date-picker-month__day--adjacent) button",
+      )
+      .find((b) => b.text() == "15")!
+      .trigger("click");
+    await delay(1);
+    expect(value.value.toString()).toMatch(/-15T00:00:00$/);
+  });
+
+  test("instant: step rounds in the default time zone", async () => {
+    setDefaultTimeZone("Asia/Kolkata");
+    const value = ref<any>(null);
+    const wrapper = mount(() => (
+      <CDatetimePicker
+        for={instant}
+        step={60}
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v)}
+      />
+    ));
+    await wrapper.find("input").setValue("1/10/2024 10:10 AM");
+    await delay(1);
+    // 10:00 AM IST.
+    expect(value.value.toString()).toBe("2024-01-10T04:30:00Z");
+  });
+
+  test("instant: allowedDates gets the day in the default time zone", () =>
+    inTimeZone("UTC", async () => {
+      setDefaultTimeZone("Asia/Tokyo");
+      const value = ref<any>(null);
+      const wrapper = mount(() => (
+        <CDatetimePicker
+          for={instant}
+          allowedDates={(d) => d.getDate() == 10}
+          modelValue={value.value}
+          onUpdate:modelValue={(v) => (value.value = v)}
+        />
+      ));
+      // 8:00 AM in Tokyo is 11 PM the day before in UTC.
+      await wrapper.find("input").setValue("1/10/2024 8:00 AM");
+      await delay(1);
+      expect(value.value?.toString()).toBe("2024-01-09T23:00:00Z");
+    }));
 
   test("step rounds a PlainTime", async () => {
     const value = ref<any>(null);

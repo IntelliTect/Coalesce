@@ -72,6 +72,32 @@ public class TemporalUiTests(UiTestHost host)
     }, TimeZone);
 
     [Test, Browsers]
+    public Task AdminEditor_KeepsAWallClockTimeInTheDstGap(string browser) => host.WithPageAsync(browser, async page =>
+    {
+        var id = RowId(browser) + 200;
+        await SeedAsync(new ComplexModel
+        {
+            ComplexModelId = id,
+            Name = "dst gap",
+            SingleTestId = 1,
+            StringEnum = StringSerializedEnum.FirstValue,
+            NonNullNonZeroInt = 1,
+            DateTime = new DateTime(2024, 3, 9, 12, 0, 0),
+        });
+
+        await page.GotoAsync($"/temporal/admin/ComplexModel/item/{id}");
+        await Expect(Field(page, "dateTime")).ToHaveValueAsync("3/9/2024 12:00 PM");
+
+        // 2:30 AM on 2024-03-10 doesn't exist in America/Denver. The 24-hour form goes through the fallback parser.
+        await TypeAsync(page, "dateTime", "3/10/2024 02:30");
+
+        await WaitForAsync(() => FindAsync(id), m => m.DateTime == new DateTime(2024, 3, 10, 2, 30, 0));
+
+        await page.ReloadAsync();
+        await Expect(Field(page, "dateTime")).ToHaveValueAsync("3/10/2024 2:30 AM");
+    }, TimeZone);
+
+    [Test, Browsers]
     public Task AdminEditor_LoadsByPlainDateKey(string browser) => host.WithPageAsync(browser, async page =>
     {
         var key = new DateOnly(2030, 1, RowId(browser) - 100);

@@ -171,10 +171,14 @@ type InheritedSlots = {
     TModel extends Model | AnyArgCaller | undefined,
     TKind extends DateKind | TemporalTypeDiscriminator | null | undefined =
       undefined,
-    TValue extends TKind extends TemporalTypeDiscriminator
-      ? TemporalTypeMap[TKind]
-      : Date | AnyTemporal = TKind extends TemporalTypeDiscriminator
-      ? TemporalTypeMap[TKind]
+    TValue extends undefined extends TModel
+      ? TKind extends TemporalTypeDiscriminator
+        ? TemporalTypeMap[TKind]
+        : Date | AnyTemporal
+      : Date | AnyTemporal = undefined extends TModel
+      ? TKind extends TemporalTypeDiscriminator
+        ? TemporalTypeMap[TKind]
+        : Date | AnyTemporal
       : Date | AnyTemporal
   "
 >
@@ -195,6 +199,7 @@ import {
   endOfDay,
   startOfHour,
   addDays,
+  addMinutes,
 } from "date-fns";
 import { format, toZonedTime, fromZonedTime } from "date-fns-tz";
 import {
@@ -587,7 +592,7 @@ const showTime = computed(() => {
 
 function createDefaultDate() {
   const date = toDate(new Date())!;
-  if (props.dateKind == "date") {
+  if (internalDateKind.value == "date") {
     const zone = internalTimeZone.value;
     if (!zone) return startOfDay(date);
 
@@ -758,7 +763,9 @@ function emitInput(value: Date | null) {
       // since there's no logic we can apply to clamp the date to a valid date.
 
       // The same local Date that Vuetify's date picker checks.
-      const local = toLocalDate(value)!;
+      const local = internalTimeZone.value
+        ? toZonedTime(value, internalTimeZone.value)
+        : toLocalDate(value)!;
       if (
         Array.isArray(props.allowedDates) &&
         !props.allowedDates.some(
@@ -788,16 +795,21 @@ function emitInput(value: Date | null) {
     }
 
     if (props.step) {
-      const stepMs = props.step * 60 * 1000;
-      let newTime = Math.round(value.valueOf() / stepMs) * stepMs;
+      // Round the wall-clock time the user sees, in internalTimeZone if there is one.
+      const step = props.step;
+      const zone = internalTimeZone.value;
+      const wall = roundToStep(zone ? toZonedTime(value, zone) : value, step);
+      const fromWall = (d: Date) => (zone ? fromZonedTime(d, zone) : d);
 
+      let rounded = fromWall(wall);
       // Applying step rounding may have taken us outside min/max,
       // so shift by one step to bring us within bounds.
-      if (max && newTime > max.valueOf()) newTime -= stepMs;
-      else if (min && newTime < min.valueOf()) newTime += stepMs;
-
-      // Keeps a WallClockDate a WallClockDate.
-      value = new (value.constructor as DateConstructor)(newTime);
+      if (max && rounded.valueOf() > max.valueOf()) {
+        rounded = fromWall(addMinutes(wall, -step));
+      } else if (min && rounded.valueOf() < min.valueOf()) {
+        rounded = fromWall(addMinutes(wall, step));
+      }
+      value = rounded;
     }
   }
 
@@ -814,6 +826,19 @@ function emitInput(value: Date | null) {
   if (modelValue.value != output) {
     modelValue.value = output as TValue | null;
   }
+}
+
+/** Rounds the local fields of a date to the nearest multiple of `step` minutes since midnight. */
+function roundToStep(date: Date, step: number) {
+  const minutes =
+    date.getHours() * 60 +
+    date.getMinutes() +
+    date.getSeconds() / 60 +
+    date.getMilliseconds() / 60000;
+  // Copying with the constructor keeps a WallClockDate a WallClockDate.
+  const result = new (date.constructor as DateConstructor)(date);
+  result.setHours(0, Math.round(minutes / step) * step, 0, 0);
+  return result;
 }
 
 /**

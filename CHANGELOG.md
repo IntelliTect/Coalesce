@@ -53,6 +53,12 @@
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.
 - Fixed ViewModels throwing "Attempted to load a X ViewModel with a X object" after Vite HMR re-evaluates generated metadata.
 - Fixed `MetadataToModelType<any>` causing TS2589 ("Type instantiation is excessively deep"), which could show up in code using `c-select`.
+- Fixed `c-datetime-picker` with `native` reading a typed value in the browser's time zone instead of its `timeZone`.
+- Fixed `c-datetime-picker`'s `allowedDates` rejecting every date when given an array, and checking a different day than the calendar shows for a value with a time zone.
+- Fixed `c-datetime-picker`'s `step` rounding in UTC, which gave the wrong minute in time zones whose offset isn't a whole number of hours.
+- Fixed `c-datetime-picker` giving a day picked for an empty date-only field the current hour instead of midnight.
+- Fixed reloading a collection replacing its ViewModels, and losing their unsaved changes, when the primary key is a `Date`.
+- Fixed `c-select` with `multiple` emitting `Date` keys as ISO strings.
 
 ## Backend
 - Added .NET 11 target. The `net11.0` assemblies are compiled with runtime async (`<Features>runtime-async=on</Features>`).

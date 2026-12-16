@@ -41,6 +41,15 @@ describe("CDatetimePicker with Temporal values", () => {
     //@ts-expect-error not a Temporal type
     () => <CDatetimePicker modelValue={null} temporalType="duration" />;
 
+    // A rule typed for the bound Temporal type.
+    () => (
+      <CDatetimePicker
+        model={vm}
+        for="systemDateOnly"
+        rules={[(v: Temporal.PlainDate | null | undefined) => !!v]}
+      />
+    );
+
     // A Date binding only gets Dates back.
     const dateRef = ref<Date | null>(null);
     () => (
@@ -318,6 +327,21 @@ describe("CDatetimePicker with Temporal values: time picker, native, step, DST",
     expect(value.value.toString()).toBe("10:00:00");
   });
 
+  test("clamps to a PlainTime min at full precision", async () => {
+    const value = ref<any>(null);
+    const wrapper = mount(() => (
+      <CDatetimePicker
+        for={plainTime}
+        min={Temporal.PlainTime.from("10:00:00.0000001")}
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v)}
+      />
+    ));
+    await wrapper.find("input").setValue("9:00 AM");
+    await delay(1);
+    expect(value.value.toString()).toBe("10:00:00.0000001");
+  });
+
   test("step rounds a PlainTime", async () => {
     const value = ref<any>(null);
     const wrapper = mount(() => (
@@ -387,6 +411,39 @@ describe("CDatetimePicker with Temporal values: the browser's DST gap", () => {
     await wrapper.find("input").setValue("3/10/2024 02:30");
     await delay(1);
     expect(value.value.toString()).toBe("2024-03-10T02:30:00");
+  });
+
+  test("passes allowedDates the same local date as the calendar", async () => {
+    const value = ref<any>(null);
+    const wrapper = mount(() => (
+      <CDatetimePicker
+        for={plainDate}
+        allowedDates={(d) => d >= new Date(2024, 0, 10)}
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v)}
+      />
+    ));
+    await wrapper.find("input").setValue("1/10/2024");
+    await delay(1);
+    expect(value.value?.toString()).toBe("2024-01-10");
+  });
+
+  test("native: reads an instant in the default time zone", async () => {
+    setDefaultTimeZone("Asia/Tokyo");
+    const value = ref<any>(null);
+    const wrapper = mount(() => (
+      <CDatetimePicker
+        for={instant}
+        native
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v)}
+      />
+    ));
+    const input = wrapper.find("input");
+    input.element.value = "2024-01-04T09:30";
+    await input.trigger("change");
+    await delay(1);
+    expect(value.value.toString()).toBe("2024-01-04T00:30:00Z");
   });
 
   test("compares a Date min with the wall-clock time", async () => {

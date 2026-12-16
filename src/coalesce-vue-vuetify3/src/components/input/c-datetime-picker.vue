@@ -201,6 +201,10 @@ import {
   TemporalValue,
   TemporalTypeDiscriminator,
   AnyTemporal,
+  TemporalPlainDate,
+  TemporalPlainTime,
+  TemporalPlainDateTime,
+  TemporalInstant,
   isTemporal,
   isTemporalType,
   getTemporalType,
@@ -243,7 +247,11 @@ const props = withDefaults(
       for?: ForSpec<TModel, DateValue | TemporalValue>;
 
       rules?: Array<
-        TypedValidationRule<Date> | TypedValidationRule<AnyTemporal>
+        | TypedValidationRule<Date>
+        | TypedValidationRule<TemporalPlainDate>
+        | TypedValidationRule<TemporalPlainTime>
+        | TypedValidationRule<TemporalPlainDateTime>
+        | TypedValidationRule<TemporalInstant>
       >;
       /** Specifies whether this input is picking date, time, or both. */
       dateKind?: DateKind | null;
@@ -665,6 +673,10 @@ function textInputChanged(val: string | Event, isNative: boolean) {
 
   if (isNative) {
     value = parse(val, nativeInternalFormat.value, referenceDate);
+    if (isValid(value) && internalTimeZone.value) {
+      // The native input shows the value in internalTimeZone.
+      value = fromZonedTime(value, internalTimeZone.value);
+    }
   } else {
     // Capture the user's intermediate text input
     internalTextValue.value = val;
@@ -732,15 +744,19 @@ function emitInput(value: Date | null) {
       // With validation of allowedDates, we have to just return early without emitting
       // since there's no logic we can apply to clamp the date to a valid date.
 
+      // The same local Date that Vuetify's date picker checks.
+      const local = toLocalDate(value)!;
       if (
         Array.isArray(props.allowedDates) &&
-        !props.allowedDates.includes(startOfDay(value))
+        !props.allowedDates.some(
+          (d) => startOfDay(d).valueOf() == startOfDay(local).valueOf(),
+        )
       ) {
         error.value.push("The selected date is not allowed.");
         return;
       } else if (
         typeof props.allowedDates == "function" &&
-        !props.allowedDates(value)
+        !props.allowedDates(local)
       ) {
         error.value.push("The selected date is not allowed.");
         return;
@@ -772,10 +788,11 @@ function emitInput(value: Date | null) {
     }
   }
 
-  const output =
+  let output =
     value && temporalType.value
       ? dateToTemporal(value, temporalType.value)
       : value;
+  if (output && isTemporal(output)) output = clampToTemporalBounds(output);
 
   if (valueOwner.value && dateMeta.value) {
     (valueOwner.value as any)[dateMeta.value.name] = output;
@@ -784,6 +801,23 @@ function emitInput(value: Date | null) {
   if (modelValue.value != output) {
     modelValue.value = output as TValue | null;
   }
+}
+
+/**
+ * Clamps to a `min` or `max` of the same Temporal type at full precision.
+ * The Date comparison in emitInput drops digits below a millisecond.
+ */
+function clampToTemporalBounds(value: AnyTemporal) {
+  const type = getTemporalType(value);
+  const compare = (value as any).constructor.compare;
+  const { min, max } = props;
+  if (min && getTemporalType(min) === type && compare(value, min) < 0) {
+    return min as AnyTemporal;
+  }
+  if (max && getTemporalType(max) === type && compare(value, max) > 0) {
+    return max as AnyTemporal;
+  }
+  return value;
 }
 
 function setToday() {

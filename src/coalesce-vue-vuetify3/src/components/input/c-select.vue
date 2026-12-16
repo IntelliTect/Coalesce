@@ -35,7 +35,7 @@
       <!-- Selected items display -->
       <span
         v-for="(item, index) in internalModelValue"
-        :key="item[modelObjectMeta.keyProp.name]"
+        :key="normalizeKey(item[modelObjectMeta.keyProp.name])"
         class="v-select__selection"
         :class="{
           'v-select__selection--selected':
@@ -180,7 +180,7 @@
 
             <slot
               v-for="(item, i) in listItems"
-              :key="item.key"
+              :key="normalizeKey(item.key)"
               v-memo="[
                 pendingSelection === i,
                 item.selected,
@@ -374,6 +374,7 @@ import {
   ViewModelCollection,
   ModelCollectionNavigationProperty,
   ViewModelTypeLookup,
+  isDateOrTimeValue,
   isTemporal,
 } from "coalesce-vue";
 import { VList, VListItem, VMenu, VTextField } from "vuetify/components";
@@ -1117,7 +1118,11 @@ function onInput(
       }
 
       newObjectValue = selectedModels;
-      newKey = selectedKeys;
+      const keyProp = modelObjectMeta.value.keyProp;
+      // Date and Temporal keys were normalized to strings for comparison.
+      newKey = isDateOrTimeValue(keyProp)
+        ? selectedKeys.map((k) => mapValueToModel(k, keyProp))
+        : selectedKeys;
     }
   } else {
     if (value == null && !isClearable.value) {

@@ -70,6 +70,7 @@
     "axe-core": "^4.14.0",
     "axios": "^1.21.1",
     "coalesce-vue": "workspace:*",
+    "temporal-polyfill": "^1.0.9",
     "vue-component-type-helpers": "^2.2.12",
     "vue-router": "^5.5.3",
     "vuetify": "4.0.5"

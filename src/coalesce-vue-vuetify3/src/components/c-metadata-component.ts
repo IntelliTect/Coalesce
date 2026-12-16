@@ -106,7 +106,7 @@ TModel extends Model ?
     : [Value | ClassType] extends [ValueKind]
       // Every prop is a Value, so the default kind allows all of them.
       ? keyof TModel["$metadata"]["props"] | TModel["$metadata"]["props"][keyof TModel["$metadata"]["props"]]
-      : ForSpecProps<TModel["$metadata"]["props"], KindKey<ValueKind>>
+      : ForSpecProps<TModel["$metadata"]["props"], ValueKind, KindKey<ValueKind>>
 
 // Handle binding of `:model` to an API caller (which binds values to the caller's args object):
 : TModel extends AnyArgCaller<any, infer TArgsObj> ?
@@ -126,12 +126,16 @@ TModel extends Model ?
 // Fallback to allowing anything:
 : undefined | string | ValueKind;
 
-type ForSpecProps<TProps, TKindKey> = {
+type ForSpecProps<TProps, ValueKind, TKindKey> = {
+  // The key check rejects most props cheaply. The structural check that follows
+  // keeps any other constraint a custom `ValueKind` has, like `dateKind`.
   [K in keyof TProps]: PropKey<TProps[K]> extends TKindKey
-    ? // Allow the property name
-        | K
-        // Or the full property metadata object
-        | TProps[K]
+    ? TProps[K] extends ValueKind
+      ? // Allow the property name
+          | K
+          // Or the full property metadata object
+          | TProps[K]
+      : never
     : never;
 }[keyof TProps];
 

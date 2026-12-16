@@ -1,10 +1,13 @@
 import path from "node:path";
 import ts from "typescript";
+import type { DateValue } from "coalesce-vue";
+import type { ComplexModel } from "@test-targets/models.g";
+import type { ForSpec } from "./c-metadata-component";
 
 // BUDGET caps the instantiations ForSpec adds over a baseline that only does the
 // `TModel extends Model` / `TModel extends AnyArgCaller` checks, which every
-// component's generic constraint does anyway. ForSpec currently adds about 9,700.
-const BUDGET = 12000;
+// component's generic constraint does anyway. ForSpec currently adds about 11,400.
+const BUDGET = 14000;
 
 const subjects = [
   "$models.ComplexModel",
@@ -89,6 +92,13 @@ function countInstantiations(spec: string) {
 }
 
 describe("ForSpec", () => {
+  // eslint-disable-next-line vitest/expect-expect -- expectTypeOf is checked by vue-tsc
+  test("keeps the constraints of a custom kind", () => {
+    type DateOnly = ForSpec<ComplexModel, DateValue & { dateKind: "date" }>;
+    expectTypeOf<"systemDateOnly">().toExtend<DateOnly>();
+    expectTypeOf<"dateTime">().not.toExtend<DateOnly>();
+  });
+
   test("instantiation budget", () => {
     const baseline = countInstantiations(
       "M extends Model ? 1 : M extends c.AnyArgCaller<any, infer A> ? A : K",

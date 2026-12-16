@@ -38,7 +38,6 @@
 - `c-display`: now auto-refreshes date distance formatting (`format: { distance: true }`) using an adaptive refresh interval based on the displayed distance.
 - Date distance formatting accepts `strict: true` to format with `formatDistanceToNowStrict`, with optional `unit` and `roundingMethod`.
 - Added `ListViewModel.$effectivePage`, which is `$page` limited to the last page. `$previousPage()` and `$nextPage()` step from it.
-- The type of the `for` prop on Coalesce's Vuetify components takes TypeScript about half the work to check.
 - Fixed `parseJSONDate` incorrectly adding 1900 to years 0-99 due to JavaScript's `Date` constructor behavior (e.g. "0001-01-01" was parsed as year 1901).
 - Fixed `$save` invocations downgrading type discriminators to their base types on nested polymorphic objects.
 - Fixed `purgeStaleCacheEntries` crashing at module import when `localStorage`/`sessionStorage` are `undefined` (e.g. Node 26 without `--localstorage-file`, Vitest with jsdom on Node 26).

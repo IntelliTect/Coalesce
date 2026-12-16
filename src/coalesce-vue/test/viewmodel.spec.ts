@@ -36,6 +36,7 @@ import {
   ComplexModelListViewModel,
   ComplexModelViewModel,
   CourseViewModel,
+  DateOnlyPkListViewModel,
   PersonViewModel,
   ProductViewModel,
   StudentListViewModel,
@@ -4013,5 +4014,20 @@ describe("ListViewModel", () => {
       await delay(10);
       expect(item2.$isAutoSaveEnabled).toBeFalsy();
     });
+  });
+});
+
+describe("ListViewModel with a Date key", () => {
+  test("keeps items when the list reloads", async () => {
+    mockEndpoint("/DateOnlyPk/list", () => ({
+      wasSuccessful: true,
+      list: [{ dateOnlyPkId: "2024-01-03", name: "a" }],
+    }));
+    const list = new DateOnlyPkListViewModel();
+    await list.$load();
+    const item = list.$items[0];
+
+    await list.$load();
+    expect(list.$items[0]).toBe(item);
   });
 });

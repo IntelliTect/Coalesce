@@ -9,7 +9,7 @@ import {
 import { CDatetimePicker } from "..";
 import { Case, ComplexModel } from "@test-targets/models.g";
 import { ComplexModelViewModel } from "@test-targets/viewmodels.g";
-import { AnyArgCaller } from "coalesce-vue";
+import { AnyArgCaller, setDefaultTimeZone } from "coalesce-vue";
 import { ref } from "vue";
 import { VForm } from "vuetify/components";
 
@@ -1083,5 +1083,104 @@ describe("CDatetimePicker", () => {
       await flushPromises();
       expect(menu.value).toBe(true);
     });
+  });
+});
+
+describe("CDatetimePicker with a time zone or step", () => {
+  afterEach(() => setDefaultTimeZone(null));
+
+  /** Runs `fn` with the runtime's time zone set to `zone`. */
+  async function inTimeZone(zone: string, fn: () => Promise<void>) {
+    const originalTZ = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      await fn();
+    } finally {
+      if (originalTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTZ;
+    }
+  }
+
+  test("native: reads the value in the timeZone", async () => {
+    const value = ref<Date | null>(null);
+    const wrapper = mount(() => (
+      <CDatetimePicker
+        native
+        timeZone="Asia/Tokyo"
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v ?? null)}
+      />
+    ));
+    const input = wrapper.find("input");
+    input.element.value = "2024-01-04T09:30";
+    await input.trigger("change");
+    await delay(1);
+    expect(value.value?.toISOString()).toBe("2024-01-04T00:30:00.000Z");
+  });
+
+  test("allowedDates: an array matches by day", async () => {
+    const value = ref<Date | null>(null);
+    const wrapper = mount(() => (
+      <CDatetimePicker
+        dateKind="date"
+        allowedDates={[new Date(2024, 0, 10)]}
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v ?? null)}
+      />
+    ));
+    await wrapper.find("input").setValue("1/10/2024");
+    await delay(1);
+    expect(value.value?.getDate()).toBe(10);
+  });
+
+  test("allowedDates gets the day in the timeZone", () =>
+    inTimeZone("UTC", async () => {
+      const value = ref<Date | null>(null);
+      const wrapper = mount(() => (
+        <CDatetimePicker
+          timeZone="Asia/Tokyo"
+          allowedDates={(d) => d.getDate() == 10}
+          modelValue={value.value}
+          onUpdate:modelValue={(v) => (value.value = v ?? null)}
+        />
+      ));
+      // 8:00 AM in Tokyo is 11 PM the day before in UTC.
+      await wrapper.find("input").setValue("1/10/2024 8:00 AM");
+      await delay(1);
+      expect(value.value?.toISOString()).toBe("2024-01-09T23:00:00.000Z");
+    }));
+
+  test("step rounds in the timeZone", async () => {
+    const value = ref<Date | null>(null);
+    const wrapper = mount(() => (
+      <CDatetimePicker
+        timeZone="Asia/Kolkata"
+        step={60}
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v ?? null)}
+      />
+    ));
+    await wrapper.find("input").setValue("1/10/2024 10:10 AM");
+    await delay(1);
+    // 10:00 AM IST.
+    expect(value.value?.toISOString()).toBe("2024-01-10T04:30:00.000Z");
+  });
+
+  test("a day picked for an empty date-only DateTime gets midnight", async () => {
+    const vm = new ComplexModelViewModel();
+    const wrapper = mountApp(() => (
+      <CDatetimePicker model={vm} for="dateOnlyViaAttribute" />
+    )).findComponent(CDatetimePicker);
+
+    const overlay = await openMenu(wrapper);
+    await overlay
+      .findAll(
+        ".v-date-picker-month__day:not(.v-date-picker-month__day--adjacent) button",
+      )
+      .find((b) => b.text() == "15")!
+      .trigger("click");
+    await delay(1);
+    expect(vm.dateOnlyViaAttribute?.getDate()).toBe(15);
+    expect(vm.dateOnlyViaAttribute?.getHours()).toBe(0);
   });
 });

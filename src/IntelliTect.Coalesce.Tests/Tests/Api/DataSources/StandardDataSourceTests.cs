@@ -277,7 +277,7 @@ public class StandardDataSourceTests : TestDbContextFixture
         new object[] { false, "2017-08-02T12:34:56", -8, new DateTimeOffset(2017, 08, 2, 12, 34, 57, TimeSpan.FromHours(-8)) },
         new object[] { false, "can't parse", -8, new DateTimeOffset(2017, 08, 2, 12, 34, 57, TimeSpan.FromHours(-8)) },
 
-        // coalesce-vue sends a Temporal.Instant with an offset. A value with an offset or Z is an exact time, whatever the user's time zone.
+        // A value with an offset or Z is an exact time, whatever the user's time zone.
         new object[] { true, "2017-08-02T12:34:56-08:00", -5, new DateTimeOffset(2017, 08, 2, 12, 34, 56, TimeSpan.FromHours(-8)) },
         new object[] { true, "2017-08-02T20:34:56Z", -5, new DateTimeOffset(2017, 08, 2, 12, 34, 56, TimeSpan.FromHours(-8)) },
         new object[] { false, "2017-08-02T12:34:56-07:00", -8, new DateTimeOffset(2017, 08, 2, 12, 34, 56, TimeSpan.FromHours(-8)) },

@@ -136,7 +136,7 @@
                             timeZone: 'UTC',
                           },
                         }),
-                        (auditLog.date!.valueOf() / 1000).toFixed(3) +
+                        (dateMs(auditLog.date) / 1000).toFixed(3) +
                           ' (Unix Seconds)',
                       ].join('\n')
                     "
@@ -297,9 +297,11 @@ import CAdminTableToolbar from "./c-admin-table-toolbar.vue";
 import CAdminDialogHeader from "./c-admin-dialog-header.vue";
 import CClamp from "../display/c-clamp.vue";
 import { isShownAsNavigation } from "./util";
-import { differenceInMilliseconds } from "date-fns";
 import {
+  type AnyTemporal,
   HiddenAreas,
+  isTemporal,
+  temporalToDate,
   ListViewModel,
   ModelApiClient,
   ModelReferenceNavigationProperty,
@@ -315,7 +317,7 @@ interface AuditLogBase {
   type: string | null;
   keyValue: string | null;
   description: string | null;
-  date: Date | null;
+  date: Date | AnyTemporal | null;
   state: number | null;
   properties: {
     $metadata: ModelType;
@@ -427,9 +429,15 @@ const otherProps = computed(() => {
   );
 });
 
+/** Milliseconds since the epoch of a Date or a Temporal.Instant, which throws from `valueOf`. */
+function dateMs(date: Date | AnyTemporal | null | undefined) {
+  if (date == null) return 0;
+  return (isTemporal(date) ? temporalToDate(date) : date).valueOf();
+}
+
 function timeDiff(current: AuditLogBase, older?: AuditLogBase) {
   if (!older) return "";
-  let ms = differenceInMilliseconds(current.date!, older.date!);
+  let ms = dateMs(current.date) - dateMs(older.date);
   const positive = ms >= 0;
   ms = Math.abs(ms);
 
@@ -449,7 +457,7 @@ function timeDiff(current: AuditLogBase, older?: AuditLogBase) {
 
 function timeDiffClass(current: AuditLogBase, older?: AuditLogBase) {
   if (!older) return "";
-  const diff = current.date!.valueOf() - (older?.date ?? 0).valueOf();
+  const diff = dateMs(current.date) - dateMs(older?.date);
   return diff == 0 ? "text-grey" : diff > 0 ? "text-success" : "text-error";
 }
 

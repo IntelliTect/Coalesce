@@ -59,7 +59,9 @@ const temporalTypes: Record<TemporalTypeDiscriminator, string> = {
   instant: "Instant",
 };
 
-/** True if the type discriminator is one of the Temporal types. */
+/** True if the type discriminator is one of the Temporal types.
+ * @internal
+ */
 export function isTemporalType(
   type: string | undefined,
 ): type is TemporalTypeDiscriminator {
@@ -69,14 +71,18 @@ export function isTemporalType(
   );
 }
 
-/** True if the metadata describes a `date` or a Temporal value. */
+/** True if the metadata describes a `date` or a Temporal value.
+ * @internal
+ */
 export function isDateOrTimeValue<T extends { type: string }>(
   meta: T,
 ): meta is Extract<T, { type: "date" | TemporalTypeDiscriminator }> {
   return meta.type == "date" || isTemporalType(meta.type);
 }
 
-/** Returns the global `Temporal` object, or throws if the runtime has none. */
+/** Returns the global `Temporal` object, or throws if the runtime has none.
+ * @internal
+ */
 export function getTemporal(): any {
   const temporal = (globalThis as any).Temporal;
   if (!temporal) {
@@ -87,7 +93,9 @@ export function getTemporal(): any {
   return temporal;
 }
 
-/** Returns the Coalesce type discriminator of a Temporal value, or `undefined` if the value isn't one. */
+/** Returns the Coalesce type discriminator of a Temporal value, or `undefined` if the value isn't one.
+ * @internal
+ */
 export function getTemporalType(
   value: unknown,
 ): TemporalTypeDiscriminator | undefined {
@@ -128,6 +136,7 @@ export function getDateKind(meta: {
  * Converts the input into a value of the given Temporal type.
  * Returns `undefined` if the input can't be converted.
  * @param timeZone The time zone of an `instant` string that has no offset.
+ * @internal
  */
 export function toTemporal(
   value: unknown,
@@ -173,6 +182,7 @@ export function toTemporal(
 /**
  * Formats a Temporal value as the ISO 8601 string that System.Text.Json expects for its C# counterpart.
  * @param timeZone The time zone whose offset an `instant` is sent with. Defaults to the runtime's time zone.
+ * @internal
  */
 export function temporalToJSON(
   value: AnyTemporal,
@@ -205,6 +215,93 @@ export function temporalToJSON(
     return rounded.toString();
   }
   return zoned.toString({ timeZoneName: "never" });
+}
+
+/**
+ * A `Date` whose local fields are its UTC fields, so it can hold any wall-clock time,
+ * including one in the runtime's DST gap. date-fns copies dates with their constructor,
+ * so its functions return a `WallClockDate` when given one.
+ * @internal
+ */
+export class WallClockDate extends Date {
+  /** A `WallClockDate` with the local fields of `date`. */
+  static fromFields(date: Date) {
+    const result = new WallClockDate(0);
+    result.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+    result.setHours(
+      date.getHours(),
+      date.getMinutes(),
+      date.getSeconds(),
+      date.getMilliseconds(),
+    );
+    return result;
+  }
+
+  override getFullYear() {
+    return this.getUTCFullYear();
+  }
+  override getMonth() {
+    return this.getUTCMonth();
+  }
+  override getDate() {
+    return this.getUTCDate();
+  }
+  override getDay() {
+    return this.getUTCDay();
+  }
+  override getHours() {
+    return this.getUTCHours();
+  }
+  override getMinutes() {
+    return this.getUTCMinutes();
+  }
+  override getSeconds() {
+    return this.getUTCSeconds();
+  }
+  override getMilliseconds() {
+    return this.getUTCMilliseconds();
+  }
+  override getTimezoneOffset() {
+    return 0;
+  }
+  override setFullYear(...args: Parameters<Date["setUTCFullYear"]>) {
+    return this.setUTCFullYear(...args);
+  }
+  override setMonth(...args: Parameters<Date["setUTCMonth"]>) {
+    return this.setUTCMonth(...args);
+  }
+  override setDate(...args: Parameters<Date["setUTCDate"]>) {
+    return this.setUTCDate(...args);
+  }
+  override setHours(...args: Parameters<Date["setUTCHours"]>) {
+    return this.setUTCHours(...args);
+  }
+  override setMinutes(...args: Parameters<Date["setUTCMinutes"]>) {
+    return this.setUTCMinutes(...args);
+  }
+  override setSeconds(...args: Parameters<Date["setUTCSeconds"]>) {
+    return this.setUTCSeconds(...args);
+  }
+  override setMilliseconds(...args: Parameters<Date["setUTCMilliseconds"]>) {
+    return this.setUTCMilliseconds(...args);
+  }
+}
+
+/**
+ * Converts a `PlainDate`, `PlainTime` or `PlainDateTime` to a `WallClockDate` with the same fields.
+ * `PlainTime` is placed on January 1st of the current year.
+ * @internal
+ */
+export function plainToWallClockDate(value: AnyTemporal): WallClockDate {
+  const v = value as any;
+  const date = new WallClockDate(0);
+  date.setFullYear(
+    v.year ?? new Date().getFullYear(),
+    (v.month ?? 1) - 1,
+    v.day ?? 1,
+  );
+  date.setHours(v.hour ?? 0, v.minute ?? 0, v.second ?? 0, v.millisecond ?? 0);
+  return date;
 }
 
 /**

@@ -24,17 +24,9 @@ export interface FilterInfo {
   remove(): void;
 }
 
-const filterTypes = [
-  "string",
-  "number",
-  "boolean",
-  "enum",
-  "date",
-  "plainDate",
-  "plainTime",
-  "plainDateTime",
-  "instant",
-];
+const filterTypes = ["string", "number", "boolean", "enum", "date"];
+const isFilterType = (type: string) =>
+  filterTypes.includes(type) || isTemporalType(type);
 
 export function useListFilters(list: Ref<ListViewModel | undefined | null>) {
   // Compute filters
@@ -50,8 +42,8 @@ export function useListFilters(list: Ref<ListViewModel | undefined | null>) {
       .filter(
         (p) =>
           !p.noFilter &&
-          (filterTypes.includes(p.type) ||
-            (p.type == "collection" && filterTypes.includes(p.itemType.type))),
+          (isFilterType(p.type) ||
+            (p.type == "collection" && isFilterType(p.itemType.type))),
       )
       .map((p) => p.name);
 

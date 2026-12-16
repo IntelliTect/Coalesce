@@ -80,12 +80,12 @@
             v-model:month="datePickerDisplayMonth"
             v-model:year="datePickerDisplayYear"
             :color="color!"
-            :modelValue="internalValueZoned"
+            :modelValue="toLocalDate(internalValueZoned)"
             tabindex="0"
             :rounded="false"
             :allowedDates="allowedDates as any"
-            :min="minDate ? startOfDay(minDate) : undefined"
-            :max="maxDate ? endOfDay(maxDate) : undefined"
+            :min="minDate ? toLocalDate(startOfDay(minDate)) : undefined"
+            :max="maxDate ? toLocalDate(endOfDay(maxDate)) : undefined"
             show-adjacent-months
             v-bind="datePickerProps"
             @update:model-value="dateChanged"
@@ -174,6 +174,7 @@ type InheritedSlots = {
 */
 
 import {
+  format as formatWallClock,
   isValid,
   parse,
   setYear,
@@ -203,6 +204,8 @@ import {
   getDateKind,
   temporalToDate,
   dateToTemporal,
+  plainToWallClockDate,
+  WallClockDate,
 } from "coalesce-vue";
 import { computed, mergeProps, ref, watch, useId, useTemplateRef } from "vue";
 import { useDisplay } from "vuetify";
@@ -397,8 +400,28 @@ const temporalType = computed((): TemporalTypeDiscriminator | null => {
   return getTemporalType(rawValue.value) ?? props.temporalType ?? null;
 });
 
+/** Converts the value to the Date the pickers work with. Plain Temporal values become a WallClockDate. */
 function toDate(value: Date | AnyTemporal | null | undefined) {
-  return value != null && isTemporal(value) ? temporalToDate(value) : value;
+  if (value == null || !isTemporal(value)) return value;
+  return getTemporalType(value) == "instant"
+    ? temporalToDate(value)
+    : plainToWallClockDate(value);
+}
+
+/** A local Date with the fields of a WallClockDate, for Vuetify's date picker. */
+function toLocalDate(date: Date | null | undefined) {
+  if (!(date instanceof WallClockDate)) return date;
+  const local = new Date(2000, 0, 1);
+  local.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+  local.setHours(date.getHours(), date.getMinutes());
+  return local;
+}
+
+/** date-fns-tz copies dates into local Dates, so a WallClockDate is formatted with date-fns. */
+function formatValue(date: Date, pattern: string) {
+  return date instanceof WallClockDate
+    ? formatWallClock(date, pattern)
+    : format(date, pattern, { timeZone: internalTimeZone.value || undefined });
 }
 
 const minDate = computed(() => toDate(props.min));
@@ -407,28 +430,21 @@ const maxDate = computed(() => toDate(props.max));
 /** The value to bind to the `value` of a native HTML5 date input */
 const nativeValue = computed(() => {
   return internalValueZoned.value
-    ? format(internalValueZoned.value, nativeInternalFormat.value, {
-        timeZone: internalTimeZone.value || undefined,
-      })
+    ? formatValue(internalValueZoned.value, nativeInternalFormat.value)
     : null;
 });
 
 const displayedValue = computed(() => {
   return internalValueZoned.value
-    ? format(internalValueZoned.value, internalFormat.value, {
-        timeZone: internalTimeZone.value || undefined,
-      })
+    ? formatValue(internalValueZoned.value, internalFormat.value)
     : null;
 });
 
 const displayedTime = computed(() => {
   return internalValueZoned.value
-    ? format(
+    ? formatValue(
         internalValueZoned.value,
         "h:mm a" + (internalTimeZone.value ? " z" : ""),
-        {
-          timeZone: internalTimeZone.value || undefined,
-        },
       )
     : null;
 });
@@ -529,7 +545,10 @@ const showTime = computed(() => {
 });
 
 function createDefaultDate() {
-  const date = new Date();
+  const date =
+    temporalType.value && temporalType.value != "instant"
+      ? WallClockDate.fromFields(new Date())
+      : new Date();
   if (props.dateKind == "date") {
     const zone = internalTimeZone.value;
     if (!zone) return startOfDay(date);
@@ -594,6 +613,9 @@ function parseUserInput(val: string) {
       // Since the user wouldn't ever see the date part when only entering a time, there's no chance to detect this error.
       value =
         parseDateUserInput(val, referenceDate, internalDateKind.value) ?? null;
+      if (value && referenceDate instanceof WallClockDate) {
+        value = WallClockDate.fromFields(value);
+      }
     }
 
     if (value && internalTimeZone.value) {
@@ -728,7 +750,8 @@ function emitInput(value: Date | null) {
       if (max && newTime > max.valueOf()) newTime -= stepMs;
       else if (min && newTime < min.valueOf()) newTime += stepMs;
 
-      value = new Date(newTime);
+      // Keeps a WallClockDate a WallClockDate.
+      value = new (value.constructor as DateConstructor)(newTime);
     }
   }
 

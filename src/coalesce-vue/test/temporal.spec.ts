@@ -272,11 +272,89 @@ describe("valueDisplay", () => {
     ).toBe("1/3/2024 2:05 PM");
   });
 
+  test("formats a wall-clock time in the runtime's DST gap", () => {
+    const originalTZ = process.env.TZ;
+    process.env.TZ = "America/Denver";
+    try {
+      expect(valueDisplay("2024-03-10T02:30:00", plainDateTime)).toBe(
+        "3/10/2024 2:30:00 AM",
+      );
+      expect(
+        valueDisplay("2024-03-10T02:30:00", plainDateTime, {
+          format: "yyyy-MM-dd HH:mm",
+        }),
+      ).toBe("2024-03-10 02:30");
+    } finally {
+      if (originalTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTZ;
+    }
+  });
+
   test("formats distance", () => {
     const value = Temporal.Now.instant().subtract({ hours: 3 });
     expect(valueDisplay(value, instant, { format: { distance: true } })).toBe(
       "about 3 hours ago",
     );
+  });
+});
+
+describe("valueDisplay with Intl options", () => {
+  test.each([
+    [plainDate, "2024-01-03", { dateStyle: "medium" }, "Jan 3, 2024"],
+    [plainTime, "14:05:09", { timeStyle: "short" }, "2:05 PM"],
+    [
+      plainDateTime,
+      "2024-01-03T14:05:09",
+      { dateStyle: "short", timeStyle: "short" },
+      "1/3/24, 2:05 PM",
+    ],
+  ] as const)("formats %s.type", (meta, value, options, expected) => {
+    expect(
+      valueDisplay(value, meta, { format: { ...options, locale: "en-US" } }),
+    ).toBe(expected);
+  });
+
+  test("ignores the default time zone for plain values", () => {
+    setDefaultTimeZone("Asia/Tokyo");
+    expect(
+      valueDisplay("2024-01-03T14:05:09", plainDateTime, {
+        format: { timeStyle: "short", locale: "en-US" },
+      }),
+    ).toBe("2:05 PM");
+  });
+
+  test("formats an instant in the default time zone", () => {
+    setDefaultTimeZone("Asia/Tokyo");
+    expect(
+      valueDisplay(Temporal.Instant.from("2024-01-03T05:05:09Z"), instant, {
+        format: { dateStyle: "medium", timeStyle: "short", locale: "en-US" },
+      }),
+    ).toBe("Jan 3, 2024, 2:05 PM");
+  });
+
+  test("formats with the value's own toLocaleString", () => {
+    // Like a polyfill's Instant, which the native Intl.DateTimeFormat can't format.
+    const value = Object.create(Temporal.Instant.prototype);
+    value.toLocaleString = vi.fn(() => "formatted");
+    setDefaultTimeZone("Asia/Tokyo");
+
+    expect(
+      valueDisplay(value, instant, {
+        format: { dateStyle: "medium", locale: "en-US" },
+      }),
+    ).toBe("formatted");
+    expect(value.toLocaleString).toHaveBeenCalledWith("en-US", {
+      dateStyle: "medium",
+      timeZone: "Asia/Tokyo",
+    });
+  });
+
+  test("throws for options that don't fit the type", () => {
+    expect(() =>
+      valueDisplay(Temporal.PlainDate.from("2024-01-03"), plainDate, {
+        format: { timeStyle: "short" },
+      }),
+    ).toThrow();
   });
 });
 

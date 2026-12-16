@@ -10,6 +10,7 @@
 
 ## Frontend
 - Added the `useTemporal` option to `coalesce.json`. With it on, generated TypeScript uses `Temporal.Instant`, `Temporal.PlainDateTime`, `Temporal.PlainDate` and `Temporal.PlainTime` instead of `Date` for `DateTimeOffset`, `DateTime`, `DateOnly` and `TimeOnly`, and the generated metadata has a new type discriminator for each. coalesce-vue and coalesce-vue-vuetify3 work with either setting. See [Temporal](https://coalesce.intellitect.com/topics/working-with-dates.html#temporal).
+- Date `format` options can now be `Intl.DateTimeFormat` options, such as `{ dateStyle: "medium" }`, with an optional `locale`.
 - Added `adminExtensions` option to `createCoalesceVuetify()`, allowing per-type or global extension components to be injected into admin pages. Supported extension points: `tableToolbarActions`, `editorToolbarActions`, `editorActions`, `tableRowActions`, `tablePageHeader`, and `editorPageHeader`. Each corresponding component also exposes a slot for conventional per-instance customization.
 - Added `adminOverrides` option to `createCoalesceVuetify()`, allowing custom Vue components to replace the default input and/or display components used in admin pages (`c-admin-editor`, `c-admin-method`, `c-table`) for specific model properties, method parameters, or method return values.
 - Admin pages: added `variant`, `density`, `titlePlacement`, `methods`, `toolbarLayout`, `pagination` and `fillHeight`. Apps can set them for every page with Vuetify's `defaults`. The table and editor pages gained `#title`, `#description` and `#append` slots.

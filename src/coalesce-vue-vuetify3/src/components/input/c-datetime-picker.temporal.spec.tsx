@@ -328,3 +328,64 @@ describe("CDatetimePicker with Temporal values: time picker, native, step, DST",
     expect(value.value.toString()).toBe("2024-03-10T07:30:00Z");
   });
 });
+
+describe("CDatetimePicker with Temporal values: the browser's DST gap", () => {
+  // 2:00 to 3:00 AM on 2024-03-10 doesn't exist in Denver, but a PlainDateTime can hold it.
+  let originalTZ: string | undefined;
+  beforeEach(() => {
+    originalTZ = process.env.TZ;
+    process.env.TZ = "America/Denver";
+  });
+  afterEach(() => {
+    if (originalTZ === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTZ;
+  });
+
+  function mountPlainDateTime(initial: string) {
+    const value = ref<any>(Temporal.PlainDateTime.from(initial));
+    const wrapper = mountApp(() => (
+      <CDatetimePicker
+        for={plainDateTime}
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v)}
+      />
+    )).findComponent(CDatetimePicker);
+    return { value, wrapper };
+  }
+
+  test("displays a loaded value", () => {
+    const { wrapper } = mountPlainDateTime("2024-03-10T02:30");
+    expect(wrapper.find("input").element.value).toBe("3/10/2024 2:30 AM");
+  });
+
+  test("emits a typed value", async () => {
+    const { value, wrapper } = mountPlainDateTime("2024-03-09T12:00");
+    await wrapper.find("input").setValue("3/10/2024 2:30 AM");
+    await delay(1);
+    expect(value.value.toString()).toBe("2024-03-10T02:30:00");
+  });
+
+  test("emits a picked hour", async () => {
+    const { value, wrapper } = mountPlainDateTime("2024-03-10T01:30");
+    const overlay = await openMenu(wrapper);
+    await overlay
+      .findAll(".c-time-picker__item-hour")
+      .find((b) => b.text() == "2")!
+      .trigger("click");
+    await delay(1);
+    expect(value.value.toString()).toBe("2024-03-10T02:30:00");
+  });
+
+  test("emits a picked day", async () => {
+    const { value, wrapper } = mountPlainDateTime("2024-03-09T02:30");
+    const overlay = await openMenu(wrapper);
+    await overlay
+      .findAll(
+        ".v-date-picker-month__day:not(.v-date-picker-month__day--adjacent) button",
+      )
+      .find((b) => b.text() == "10")!
+      .trigger("click");
+    await delay(1);
+    expect(value.value.toString()).toBe("2024-03-10T02:30:00");
+  });
+});

@@ -1,10 +1,9 @@
 import path from "node:path";
 import ts from "typescript";
 
-// Instantiations that ForSpec costs over a baseline that does only the
+// BUDGET caps the instantiations ForSpec adds over a baseline that only does the
 // `TModel extends Model` / `TModel extends AnyArgCaller` checks, which every
-// component's generic constraint pays anyway.
-// Currently about 9,700.
+// component's generic constraint does anyway. ForSpec currently adds about 9,700.
 const BUDGET = 12000;
 
 const subjects = [

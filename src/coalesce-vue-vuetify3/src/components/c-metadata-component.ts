@@ -45,7 +45,7 @@ type PropKey<P> = P extends {
   ? `${T}:${R}:${ItemKey<P>}:${P extends { readonly manyToMany: object } ? "m" : ""}`
   : never;
 
-// A kind that doesn't require `manyToMany` accepts props with or without one.
+// A kind that doesn't require `manyToMany` accepts props with or without `manyToMany`.
 type KindKey<V> = V extends {
   readonly type: infer T extends string;
   readonly role: infer R extends string;
@@ -86,7 +86,7 @@ type ArgTypeByDiscriminator = {
   boolean: boolean;
 };
 
-// `V` is a member of `ValueKind`, not generated metadata, so this check is cached across models.
+// `V` is one of the fixed `ValueKind` types, so TS caches this check across models.
 type AnyUnlessProperty<V> = V extends Property ? never : any;
 
 type NonPropertyKind<V> = V extends Property ? never : V;

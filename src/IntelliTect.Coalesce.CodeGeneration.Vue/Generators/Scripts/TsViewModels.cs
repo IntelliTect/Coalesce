@@ -12,6 +12,8 @@ public class TsViewModels : StringBuilderFileGenerator<ReflectionRepository>
     {
     }
 
+    private VueType.Flags TypeFlags => Services.CoalesceConfiguration.UseTemporal ? VueType.Flags.Temporal : VueType.Flags.None;
+
     public override Task<string> BuildOutputAsync()
     {
         var b = new TypeScriptCodeBuilder(indentSize: 2);
@@ -73,13 +75,13 @@ public class TsViewModels : StringBuilderFileGenerator<ReflectionRepository>
     private void WriteViewModel(TypeScriptCodeBuilder b, ClassViewModel model)
     {
         string name = model.ViewModelClassName;
-        string modelName = new VueType(model.Type).TsType(modelPrefix: "$models");
-        string viewModelName = new VueType(model.Type).TsType(viewModel: true);
+        string modelName = new VueType(model.Type, TypeFlags).TsType(modelPrefix: "$models");
+        string viewModelName = new VueType(model.Type, TypeFlags).TsType(viewModel: true);
         string metadataName = $"$metadata.{name}";
 
         if (model.Type.IsAbstract)
         {
-            b.Line($"export type {viewModelName} = {string.Join(" | ", model.ClientDerivedTypes.Select(t => new VueType(t.Type).TsType(viewModel: true)))}");
+            b.Line($"export type {viewModelName} = {string.Join(" | ", model.ClientDerivedTypes.Select(t => new VueType(t.Type, TypeFlags).TsType(viewModel: true)))}");
             if (model.ClientDataSources(Model).Any())
             {
                 b.Line($"export const {viewModelName} = createAbstractLoader<{viewModelName}>($apiClients.{name}ApiClient, {{ DataSources: {modelName}.DataSources }})");
@@ -97,7 +99,7 @@ public class TsViewModels : StringBuilderFileGenerator<ReflectionRepository>
             foreach (var prop in model.ClientProperties)
             {
                 b.DocComment(prop.Comment ?? prop.Description);
-                var vueType = new VueType(prop.Type.NullableValueUnderlyingType);
+                var vueType = new VueType(prop.Type.NullableValueUnderlyingType, TypeFlags);
                 var typeString = vueType.TsType(modelPrefix: "$models", viewModel: true);
                 var modelTypeString = vueType.TsType(modelPrefix: "$models", viewModel: false);
 
@@ -107,7 +109,7 @@ public class TsViewModels : StringBuilderFileGenerator<ReflectionRepository>
                 }
                 else if (prop.Type.IsCollection)
                 {
-                    var pureType = new VueType(prop.PureType);
+                    var pureType = new VueType(prop.PureType, TypeFlags);
                     var pureTypeString = pureType.TsType(modelPrefix: "$models", viewModel: true);
                     var pureModelTypeString = pureType.TsType(modelPrefix: "$models", viewModel: false);
 
@@ -122,7 +124,7 @@ public class TsViewModels : StringBuilderFileGenerator<ReflectionRepository>
             }
         }
 
-        using (b.Block($"export class {viewModelName} extends ViewModel<{modelName}, $apiClients.{name}ApiClient, {new VueType(model.PrimaryKey.Type).TsType(modelPrefix: "$models")}> implements {modelName} "))
+        using (b.Block($"export class {viewModelName} extends ViewModel<{modelName}, $apiClients.{name}ApiClient, {new VueType(model.PrimaryKey.Type, TypeFlags).TsType(modelPrefix: "$models")}> implements {modelName} "))
         {
             if (model.ClientDataSources(Model).Any())
             {
@@ -142,7 +144,7 @@ public class TsViewModels : StringBuilderFileGenerator<ReflectionRepository>
                 {
                     b.Line();
 
-                    var vt = new VueType(prop.PureType);
+                    var vt = new VueType(prop.PureType, TypeFlags);
                     string propVmName = vt.TsType(viewModel: true);
 
                     b.Line();
@@ -154,7 +156,7 @@ public class TsViewModels : StringBuilderFileGenerator<ReflectionRepository>
                     if (prop.IsManyToManyCollection)
                     {
                         b.Line();
-                        var manyToManyType = new VueType(prop.ManyToManyFarNavigationProperty.Type).TsType(viewModel: true);
+                        var manyToManyType = new VueType(prop.ManyToManyFarNavigationProperty.Type, TypeFlags).TsType(viewModel: true);
                         using (b.Block($"get {prop.ManyToManyCollectionName.ToCamelCase()}(): ReadonlyArray<{manyToManyType}>"))
                         {
                             b.Line($"return (this.{prop.JsVariable} || []).map($ => $.{prop.ManyToManyFarNavigationProperty.JsVariable}!).filter($ => $)");
@@ -187,8 +189,8 @@ public class TsViewModels : StringBuilderFileGenerator<ReflectionRepository>
     {
         string name = model.ViewModelClassName;
 
-        string modelName = new VueType(model.Type).TsType(modelPrefix: "$models");
-        string viewModelName = new VueType(model.Type).TsType(viewModel: true);
+        string modelName = new VueType(model.Type, TypeFlags).TsType(modelPrefix: "$models");
+        string viewModelName = new VueType(model.Type, TypeFlags).TsType(viewModel: true);
         string listViewModelName = $"{model.ListViewModelClassName}ViewModel";
         string metadataName = $"$metadata.{name}";
 
@@ -215,7 +217,7 @@ public class TsViewModels : StringBuilderFileGenerator<ReflectionRepository>
         b.Line();
     }
 
-    private static void WriteServiceViewModel(TypeScriptCodeBuilder b, ClassViewModel model)
+    private void WriteServiceViewModel(TypeScriptCodeBuilder b, ClassViewModel model)
     {
         string name = model.ViewModelClassName;
 
@@ -241,12 +243,12 @@ public class TsViewModels : StringBuilderFileGenerator<ReflectionRepository>
     }
 
 
-    private static void WriteMethodCaller(TypeScriptCodeBuilder b, MethodViewModel method)
+    private void WriteMethodCaller(TypeScriptCodeBuilder b, MethodViewModel method)
     {
         var inputParams = method.ApiParameters
             .Where(p => p.ParentSourceProp is null);
 
-        var paramTypeFlags = VueType.Flags.None;
+        var paramTypeFlags = TypeFlags;
         if (method.HasHttpRequestBody) paramTypeFlags |= VueType.Flags.RawBinary;
 
         var signatureData = inputParams.SignatureData(paramTypeFlags).ToList();

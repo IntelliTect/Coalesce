@@ -13,7 +13,7 @@
     "
     :modelValue="nativeValue"
     :rules="effectiveRules"
-    :validation-value="internalValue"
+    :validation-value="rawValue"
     :error-messages="error"
     :readonly="isReadonly"
     :disabled="isDisabled"
@@ -37,7 +37,7 @@
     :class="{ 'has-today-btn': showTodayButton }"
     :rules="effectiveRules"
     :modelValue="internalTextValue == null ? displayedValue : internalTextValue"
-    :validation-value="internalValue"
+    :validation-value="rawValue"
     :error-messages="error"
     :inputmode="inputmode"
     :readonly="isTextReadonly"
@@ -84,8 +84,8 @@
             tabindex="0"
             :rounded="false"
             :allowedDates="allowedDates as any"
-            :min="min ? startOfDay(min) : undefined"
-            :max="max ? endOfDay(max) : undefined"
+            :min="minDate ? startOfDay(minDate) : undefined"
+            :max="maxDate ? endOfDay(maxDate) : undefined"
             show-adjacent-months
             v-bind="datePickerProps"
             @update:model-value="dateChanged"
@@ -107,8 +107,8 @@
             ref="timePickerRef"
             :model-value="internalValueZoned"
             :step="step ?? undefined"
-            :min="min"
-            :max="max"
+            :min="minDate"
+            :max="maxDate"
             :color
             @update:model-value="timeChanged"
             @navigate-out="handleTimePickerNavigateOut"
@@ -194,6 +194,15 @@ import {
   AnyArgCaller,
   Model,
   DateValue,
+  TemporalValue,
+  TemporalTypeDiscriminator,
+  AnyTemporal,
+  isTemporal,
+  isTemporalType,
+  getTemporalType,
+  getDateKind,
+  temporalToDate,
+  dateToTemporal,
 } from "coalesce-vue";
 import { computed, mergeProps, ref, watch, useId, useTemplateRef } from "vue";
 import { useDisplay } from "vuetify";
@@ -225,9 +234,11 @@ const props = withDefaults(
        * * A direct reference to the metadata object. E.g. `model.$metadata.props.startDate`.
        * * A string in dot-notation that starts with a type name. E.g. `"Person.startDate"`.
        */
-      for?: ForSpec<TModel, DateValue>;
+      for?: ForSpec<TModel, DateValue | TemporalValue>;
 
-      rules?: Array<TypedValidationRule<Date>>;
+      rules?: Array<
+        TypedValidationRule<Date> | TypedValidationRule<AnyTemporal>
+      >;
       /** Specifies whether this input is picking date, time, or both. */
       dateKind?: DateKind | null;
       /** The format of the selected value displayed in the text field.*/
@@ -247,6 +258,7 @@ const props = withDefaults(
       /** The IANA time zone name that the user will pick the date/time value in.
        * Falls back to the value configured with `coalesce-vue`'s `setDefaultTimeZone`
        * if the value bound to with `model`/`for` is a `DateTimeOffset`.
+       * Ignored for the plain Temporal types, which have no time zone.
        */
       timeZone?: string | null;
 
@@ -255,9 +267,9 @@ const props = withDefaults(
       step?: number | null;
 
       /** The minimum date/time value allowed. */
-      min?: Date | null;
+      min?: Date | AnyTemporal | null;
       /** The maximum date/time value allowed. */
-      max?: Date | null;
+      max?: Date | AnyTemporal | null;
       /** An array of permitted dates (items should have a time of midnight),
        * or a function that returns true if a date is allowed for selection.
        * Does not impact time selection. */
@@ -280,6 +292,9 @@ const props = withDefaults(
       /** Determines whether the 'Today' button is displayed in the date picker actions.
        * When enabled, the 'Today' button allows users to quickly select the current date. */
       showTodayButton?: boolean;
+      /** The Temporal type to emit when using `v-model` without `model`/`for`
+       * and the bound value is null. When the bound value isn't null, its own type is used. */
+      temporalType?: TemporalTypeDiscriminator | null;
     } & /* @vue-ignore */ InheritedProps
   >(),
   { closeOnDatePicked: null, color: "primary", openOn: "field" },
@@ -291,7 +306,9 @@ const rootRef = useTemplateRef("rootRef");
 const datePickerRef = useTemplateRef("datePickerRef");
 const timePickerRef = useTemplateRef("timePickerRef");
 
-const [modelValue, modelModifiers] = defineModel<Date | null | undefined>();
+const [modelValue, modelModifiers] = defineModel<
+  Date | AnyTemporal | null | undefined
+>();
 const popupId = useId();
 
 const { inputBindAttrs, valueMeta, valueOwner } = useMetadataProps(props);
@@ -358,11 +375,34 @@ const isLazy = computed(
 
 const dateMeta = computed(() => {
   const meta = valueMeta.value;
-  if (meta && meta.type == "date") {
-    return meta;
+  if (meta && (meta.type == "date" || isTemporalType(meta.type))) {
+    return meta as DateValue | TemporalValue;
   }
   return null;
 });
+
+/** The bound value, which may be a `Date` or a Temporal value. */
+const rawValue = computed((): Date | AnyTemporal | null | undefined => {
+  if (valueOwner.value && dateMeta.value) {
+    return (valueOwner.value as any)[dateMeta.value.name];
+  }
+
+  return modelValue.value;
+});
+
+/** The Temporal type of the bound value, or null if it is a `Date`. */
+const temporalType = computed((): TemporalTypeDiscriminator | null => {
+  const meta = dateMeta.value;
+  if (meta) return isTemporalType(meta.type) ? meta.type : null;
+  return getTemporalType(rawValue.value) ?? props.temporalType ?? null;
+});
+
+function toDate(value: Date | AnyTemporal | null | undefined) {
+  return value != null && isTemporal(value) ? temporalToDate(value) : value;
+}
+
+const minDate = computed(() => toDate(props.min));
+const maxDate = computed(() => toDate(props.max));
 
 /** The value to bind to the `value` of a native HTML5 date input */
 const nativeValue = computed(() => {
@@ -394,11 +434,15 @@ const displayedTime = computed(() => {
 });
 
 const internalTimeZone = computed(() => {
+  if (temporalType.value && temporalType.value != "instant") {
+    return null;
+  }
   if (props.timeZone) {
     return props.timeZone;
   }
-  if (dateMeta.value) {
-    if (!dateMeta.value.noOffset) {
+  const meta = dateMeta.value;
+  if (meta) {
+    if (meta.type == "instant" || (meta.type == "date" && !meta.noOffset)) {
       // date is a DateTimeOffset, so TZ conversions are meaningful.
       return (
         getDefaultTimeZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -414,13 +458,8 @@ const internalTimeZone = computed(() => {
   return null;
 });
 
-const internalValue = computed((): Date | null | undefined => {
-  if (valueOwner.value && dateMeta.value) {
-    return (valueOwner.value as any)[dateMeta.value.name];
-  }
-
-  return modelValue.value;
-});
+/** The bound value as a `Date`, which the date and time pickers work with. */
+const internalValue = computed(() => toDate(rawValue.value));
 
 const internalValueZoned = computed(() => {
   const value = internalValue.value;
@@ -430,7 +469,8 @@ const internalValueZoned = computed(() => {
 
 const internalDateKind = computed((): DateKind => {
   if (props.dateKind) return props.dateKind;
-  if (dateMeta.value) return dateMeta.value.dateKind;
+  if (dateMeta.value) return getDateKind(dateMeta.value);
+  if (temporalType.value) return getDateKind({ type: temporalType.value });
   return "datetime";
 });
 
@@ -668,12 +708,15 @@ function emitInput(value: Date | null) {
       }
     }
 
-    if (props.min && value.valueOf() < props.min.valueOf()) {
-      value = props.min;
+    const min = minDate.value;
+    const max = maxDate.value;
+
+    if (min && value.valueOf() < min.valueOf()) {
+      value = min;
     }
 
-    if (props.max && value.valueOf() > props.max.valueOf()) {
-      value = props.max;
+    if (max && value.valueOf() > max.valueOf()) {
+      value = max;
     }
 
     if (props.step) {
@@ -682,19 +725,24 @@ function emitInput(value: Date | null) {
 
       // Applying step rounding may have taken us outside min/max,
       // so shift by one step to bring us within bounds.
-      if (props.max && newTime > props.max.valueOf()) newTime -= stepMs;
-      else if (props.min && newTime < props.min.valueOf()) newTime += stepMs;
+      if (max && newTime > max.valueOf()) newTime -= stepMs;
+      else if (min && newTime < min.valueOf()) newTime += stepMs;
 
       value = new Date(newTime);
     }
   }
 
+  const output =
+    value && temporalType.value
+      ? dateToTemporal(value, temporalType.value)
+      : value;
+
   if (valueOwner.value && dateMeta.value) {
-    (valueOwner.value as any)[dateMeta.value.name] = value;
+    (valueOwner.value as any)[dateMeta.value.name] = output;
   }
 
-  if (modelValue.value != value) {
-    modelValue.value = value;
+  if (modelValue.value != output) {
+    modelValue.value = output;
   }
 }
 

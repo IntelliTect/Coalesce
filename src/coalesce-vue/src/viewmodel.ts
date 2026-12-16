@@ -49,6 +49,7 @@ import {
   getPublicInstance,
 } from "./util.js";
 import { debounce } from "lodash-es";
+import { type AnyTemporal, isTemporal, temporalEquals } from "./temporal.js";
 
 export type { DeepPartial } from "./util.js";
 
@@ -83,7 +84,7 @@ type DataFreshness = boolean | number;
 export abstract class ViewModel<
   TModel extends Model<ModelType> = any,
   TApi extends ModelApiClient<TModel> = any,
-  TPrimaryKey extends string | number | Date = any,
+  TPrimaryKey extends string | number | Date | AnyTemporal = any,
 > implements Model<TModel["$metadata"]> {
   /** See comments on ReactiveFlags_SKIP for explanation.
    * @internal
@@ -2474,7 +2475,12 @@ export function defineProps<T extends new () => ViewModel>(
                 // valueOf() helps with Date instances that represent the same time value.
                 // If either side is null, it is ok to set $isDirty, since we
                 // know that if we got this far, BOTH sides aren't both null.
-                if (old?.valueOf() !== incomingValue?.valueOf()) {
+                // Temporal values throw from valueOf(), so they have their own comparison.
+                if (
+                  isTemporal(old) || isTemporal(incomingValue)
+                    ? !temporalEquals(old, incomingValue)
+                    : old?.valueOf() !== incomingValue?.valueOf()
+                ) {
                   $data[propName] = incomingValue;
 
                   this.$setPropDirty(propName);

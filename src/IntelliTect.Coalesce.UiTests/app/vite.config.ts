@@ -12,6 +12,10 @@ export default defineConfig({
     // Build against the libraries' sources so the tests cover the current code without building them first.
     alias: [
       { find: "@", replacement: path.resolve(import.meta.dirname, "src") },
+      {
+        find: "@test-targets-temporal",
+        replacement: srcRoot + "test-targets-temporal",
+      },
       { find: "@test-targets", replacement: srcRoot + "test-targets" },
       { find: "coalesce-vue/lib", replacement: srcRoot + "coalesce-vue/src" },
       { find: "coalesce-vue", replacement: srcRoot + "coalesce-vue/src" },
@@ -29,5 +33,11 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    rolldownOptions: {
+      input: {
+        index: path.resolve(import.meta.dirname, "index.html"),
+        temporal: path.resolve(import.meta.dirname, "temporal.html"),
+      },
+    },
   },
 });

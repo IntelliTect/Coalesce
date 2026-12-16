@@ -1,4 +1,5 @@
 using IntelliTect.Coalesce.CodeGeneration.Generation;
+using IntelliTect.Coalesce.CodeGeneration.Vue.Utils;
 using IntelliTect.Coalesce.DataAnnotations;
 using IntelliTect.Coalesce.TypeDefinition;
 using IntelliTect.Coalesce.TypeDefinition.Enums;
@@ -13,6 +14,8 @@ public class TsMetadata : StringBuilderFileGenerator<ReflectionRepository>
     public TsMetadata(GeneratorServices services) : base(services)
     {
     }
+
+    private bool UseTemporal => Services.CoalesceConfiguration.UseTemporal;
 
     public override Task<string> BuildOutputAsync()
     {
@@ -711,6 +714,10 @@ public class TsMetadata : StringBuilderFileGenerator<ReflectionRepository>
                 b.StringProp("type", "unknown");
                 break;
 
+            case TypeDiscriminator.Date when UseTemporal:
+                b.StringProp("type", type.TemporalType.ToString()!.ToCamelCase());
+                break;
+
             default:
                 b.StringProp("type", kind.ToString().ToLowerInvariant());
                 break;
@@ -740,6 +747,13 @@ public class TsMetadata : StringBuilderFileGenerator<ReflectionRepository>
                     b.StringProp("displayName", "");
                     b.StringProp("role", "value");
                     WriteTypeCommonMetadata(b, type.PureType, definingMember);
+                }
+                break;
+
+            case TypeDiscriminator.Date when UseTemporal:
+                if ((type.IsDateTime || type.IsDateTimeOffset) && definingMember.DateType is DateTypes.DateOnly or DateTypes.TimeOnly)
+                {
+                    b.StringProp("dateKind", definingMember.DateType == DateTypes.DateOnly ? "date" : "time");
                 }
                 break;
 

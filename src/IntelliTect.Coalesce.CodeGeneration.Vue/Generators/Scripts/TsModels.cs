@@ -11,6 +11,8 @@ public class TsModels : StringBuilderFileGenerator<ReflectionRepository>
     {
     }
 
+    private VueType.Flags TypeFlags => Services.CoalesceConfiguration.UseTemporal ? VueType.Flags.Temporal : VueType.Flags.None;
+
     public override Task<string> BuildOutputAsync()
     {
         var b = new TypeScriptCodeBuilder(indentSize: 2);
@@ -107,7 +109,7 @@ public class TsModels : StringBuilderFileGenerator<ReflectionRepository>
             foreach (var prop in model.ClientProperties)
             {
                 b.DocComment(prop.Comment ?? prop.Description);
-                var typeString = new VueType(prop.Type.NullableValueUnderlyingType).TsType();
+                var typeString = new VueType(prop.Type.NullableValueUnderlyingType, TypeFlags).TsType();
                 b.Line($"{prop.JsVariable}: {typeString} | null");
             }
         }
@@ -164,7 +166,7 @@ public class TsModels : StringBuilderFileGenerator<ReflectionRepository>
                         foreach (var param in source.DataSourceParameters)
                         {
                             b.DocComment(param.Comment ?? param.Description);
-                            var typeString = new VueType(param.Type).TsType();
+                            var typeString = new VueType(param.Type, TypeFlags).TsType();
                             b.Line($"{param.JsVariable}: {typeString} | null = null");
                         }
 

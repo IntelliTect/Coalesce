@@ -22,12 +22,15 @@ public class VueSuiteFixture : IAsyncInitializer
 {
     public IRootGenerator Suite { get; private set; } = null!;
 
+    protected virtual bool UseTemporal => false;
+
     public async Task InitializeAsync()
     {
         var executor = new GenerationExecutor(
             new CoalesceConfiguration
             {
-                WebProject = new ProjectConfiguration { RootNamespace = "MyProject" }
+                WebProject = new ProjectConfiguration { RootNamespace = "MyProject" },
+                UseTemporal = UseTemporal,
             },
             Microsoft.Extensions.Logging.LogLevel.Information
         );
@@ -39,7 +42,7 @@ public class VueSuiteFixture : IAsyncInitializer
         await Assert.That(validationResult.Where(r => r.IsError)).IsEmpty();
 
         var tfmAttr = System.Reflection.Assembly.GetExecutingAssembly().GetCustomAttribute<TargetFrameworkAttribute>()!;
-        var outDir = Path.Combine(CodeGenTestBase.GetRepoRoot().FullName, "src", "IntelliTect.Coalesce.CodeGeneration.Tests", "out", tfmAttr.FrameworkName!, "VueSuite");
+        var outDir = Path.Combine(CodeGenTestBase.GetRepoRoot().FullName, "src", "IntelliTect.Coalesce.CodeGeneration.Tests", "out", tfmAttr.FrameworkName!, UseTemporal ? "VueSuiteTemporal" : "VueSuite");
         suite = suite.WithOutputPath(outDir);
 
         await suite.GenerateAsync();
@@ -59,9 +62,15 @@ public class TargetClassesFullGenerationTest(VueSuiteFixture fixture) : CodeGenT
     /// metadata, models, api clients, and viewmodels by hand.
     /// </summary>
     [Test]
-    public async Task CreateVitestTargets()
+    public Task CreateVitestTargets() => GenerateVitestTargets("src/test-targets", useTemporal: false);
+
+    [Test]
+    public Task CreateTemporalVitestTargets() => GenerateVitestTargets("src/test-targets-temporal", useTemporal: true);
+
+    private async Task GenerateVitestTargets(string directory, bool useTemporal)
     {
         var executor = BuildExecutor();
+        executor.Config.UseTemporal = useTemporal;
         executor.Config.GeneratorConfig = JsonConvert.DeserializeObject<Dictionary<string, JObject>>("""
         {
             "Controllers": {
@@ -83,7 +92,7 @@ public class TargetClassesFullGenerationTest(VueSuiteFixture fixture) : CodeGenT
         }
         """);
 
-        var project = GetRepoRoot().GetDirectory("src/test-targets");
+        var project = GetRepoRoot().GetDirectory(directory);
 
         var suite = executor.CreateRootGenerator<VueSuite>()
             .WithModel(ReflectionRepositoryFactory.Symbol)

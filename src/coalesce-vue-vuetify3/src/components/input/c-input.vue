@@ -1,5 +1,15 @@
 <script lang="ts">
-const primitiveTypes = ["string", "number", "date", "enum", "boolean"];
+const primitiveTypes = [
+  "string",
+  "number",
+  "date",
+  "plainDate",
+  "plainTime",
+  "plainDateTime",
+  "instant",
+  "enum",
+  "boolean",
+];
 
 const passwordWrapper = defineComponent({
   name: "CPasswordInput",
@@ -326,6 +336,10 @@ function render() {
   // (and not strictly as components that have been delegated to by c-input).
   switch (valueMeta.type) {
     case "date":
+    case "plainDate":
+    case "plainTime":
+    case "plainDateTime":
+    case "instant":
       data.model = props.model;
       data.for = props.for;
       addHandler(data, "update:modelValue", (v: any) =>

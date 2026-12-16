@@ -14,6 +14,8 @@ import type {
   PropNames,
   ModelValue,
   DateValue,
+  TemporalValue,
+  AnyTemporal,
   StringValue,
   NumberValue,
   FileValue,
@@ -82,6 +84,7 @@ TModel extends Model ?
         ValueKind extends ModelValue ? Model<ModelType> :
         ValueKind extends ObjectValue ? Model<ClassType> :
         ValueKind extends DateValue ? Date :
+        ValueKind extends TemporalValue ? AnyTemporal :
         // Narrowed to role:value so we don't produce these if only searching for a FK.
         ValueKind extends (StringValue & {role: 'value'}) ? string :
         ValueKind extends (NumberValue & {role: 'value'}) ? number :

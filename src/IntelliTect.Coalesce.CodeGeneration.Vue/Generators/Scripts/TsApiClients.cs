@@ -11,6 +11,8 @@ public class TsApiClients : StringBuilderFileGenerator<ReflectionRepository>
     {
     }
 
+    private VueType.Flags TypeFlags => Services.CoalesceConfiguration.UseTemporal ? VueType.Flags.Temporal : VueType.Flags.None;
+
     public override Task<string> BuildOutputAsync()
     {
         var b = new TypeScriptCodeBuilder(indentSize: 2);
@@ -44,7 +46,7 @@ public class TsApiClients : StringBuilderFileGenerator<ReflectionRepository>
         return Task.FromResult(b.ToString());
     }
 
-    private static void WriteApiClientClass(TypeScriptCodeBuilder b, ClassViewModel model, string baseClass)
+    private void WriteApiClientClass(TypeScriptCodeBuilder b, ClassViewModel model, string baseClass)
     {
         string clientName = $"{model.ClientTypeName}ApiClient";
         using (b.Block($"export class {clientName} extends {baseClass}"))
@@ -58,9 +60,9 @@ public class TsApiClients : StringBuilderFileGenerator<ReflectionRepository>
         }
     }
 
-    private static void WriteApiEndpointFunction(TypeScriptCodeBuilder b, ClassViewModel model, MethodViewModel method)
+    private void WriteApiEndpointFunction(TypeScriptCodeBuilder b, ClassViewModel model, MethodViewModel method)
     {
-        var paramTypeFlags = VueType.Flags.None;
+        var paramTypeFlags = TypeFlags;
         if (method.HasHttpRequestBody) paramTypeFlags |= VueType.Flags.RawBinary;
 
         string signature = string.Join(", ", method.ApiParameters
@@ -71,7 +73,7 @@ public class TsApiClients : StringBuilderFileGenerator<ReflectionRepository>
 
         string resultType = method.TransportTypeGenericParameter.IsVoid
             ? $"{method.TransportType}<void>"
-            : $"{method.TransportType}<{new VueType(method.TransportTypeGenericParameter, VueType.Flags.RawBinary).TsType("$models")}>";
+            : $"{method.TransportType}<{new VueType(method.TransportTypeGenericParameter, VueType.Flags.RawBinary | TypeFlags).TsType("$models")}>";
 
         b.DocComment(method.Comment ?? method.Description, true);
         using (b.Block($"public {method.JsVariable}({signature}): AxiosPromise<{resultType}>"))

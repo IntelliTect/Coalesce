@@ -4,6 +4,12 @@
 */
 
 import { markRaw } from "vue";
+import type {
+  TemporalPlainDate,
+  TemporalPlainDateTime,
+  TemporalPlainTime,
+  TemporalInstant,
+} from "./temporal.js";
 
 /** Role that a value or property plays in a relational model. */
 export type ValueRole =
@@ -30,8 +36,20 @@ export interface Domain {
 /** Type discriminators of non-object types that are natively represented in javascript, i.e. they are valid results of the typeof operator. */
 export type NativePrimitiveTypeDiscriminator = "string" | "number" | "boolean";
 
+/** Type discriminators of the Temporal types that represent C# date and time types
+ * when `useTemporal` is enabled in coalesce.json. */
+export type TemporalTypeDiscriminator =
+  | "plainDate"
+  | "plainTime"
+  | "plainDateTime"
+  | "instant";
+
 /** Type discriminators of object types that exist natively in javascript. */
-export type NativeObjectTypeDiscriminator = "date" | "file" | "binary";
+export type NativeObjectTypeDiscriminator =
+  | "date"
+  | TemporalTypeDiscriminator
+  | "file"
+  | "binary";
 
 /**
  * Type discriminators of types that do not have a `CustomType` representation in the metadata.
@@ -67,13 +85,21 @@ export type TypeDiscriminatorToType<T> = T extends "string"
       ? boolean
       : T extends "date"
         ? Date
-        : T extends "file"
-          ? File
-          : T extends "unknown"
-            ? unknown
-            : T extends "binary"
-              ? Uint8Array | string
-              : any;
+        : T extends "plainDate"
+          ? TemporalPlainDate
+          : T extends "plainTime"
+            ? TemporalPlainTime
+            : T extends "plainDateTime"
+              ? TemporalPlainDateTime
+              : T extends "instant"
+                ? TemporalInstant
+                : T extends "file"
+                  ? File
+                  : T extends "unknown"
+                    ? unknown
+                    : T extends "binary"
+                      ? Uint8Array | string
+                      : any;
 
 /* -----------------------------
    ------- TYPE METADATA -------
@@ -179,6 +205,7 @@ export interface DataSourceType extends Metadata {
     [paramName in string]:
       | PrimitiveProperty
       | DateProperty
+      | TemporalProperty
       | EnumProperty
       | ObjectProperty
       | UnknownProperty
@@ -374,6 +401,39 @@ export interface DateValue extends ValueMeta<"date"> {
   readonly rules?: Rules;
 }
 
+/** Properties shared by the metadata of all Temporal values. */
+export interface TemporalValueBase<
+  TType extends TemporalTypeDiscriminator,
+> extends ValueMeta<TType> {
+  readonly role: "value" | "foreignKey" | "primaryKey";
+  readonly rules?: Rules;
+}
+
+/** Represents the usage of a `Temporal.PlainDate` (C# `DateOnly`) */
+export type PlainDateValue = TemporalValueBase<"plainDate">;
+
+/** Represents the usage of a `Temporal.PlainTime` (C# `TimeOnly`) */
+export type PlainTimeValue = TemporalValueBase<"plainTime">;
+
+/** Represents the usage of a `Temporal.PlainDateTime` (C# `DateTime`) */
+export interface PlainDateTimeValue extends TemporalValueBase<"plainDateTime"> {
+  /** Set when `[DateType]` limits the value to its date or its time part. */
+  readonly dateKind?: "date" | "time";
+}
+
+/** Represents the usage of a `Temporal.Instant` (C# `DateTimeOffset`) */
+export interface InstantValue extends TemporalValueBase<"instant"> {
+  /** Set when `[DateType]` limits the value to its date or its time part. */
+  readonly dateKind?: "date" | "time";
+}
+
+/** Represents the usage of a Temporal date or time type */
+export type TemporalValue =
+  | PlainDateValue
+  | PlainTimeValue
+  | PlainDateTimeValue
+  | InstantValue;
+
 export interface FileValue extends ValueMeta<"file"> {
   readonly role: "value";
   readonly fileType?: string;
@@ -431,6 +491,7 @@ export type CustomTypeValue = EnumValue | ObjectValue | ModelValue;
 export type NonCollectionValue =
   | PrimitiveValue
   | DateValue
+  | TemporalValue
   | FileValue
   | BinaryValue
   | UnknownValue
@@ -474,13 +535,13 @@ export type PrimitiveProperty = PropertyBase &
 
 /** Represents a property that serves as a primary key */
 export type PrimaryKeyProperty = PropertyBase &
-  (StringValue | NumberValue | EnumValue | DateValue) & {
+  (StringValue | NumberValue | EnumValue | DateValue | TemporalValue) & {
     readonly role: "primaryKey";
   };
 
 /** Represents a property that serves as a foreign key */
 export type ForeignKeyProperty = PropertyBase &
-  (StringValue | NumberValue | EnumValue | DateValue) & {
+  (StringValue | NumberValue | EnumValue | DateValue | TemporalValue) & {
     readonly role: "foreignKey";
     readonly principalKey: PrimaryKeyProperty;
     readonly principalType: ModelType;
@@ -490,6 +551,12 @@ export type ForeignKeyProperty = PropertyBase &
 /** Represents a date property */
 export type DateProperty = PropertyBase &
   DateValue & {
+    readonly role: "value";
+  };
+
+/** Represents a Temporal date or time property */
+export type TemporalProperty = PropertyBase &
+  TemporalValue & {
     readonly role: "value";
   };
 
@@ -585,6 +652,7 @@ export type Property =
   | PrimaryKeyProperty
   | ForeignKeyProperty
   | DateProperty
+  | TemporalProperty
   | EnumProperty
   | ObjectProperty
   | UnknownProperty

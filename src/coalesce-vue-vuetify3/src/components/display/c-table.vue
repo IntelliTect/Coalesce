@@ -58,7 +58,7 @@
               :class="[
                 'prop-' + prop.name,
                 'c-table--type-' + prop.type,
-                prop.type == 'date' && 'c-table--date-' + prop.dateKind,
+                isDateOrTimeValue(prop) && 'c-table--date-' + getDateKind(prop),
                 isMultiline(prop) && 'c-table--multiline',
                 editable &&
                   (isPropReadOnly(prop, item)
@@ -144,6 +144,8 @@ import {
   ModelType,
   HiddenAreas,
   type Property,
+  getDateKind,
+  isDateOrTimeValue,
 } from "coalesce-vue";
 import { VTable } from "vuetify/components";
 import { isPropReadOnly } from "../../util";
@@ -376,6 +378,10 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
       }
       // Room for the value beside the field's arrow or calendar icon.
       &.c-table--type-date .v-input,
+      &.c-table--type-plainDate .v-input,
+      &.c-table--type-plainTime .v-input,
+      &.c-table--type-plainDateTime .v-input,
+      &.c-table--type-instant .v-input,
       &.c-table--type-enum .v-input,
       &.c-table--type-model .v-input {
         min-width: 160px;
@@ -499,6 +505,10 @@ function onRowClick(event: MouseEvent, item: ViewModelType) {
 
   &:not(.c-table--editable) {
     td.c-table--type-date,
+    td.c-table--type-plainDate,
+    td.c-table--type-plainTime,
+    td.c-table--type-plainDateTime,
+    td.c-table--type-instant,
     td.c-table--type-number,
     td.c-table--type-enum {
       white-space: nowrap;

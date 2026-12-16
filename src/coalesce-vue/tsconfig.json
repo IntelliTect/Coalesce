@@ -14,7 +14,7 @@
     "moduleResolution": "bundler",
     "target": "ES2022",
     "declaration": true,
-    "lib": ["es2015", "es2017", "dom", "ES2021.WeakRef"],
+    "lib": ["es2015", "es2017", "dom", "ES2021.WeakRef", "ESNext.Temporal"],
     "types": ["vitest/globals", "vue-router"],
     "typeRoots": [
       "./node_modules/@types",
@@ -25,10 +25,12 @@
 
     "paths": {
       "@test-targets/*": ["../test-targets/*"],
+      "@test-targets-temporal/*": ["../test-targets-temporal/*"],
       "coalesce-vue/lib/*": ["./src/*"]
     }
   },
 
-  "exclude": ["node_modules"],
+  // The Temporal test targets augment the same global types as the Date ones, so they get their own project: tsconfig.temporal.json.
+  "exclude": ["node_modules", "test/temporal.spec.ts"],
   "include": ["src/**/*", "test/**/*"]
 }

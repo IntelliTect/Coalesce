@@ -48,6 +48,8 @@ public class VueType
         {
             case TypeDiscriminator.String: return "string";
             case TypeDiscriminator.Boolean: return "boolean";
+            case TypeDiscriminator.Date when flags.HasFlag(Flags.Temporal):
+                return "Temporal." + type.TemporalType;
             case TypeDiscriminator.Date: return "Date";
             case TypeDiscriminator.Enum: return modelPrefix + type.NullableValueUnderlyingType.ClientTypeName;
             case TypeDiscriminator.Number: return "number";
@@ -84,5 +86,6 @@ public class VueType
     {
         None = 0,
         RawBinary = 1 << 0,
+        Temporal = 1 << 1,
     }
 }

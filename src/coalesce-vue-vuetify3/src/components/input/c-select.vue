@@ -374,6 +374,7 @@ import {
   ViewModelCollection,
   ModelCollectionNavigationProperty,
   ViewModelTypeLookup,
+  isTemporal,
 } from "coalesce-vue";
 import { VList, VListItem, VMenu, VTextField } from "vuetify/components";
 import { Intersect } from "vuetify/directives";
@@ -645,10 +646,11 @@ function toArray<T>(x: T | T[] | null | undefined) {
 }
 
 /** Normalizes a key value for use in equality comparisons.
- * Converts Date objects to ISO strings to enable proper equality checks.
+ * Converts Date and Temporal objects to strings to enable proper equality checks.
  */
 function normalizeKey(key: any): any {
   if (key instanceof Date) return key.toISOString();
+  if (isTemporal(key)) return key.toString();
   return key;
 }
 

@@ -24,7 +24,7 @@
     }
   },
   "scripts": {
-    "build": "tsc --noEmit && tsc -p ./tsconfig.build.esm.json",
+    "build": "tsc --noEmit && tsc --noEmit -p ./tsconfig.temporal.json && tsc -p ./tsconfig.build.esm.json",
     "test": "vitest",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

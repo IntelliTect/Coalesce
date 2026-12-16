@@ -23,6 +23,12 @@ import type {
   EnumValue,
   PrimitiveValue,
   DateValue,
+  DateKind,
+  TemporalValue,
+  PlainDateValue,
+  PlainTimeValue,
+  PlainDateTimeValue,
+  InstantValue,
   CollectionValue,
   DataSourceType,
   ModelValue,
@@ -49,6 +55,17 @@ import {
   getInternalInstance,
   getPublicInstance,
 } from "./util.js";
+import {
+  type AnyTemporal,
+  type TemporalPlainDate,
+  type TemporalPlainDateTime,
+  type TemporalPlainTime,
+  type TemporalInstant,
+  getDateKind,
+  temporalToDate,
+  temporalToJSON,
+  toTemporal,
+} from "./temporal.js";
 
 /** Populated by generated code in order to perform lookups of actual model types
  * using metadata names as inputs to the lookup. `MetadataToModelType` is recommended for lookups.
@@ -126,6 +143,12 @@ abstract class Visitor<TValue = any, TArray = any[], TObject = any> {
       case "date":
         return this.visitDateValue(value, meta);
 
+      case "plainDate":
+      case "plainTime":
+      case "plainDateTime":
+      case "instant":
+        return this.visitTemporalValue(value, meta);
+
       case "file":
         return this.visitFileValue(value, meta);
 
@@ -153,6 +176,11 @@ abstract class Visitor<TValue = any, TArray = any[], TObject = any> {
   ): TValue;
 
   protected abstract visitDateValue(value: any, meta: DateValue): TValue;
+
+  protected abstract visitTemporalValue(
+    value: any,
+    meta: TemporalValue,
+  ): TValue;
 
   protected abstract visitFileValue(value: any, meta: FileValue): TValue;
 
@@ -186,6 +214,23 @@ export function parseValue(value: any, meta: NumberValue): null | number;
 export function parseValue(value: any, meta: BooleanValue): null | boolean;
 export function parseValue(value: any, meta: EnumValue): null | number | string;
 export function parseValue(value: any, meta: DateValue): null | Date;
+export function parseValue(
+  value: any,
+  meta: PlainDateValue,
+): null | TemporalPlainDate;
+export function parseValue(
+  value: any,
+  meta: PlainTimeValue,
+): null | TemporalPlainTime;
+export function parseValue(
+  value: any,
+  meta: PlainDateTimeValue,
+): null | TemporalPlainDateTime;
+export function parseValue(
+  value: any,
+  meta: InstantValue,
+): null | TemporalInstant;
+export function parseValue(value: any, meta: TemporalValue): null | AnyTemporal;
 export function parseValue(value: any, meta: FileValue): null | Blob | File;
 export function parseValue(
   value: any,
@@ -204,7 +249,16 @@ export function parseValue(value: any, meta: Value | ClassType): any;
 export function parseValue(
   value: any,
   meta: Value | ClassType,
-): null | string | number | boolean | object | Date | Array<any> | unknown {
+):
+  | null
+  | string
+  | number
+  | boolean
+  | object
+  | Date
+  | AnyTemporal
+  | Array<any>
+  | unknown {
   if (value == null) {
     return null;
   }
@@ -321,6 +375,16 @@ export function parseValue(
       }
 
       return date;
+
+    case "plainDate":
+    case "plainTime":
+    case "plainDateTime":
+    case "instant": {
+      if (type === "string" && isNullOrWhitespace(value)) return null;
+      const temporal = toTemporal(value, meta.type, defaultTimeZone);
+      if (temporal === undefined) throw parseError(value, meta);
+      return temporal;
+    }
 
     case "file":
       if (value instanceof Blob) return value;
@@ -502,6 +566,11 @@ class ModelConversionVisitor extends Visitor<any, any[] | null, any | null> {
       // that was constructed by parseValue.
       return value === parsed ? new Date(parsed) : parsed;
     }
+  }
+
+  protected visitTemporalValue(value: any, meta: TemporalValue) {
+    // Temporal values are immutable, so map mode doesn't need a copy.
+    return parseValue(value, meta);
   }
 
   protected visitEnumValue(value: any, meta: EnumValue) {
@@ -699,6 +768,12 @@ class MapToDtoVisitor extends Visitor<
 
       return format(parsed, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX");
     }
+  }
+
+  protected visitTemporalValue(value: any, meta: TemporalValue) {
+    const parsed = parseValue(value, meta);
+    if (parsed == null) return null;
+    return temporalToJSON(parsed, defaultTimeZone);
   }
 
   protected visitFileValue(value: any, meta: FileValue): undefined {
@@ -964,6 +1039,39 @@ class DisplayVisitor extends Visitor<
     const parsed = parseValue(value, meta);
     if (parsed == null) return null;
 
+    return this.formatDate(
+      parsed,
+      meta.dateKind,
+      meta.noOffset ? null : defaultTimeZone,
+    );
+  }
+
+  protected visitTemporalValue(value: any, meta: TemporalValue): string | null {
+    const parsed = parseValue(value, meta);
+    if (parsed == null) return null;
+
+    // Instants and Dates are both shown in the default time zone.
+    // The plain types have wall-clock fields that a time zone conversion would change.
+    const isInstant = meta.type == "instant";
+    return this.formatDate(
+      temporalToDate(parsed),
+      getDateKind(meta),
+      isInstant ? defaultTimeZone : null,
+      !isInstant,
+    );
+  }
+
+  /**
+   * @param timeZone The time zone to display the date in, unless the options give one.
+   * @param wallClock True if `parsed` has wall-clock fields
+   * that a time zone conversion would corrupt.
+   */
+  private formatDate(
+    parsed: Date,
+    dateKind: DateKind,
+    timeZone: string | null,
+    wallClock = false,
+  ) {
     let formatString: string | undefined;
     let formatOptions: Parameters<typeof format>[2] | undefined;
     let isLightFormatString = false;
@@ -994,7 +1102,7 @@ class DisplayVisitor extends Visitor<
     }
     if (!formatString) {
       isLightFormatString = true;
-      switch (meta.dateKind) {
+      switch (dateKind) {
         case "date":
           formatString = "M/d/yyyy";
           break;
@@ -1007,8 +1115,10 @@ class DisplayVisitor extends Visitor<
       }
     }
 
-    if (defaultTimeZone && !formatOptions?.timeZone && !meta.noOffset) {
-      formatOptions = { ...formatOptions, timeZone: defaultTimeZone };
+    if (wallClock && formatOptions?.timeZone) {
+      formatOptions = { ...formatOptions, timeZone: undefined };
+    } else if (timeZone && !formatOptions?.timeZone) {
+      formatOptions = { ...formatOptions, timeZone };
     }
 
     if (isLightFormatString && !formatOptions) {

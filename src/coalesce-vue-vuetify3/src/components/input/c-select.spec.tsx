@@ -1537,3 +1537,27 @@ async function deselectMenuResult(wrapper: VueWrapper, idx: number) {
   const overlay = await openMenu(wrapper);
   await overlay.findAll(".v-list-item--active")[idx].trigger("click");
 }
+
+describe("CSelect with a Date key", () => {
+  test("multiple: emits Date keys", async () => {
+    mockEndpoint("/DateOnlyPk/list", () => ({
+      wasSuccessful: true,
+      list: [{ dateOnlyPkId: "2024-01-03", name: "Third" }],
+      page: 1,
+      pageCount: 1,
+      pageSize: 10,
+      totalCount: 1,
+    }));
+    const onKeys = vitest.fn();
+
+    const wrapper = mountApp(() => (
+      <CSelect for="DateOnlyPk" multiple onUpdate:keyValue={onKeys} />
+    ));
+    const overlay = await openMenu(wrapper);
+    await overlay.find(".v-list-item").trigger("click");
+
+    const keys = onKeys.mock.calls[0][0];
+    expect(keys[0]).toBeInstanceOf(Date);
+    expect(keys[0].getDate()).toBe(3);
+  });
+});

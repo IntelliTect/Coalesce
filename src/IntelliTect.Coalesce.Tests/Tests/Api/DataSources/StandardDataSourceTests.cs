@@ -185,6 +185,7 @@ public class StandardDataSourceTests : TestDbContextFixture
         new object[] { false, "2017-08-02T12:34:56", new DateTime(2017, 08, 2, 12, 34, 55) },
         new object[] { false, "2017-08-02T12:34:56", new DateTime(2017, 08, 2, 12, 34, 57) },
         new object[] { false, "can't parse", new DateTime(2017, 08, 2, 12, 34, 57) },
+        new object[] { true, "2017-08-02T12:34:56.1234567", new DateTime(2017, 08, 2, 12, 34, 56).AddTicks(1234567) },
         
         // The exact value "null" should match null values exactly.
         new object[] { true, "null", null },
@@ -240,6 +241,7 @@ public class StandardDataSourceTests : TestDbContextFixture
         new object[] { false, "12:34:56", new TimeOnly(12, 34, 55) },
         new object[] { false, "12:34:56", new TimeOnly(12, 34, 57) },
         new object[] { false, "can't parse", new TimeOnly(12, 34, 56) },
+        new object[] { true, "12:34:56.1234567", new TimeOnly(12, 34, 56).Add(TimeSpan.FromTicks(1234567)) },
         
         // Null or empty inputs always do nothing - these will always match.
         new object[] { true, "", new TimeOnly(12, 34, 56) },
@@ -274,6 +276,12 @@ public class StandardDataSourceTests : TestDbContextFixture
         new object[] { false, "2017-08-02T12:34:56", -8, new DateTimeOffset(2017, 08, 2, 12, 34, 55, TimeSpan.FromHours(-8)) },
         new object[] { false, "2017-08-02T12:34:56", -8, new DateTimeOffset(2017, 08, 2, 12, 34, 57, TimeSpan.FromHours(-8)) },
         new object[] { false, "can't parse", -8, new DateTimeOffset(2017, 08, 2, 12, 34, 57, TimeSpan.FromHours(-8)) },
+
+        // A value with an offset or Z is an exact time, whatever the user's time zone.
+        new object[] { true, "2017-08-02T12:34:56-08:00", -5, new DateTimeOffset(2017, 08, 2, 12, 34, 56, TimeSpan.FromHours(-8)) },
+        new object[] { true, "2017-08-02T20:34:56Z", -5, new DateTimeOffset(2017, 08, 2, 12, 34, 56, TimeSpan.FromHours(-8)) },
+        new object[] { false, "2017-08-02T12:34:56-07:00", -8, new DateTimeOffset(2017, 08, 2, 12, 34, 56, TimeSpan.FromHours(-8)) },
+        new object[] { true, "2017-08-02T12:34:56.1234567-08:00", -8, new DateTimeOffset(2017, 08, 2, 12, 34, 56, TimeSpan.FromHours(-8)).AddTicks(1234567) },
         
         // The exact value "null" should match null values exactly.
         new object[] { true, "null", -8, null },

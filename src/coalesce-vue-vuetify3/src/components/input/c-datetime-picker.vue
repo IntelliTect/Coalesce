@@ -185,6 +185,7 @@ import {
   endOfDay,
   startOfHour,
   addDays,
+  addMinutes,
 } from "date-fns";
 import { format, toZonedTime, fromZonedTime } from "date-fns-tz";
 import {
@@ -490,7 +491,7 @@ const showTime = computed(() => {
 
 function createDefaultDate() {
   const date = new Date();
-  if (props.dateKind == "date") {
+  if (internalDateKind.value == "date") {
     const zone = internalTimeZone.value;
     if (!zone) return startOfDay(date);
 
@@ -586,6 +587,10 @@ function textInputChanged(val: string | Event, isNative: boolean) {
 
   if (isNative) {
     value = parse(val, nativeInternalFormat.value, referenceDate);
+    if (isValid(value) && internalTimeZone.value) {
+      // The native input shows the value in internalTimeZone.
+      value = fromZonedTime(value, internalTimeZone.value);
+    }
   } else {
     // Capture the user's intermediate text input
     internalTextValue.value = val;
@@ -647,21 +652,39 @@ function dateChanged(input: unknown, close = true) {
   }
 }
 
+/** Rounds the local fields of a date to the nearest multiple of `step` minutes since midnight. */
+function roundToStep(date: Date, step: number) {
+  const minutes =
+    date.getHours() * 60 +
+    date.getMinutes() +
+    date.getSeconds() / 60 +
+    date.getMilliseconds() / 60000;
+  const result = new Date(date);
+  result.setHours(0, Math.round(minutes / step) * step, 0, 0);
+  return result;
+}
+
 function emitInput(value: Date | null) {
   if (value) {
     if (props.allowedDates) {
       // With validation of allowedDates, we have to just return early without emitting
       // since there's no logic we can apply to clamp the date to a valid date.
 
+      // The same day that Vuetify's date picker checks.
+      const local = internalTimeZone.value
+        ? toZonedTime(value, internalTimeZone.value)
+        : value;
       if (
         Array.isArray(props.allowedDates) &&
-        !props.allowedDates.includes(startOfDay(value))
+        !props.allowedDates.some(
+          (d) => startOfDay(d).valueOf() == startOfDay(local).valueOf(),
+        )
       ) {
         error.value.push("The selected date is not allowed.");
         return;
       } else if (
         typeof props.allowedDates == "function" &&
-        !props.allowedDates(value)
+        !props.allowedDates(local)
       ) {
         error.value.push("The selected date is not allowed.");
         return;
@@ -677,15 +700,21 @@ function emitInput(value: Date | null) {
     }
 
     if (props.step) {
-      const stepMs = props.step * 60 * 1000;
-      let newTime = Math.round(value.valueOf() / stepMs) * stepMs;
+      // Round the wall-clock time the user sees, in internalTimeZone if there is one.
+      const step = props.step;
+      const zone = internalTimeZone.value;
+      const wall = roundToStep(zone ? toZonedTime(value, zone) : value, step);
+      const fromWall = (d: Date) => (zone ? fromZonedTime(d, zone) : d);
 
+      let rounded = fromWall(wall);
       // Applying step rounding may have taken us outside min/max,
       // so shift by one step to bring us within bounds.
-      if (props.max && newTime > props.max.valueOf()) newTime -= stepMs;
-      else if (props.min && newTime < props.min.valueOf()) newTime += stepMs;
-
-      value = new Date(newTime);
+      if (props.max && rounded.valueOf() > props.max.valueOf()) {
+        rounded = fromWall(addMinutes(wall, -step));
+      } else if (props.min && rounded.valueOf() < props.min.valueOf()) {
+        rounded = fromWall(addMinutes(wall, step));
+      }
+      value = rounded;
     }
   }
 

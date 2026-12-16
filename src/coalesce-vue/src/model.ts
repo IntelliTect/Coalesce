@@ -825,13 +825,41 @@ export function mapToDtoFiltered<T extends Model<ClassType>>(
   return dto;
 }
 
+/** Options for `Intl.DateTimeFormat`, and the locale to format for. */
+export type IntlDisplayFormat = Intl.DateTimeFormatOptions & {
+  /** The locale or locales to format for, as `Intl.DateTimeFormat` takes them. Defaults to the runtime's locale. */
+  locale?: string | string[];
+};
+
+const intlFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatIntl(
+  value: Date,
+  { locale, ...options }: IntlDisplayFormat,
+  defaultTimeZone: string | null,
+) {
+  if (defaultTimeZone && !options.timeZone) {
+    options = { ...options, timeZone: defaultTimeZone };
+  }
+  // Creating a formatter is slow, and tables format many values with the same options.
+  const key = JSON.stringify([locale, options]);
+  let formatter = intlFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    intlFormatters.set(key, formatter);
+  }
+  return formatter.format(value);
+}
+
 export interface DisplayOptions {
   /** Date format options. One of:
    * - A UTS#35 date format string (https://date-fns.org/docs/format)
    * - An object with options for https://date-fns.org/docs/format or https://github.com/marnusw/date-fns-tz#format, including a string `format` for the format itself. If a `timeZone` option is provided per https://github.com/marnusw/date-fns-tz#format, the date being formatted will be converted to that timezone.
-   * - An object with options for https://date-fns.org/docs/formatDistanceToNow or https://date-fns.org/docs/formatDistanceToNowStrict */
+   * - An object with options for https://date-fns.org/docs/formatDistanceToNow or https://date-fns.org/docs/formatDistanceToNowStrict
+   * - An object with options for [Intl.DateTimeFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat#options), such as `{ dateStyle: "medium" }`, and an optional `locale`. */
   format?:
     | string
+    | IntlDisplayFormat
     | ({
         /** A UTS#35 date format string (https://date-fns.org/docs/format) */
         format: string;
@@ -988,6 +1016,12 @@ class DisplayVisitor extends Visitor<
           }
           const { includeSeconds = false } = formatOptionInput;
           return formatDistanceToNow(parsed, { addSuffix, includeSeconds });
+        } else if (!("format" in formatOptionInput)) {
+          return formatIntl(
+            parsed,
+            formatOptionInput,
+            meta.noOffset ? null : defaultTimeZone,
+          );
         } else {
           formatString = formatOptionInput.format;
           formatOptions = formatOptionInput;

@@ -38,6 +38,7 @@ import {
   mapToModel,
   mapToDtoFiltered,
   mapToDto,
+  parseValue,
   type DisplayOptions,
 } from "./model.js";
 import {
@@ -2558,6 +2559,12 @@ export interface ServiceViewModelTypeLookup {
 
 export type ModelOf<T> = T extends ViewModel<infer TModel> ? TModel : never;
 
+/** A primary key that compares by value with `===`, for `Date` keys. */
+function comparableKey(key: any) {
+  if (key instanceof Date) return key.valueOf();
+  return key;
+}
+
 /** Do not export.
  *
  * Doesn't strictly return collections of ViewModels,
@@ -2583,7 +2590,8 @@ function rebuildModelCollectionForViewModelCollection<
 
     // There are existing items. We need to surgically merge in the incoming items,
     // keeping existing ViewModels the same based on keys.
-    const pkName = type.keyProp.name;
+    const keyProp = type.keyProp;
+    const pkName = keyProp.name;
     const existingItemsMap = new Map<any, TItem>();
     const existingItemsWithoutPk = [];
     for (let i = 0; i < currentLength; i++) {
@@ -2591,7 +2599,7 @@ function rebuildModelCollectionForViewModelCollection<
       const itemPk = item.$primaryKey;
 
       if (itemPk) {
-        existingItemsMap.set(itemPk, item);
+        existingItemsMap.set(comparableKey(itemPk), item);
       } else {
         existingItemsWithoutPk.push(item);
       }
@@ -2602,8 +2610,12 @@ function rebuildModelCollectionForViewModelCollection<
 
     for (let i = 0; i < incomingLength; i++) {
       const incomingItem = incomingValue[i];
-      const incomingItemPk = incomingItem[pkName];
-      const existingItem = existingItemsMap.get(incomingItemPk);
+      let incomingItemPk = incomingItem[pkName];
+      if (keyProp.type == "date") {
+        // The incoming key may still be the string from the server.
+        incomingItemPk = parseValue(incomingItemPk, keyProp);
+      }
+      const existingItem = existingItemsMap.get(comparableKey(incomingItemPk));
 
       if (existingItem) {
         factory.set(incomingItem, existingItem);
@@ -2795,7 +2807,8 @@ export function updateViewModelFromModel<
               parent instanceof ViewModel &&
               newValue &&
               parent.$metadata === newValue.$metadata &&
-              newValue.$primaryKey === parent.$primaryKey &&
+              comparableKey(newValue.$primaryKey) ===
+                comparableKey(parent.$primaryKey) &&
               parent !== newValue
             ) {
               parent.$loadFromModel(incomingValue, isCleanData, purgeUnsaved);

@@ -6,6 +6,10 @@ interface TemporalFallback<TTag extends string> {
   readonly [Symbol.toStringTag]: TTag;
   equals(other: any): boolean;
   toString(options?: object): string;
+  toLocaleString(
+    locales?: string | string[],
+    options?: Intl.DateTimeFormatOptions,
+  ): string;
   toJSON(): string;
 }
 

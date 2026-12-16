@@ -5,6 +5,7 @@ import {
 } from "@test-targets-temporal/api-clients.g";
 import {
   ComplexModelViewModel,
+  DateOnlyPkListViewModel,
   DateOnlyPkViewModel,
 } from "@test-targets-temporal/viewmodels.g";
 import { ComplexModel } from "@test-targets-temporal/models.g";
@@ -23,7 +24,9 @@ import {
   temporalEquals,
   temporalToDate,
   temporalToJSON,
+  WallClockDate,
 } from "../src/temporal";
+import { parseDateUserInput } from "../src/util";
 import { AxiosClient } from "../src/api-client";
 
 // Metadata generated with `"useTemporal": true`.
@@ -290,6 +293,23 @@ describe("valueDisplay", () => {
     }
   });
 
+  test("keeps a typed wall-clock time in the runtime's DST gap", () => {
+    const originalTZ = process.env.TZ;
+    process.env.TZ = "America/Denver";
+    try {
+      const parsed = parseDateUserInput(
+        "3/10/2024 02:30",
+        WallClockDate.fromFields(new Date(2024, 0, 1)),
+        "datetime",
+      );
+      expect(parsed).toBeInstanceOf(WallClockDate);
+      expect(parsed!.getHours()).toBe(2);
+    } finally {
+      if (originalTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTZ;
+    }
+  });
+
   test("formats distance", () => {
     const value = Temporal.Now.instant().subtract({ hours: 3 });
     expect(valueDisplay(value, instant, { format: { distance: true } })).toBe(
@@ -430,6 +450,22 @@ describe("ViewModel", () => {
       dateOnlyPkId: Temporal.PlainDate.from("2024-01-03"),
     });
     expect(vm.$primaryKey?.toString()).toBe("2024-01-03");
+  });
+
+  test("keeps list items with a Temporal key when the list reloads", async () => {
+    AxiosClient.defaults.adapter = vitest.fn().mockImplementation(async () => ({
+      status: 200,
+      data: {
+        wasSuccessful: true,
+        list: [{ dateOnlyPkId: "2024-01-03", name: "a" }],
+      },
+    }));
+    const list = new DateOnlyPkListViewModel();
+    await list.$load();
+    const item = list.$items[0];
+
+    await list.$load();
+    expect(list.$items[0]).toBe(item);
   });
 
   test("loads Temporal values from a server response", async () => {

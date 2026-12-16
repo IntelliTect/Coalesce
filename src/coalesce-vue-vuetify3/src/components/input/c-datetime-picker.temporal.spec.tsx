@@ -40,6 +40,15 @@ describe("CDatetimePicker with Temporal values", () => {
     () => <CDatetimePicker modelValue={null} temporalType="plainDate" />;
     //@ts-expect-error not a Temporal type
     () => <CDatetimePicker modelValue={null} temporalType="duration" />;
+
+    // A Date binding only gets Dates back.
+    const dateRef = ref<Date | null>(null);
+    () => (
+      <CDatetimePicker
+        modelValue={dateRef.value}
+        onUpdate:modelValue={(v) => (dateRef.value = v ?? null)}
+      />
+    );
   });
 
   test("plainDate: displays and emits a PlainDate", async () => {
@@ -294,6 +303,21 @@ describe("CDatetimePicker with Temporal values: time picker, native, step, DST",
     expect(wrapper.find("input").element.value).toBe("2024-01-03T08:00");
   });
 
+  test("clamps a PlainTime typed into an empty field to its min", async () => {
+    const value = ref<any>(null);
+    const wrapper = mount(() => (
+      <CDatetimePicker
+        for={plainTime}
+        min={Temporal.PlainTime.from("10:00")}
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v)}
+      />
+    ));
+    await wrapper.find("input").setValue("9:00 AM");
+    await delay(1);
+    expect(value.value.toString()).toBe("10:00:00");
+  });
+
   test("step rounds a PlainTime", async () => {
     const value = ref<any>(null);
     const wrapper = mount(() => (
@@ -356,6 +380,28 @@ describe("CDatetimePicker with Temporal values: the browser's DST gap", () => {
   test("displays a loaded value", () => {
     const { wrapper } = mountPlainDateTime("2024-03-10T02:30");
     expect(wrapper.find("input").element.value).toBe("3/10/2024 2:30 AM");
+  });
+
+  test("emits a typed 24-hour value", async () => {
+    const { value, wrapper } = mountPlainDateTime("2024-03-09T12:00");
+    await wrapper.find("input").setValue("3/10/2024 02:30");
+    await delay(1);
+    expect(value.value.toString()).toBe("2024-03-10T02:30:00");
+  });
+
+  test("compares a Date min with the wall-clock time", async () => {
+    const value = ref<any>(null);
+    const wrapper = mount(() => (
+      <CDatetimePicker
+        for={plainDateTime}
+        min={new Date(2024, 0, 10, 8, 0)}
+        modelValue={value.value}
+        onUpdate:modelValue={(v) => (value.value = v)}
+      />
+    ));
+    await wrapper.find("input").setValue("1/10/2024 9:00 AM");
+    await delay(1);
+    expect(value.value.toString()).toBe("2024-01-10T09:00:00");
   });
 
   test("emits a typed value", async () => {

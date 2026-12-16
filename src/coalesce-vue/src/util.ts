@@ -5,6 +5,7 @@ import type {
   ComponentInternalInstance,
 } from "vue";
 import type { DateKind } from "./metadata";
+import { WallClockDate } from "./temporal.js";
 
 export type OwnProps<T, TExclude> = Pick<T, Exclude<keyof T, keyof TExclude>>;
 
@@ -249,6 +250,12 @@ export function parseDateUserInput(
   if (segments <= 1) {
     // Prevent an input like "7" or "1 7" from parsing as "1/1/2007"
     return undefined;
+  }
+
+  if (defaultDate instanceof WallClockDate) {
+    // Read the typed fields as UTC, so a wall-clock time in the runtime's DST gap isn't shifted.
+    const utc = new Date(input + " UTC");
+    if (!isNaN(utc.valueOf())) return new WallClockDate(utc.valueOf());
   }
 
   return new Date(input);

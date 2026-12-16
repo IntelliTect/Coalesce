@@ -925,7 +925,7 @@ function formatIntl(
   }
   if (isTemporal(value)) {
     // A polyfill's Temporal objects only work with its own toLocaleString, not the native Intl.DateTimeFormat.
-    return (value as any).toLocaleString(locale, options);
+    return value.toLocaleString(locale, options);
   }
   // Creating a formatter is slow, and tables format many values with the same options.
   const key = JSON.stringify([locale, options]);

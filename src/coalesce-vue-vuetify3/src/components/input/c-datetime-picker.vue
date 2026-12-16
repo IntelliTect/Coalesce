@@ -167,7 +167,10 @@ type InheritedSlots = {
 <script
   lang="ts"
   setup
-  generic="TModel extends Model | AnyArgCaller | undefined"
+  generic="
+    TModel extends Model | AnyArgCaller | undefined,
+    TValue extends Date | AnyTemporal = Date | AnyTemporal
+  "
 >
 /*
   This component is designed to work either with <... model="model" for="for" /> or with <... v-model="value" />
@@ -309,9 +312,7 @@ const rootRef = useTemplateRef("rootRef");
 const datePickerRef = useTemplateRef("datePickerRef");
 const timePickerRef = useTemplateRef("timePickerRef");
 
-const [modelValue, modelModifiers] = defineModel<
-  Date | AnyTemporal | null | undefined
->();
+const [modelValue, modelModifiers] = defineModel<TValue | null | undefined>();
 const popupId = useId();
 
 const { inputBindAttrs, valueMeta, valueOwner } = useMetadataProps(props);
@@ -400,12 +401,31 @@ const temporalType = computed((): TemporalTypeDiscriminator | null => {
   return getTemporalType(rawValue.value) ?? props.temporalType ?? null;
 });
 
-/** Converts the value to the Date the pickers work with. Plain Temporal values become a WallClockDate. */
+/** True if the picker works with a plain Temporal type, which it holds in a WallClockDate. */
+const isWallClock = computed(
+  () => !!temporalType.value && temporalType.value != "instant",
+);
+
+/**
+ * Converts the value, or a bound, to the Date the pickers work with:
+ * a WallClockDate for a plain Temporal type, or a local Date otherwise.
+ */
 function toDate(value: Date | AnyTemporal | null | undefined) {
-  if (value == null || !isTemporal(value)) return value;
-  return getTemporalType(value) == "instant"
-    ? temporalToDate(value)
-    : plainToWallClockDate(value);
+  if (value == null) return value;
+  const date = isTemporal(value)
+    ? isWallClock.value && getTemporalType(value) != "instant"
+      ? plainToWallClockDate(value)
+      : temporalToDate(value)
+    : value;
+  if (!isWallClock.value) return date;
+
+  const wallClock =
+    date instanceof WallClockDate ? date : WallClockDate.fromFields(date);
+  if (temporalType.value == "plainTime") {
+    // A PlainTime is held on January 1st, so its bounds and default have to be too.
+    wallClock.setFullYear(new Date().getFullYear(), 0, 1);
+  }
+  return wallClock;
 }
 
 /** A local Date with the fields of a WallClockDate, for Vuetify's date picker. */
@@ -545,10 +565,7 @@ const showTime = computed(() => {
 });
 
 function createDefaultDate() {
-  const date =
-    temporalType.value && temporalType.value != "instant"
-      ? WallClockDate.fromFields(new Date())
-      : new Date();
+  const date = toDate(new Date())!;
   if (props.dateKind == "date") {
     const zone = internalTimeZone.value;
     if (!zone) return startOfDay(date);
@@ -765,7 +782,7 @@ function emitInput(value: Date | null) {
   }
 
   if (modelValue.value != output) {
-    modelValue.value = output;
+    modelValue.value = output as TValue | null;
   }
 }
 

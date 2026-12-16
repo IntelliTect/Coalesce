@@ -51,6 +51,7 @@
 - Fixed readonly `c-select` showing a pointer cursor on its icon and preventing its selected item's text from being selected.
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.
 - Fixed ViewModels throwing "Attempted to load a X ViewModel with a X object" after Vite HMR re-evaluates generated metadata.
+- Fixed `MetadataToModelType<any>` causing TS2589 ("Type instantiation is excessively deep"), which could show up in code using `c-select`.
 
 ## Backend
 - Added .NET 11 target. The `net11.0` assemblies are compiled with runtime async (`<Features>runtime-async=on</Features>`).

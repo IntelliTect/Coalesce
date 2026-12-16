@@ -84,6 +84,8 @@ export interface EnumTypeLookup {}
  * Maps value or type metadata to its corresponding concrete model type implementation.
  */
 export type MetadataToModelType<TValue extends Value | ObjectType | ModelType | EnumType> =
+  // `any` takes every branch, so without this it recurses through `typeDef` until TS2589.
+  0 extends 1 & TValue ? any :
   TValue extends ModelType | ObjectType
   ? TValue["name"] extends keyof ModelTypeLookup
     ? ModelTypeLookup[TValue["name"]]

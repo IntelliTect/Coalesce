@@ -11,20 +11,13 @@ import type {
   Domain,
   AnyArgCaller,
   DataSource,
-  PropNames,
-  ModelValue,
-  DateValue,
-  TemporalValue,
-  AnyTemporal,
-  StringValue,
-  NumberValue,
-  FileValue,
-  BooleanValue,
-  CollectionValue,
-  ObjectValue,
   ListViewModel,
   ServiceViewModel,
-  ModelCollectionValue,
+  TypeDiscriminatorToType,
+  TemporalPlainDate,
+  TemporalPlainTime,
+  TemporalPlainDateTime,
+  TemporalInstant,
 } from "coalesce-vue";
 import { ApiState, ViewModel } from "coalesce-vue";
 import {
@@ -37,14 +30,6 @@ import {
 } from "vue";
 import { useMetadata } from "../composables/useMetadata";
 
-type PropsOf<TModel> = TModel extends {
-  $metadata: {
-    props: infer O extends Record<string, Property>;
-  };
-}
-  ? O
-  : never;
-
 type MethodsOf<TModel> = TModel extends {
   $metadata: {
     methods: infer O extends Record<string, Method>;
@@ -53,68 +38,118 @@ type MethodsOf<TModel> = TModel extends {
   ? O
   : never;
 
+// Props are matched to `ValueKind` by these shallow keys, not by `Prop extends ValueKind`,
+// which walks the deep, cyclic generated metadata (typeDef, principalType...)
+// of every prop against every member of `ValueKind`.
+// The key must tell apart every `ValueKind` that the components pass.
+type PropKey<P> = P extends {
+  readonly type: infer T extends string;
+  readonly role: infer R extends string;
+}
+  ? `${T}:${R}:${ItemKey<P>}:${P extends { readonly manyToMany: object } ? "m" : ""}`
+  : never;
+
+// A kind that doesn't require `manyToMany` accepts props with or without `manyToMany`.
+type KindKey<V> = V extends {
+  readonly type: infer T extends string;
+  readonly role: infer R extends string;
+}
+  ? `${T}:${R}:${ItemKey<V>}:${V extends { readonly manyToMany: object } ? "m" : "m" | ""}`
+  : never;
+
+type ItemKey<V> = V extends {
+  readonly itemType: { readonly type: infer I extends string };
+}
+  ? I
+  : "";
+
+/** The type of a method arg that a value of kind `V` can bind to. */
+type ArgTypeForKind<V> = V extends {
+  readonly type: infer T;
+  readonly role: infer R;
+}
+  ? T extends keyof ArgTypeByDiscriminator
+    ? ArgTypeByDiscriminator[T]
+    : T extends "string" | "number"
+      ? // Narrowed to role:value so we don't produce these if only searching for a FK.
+        [R] extends ["value"]
+        ? TypeDiscriminatorToType<T>
+        : AnyUnlessProperty<V>
+      : T extends "collection"
+        ? V extends { readonly itemType: { readonly type: "model" } }
+          ? Model<ModelType>[]
+          : string[] | number[]
+        : AnyUnlessProperty<V>
+  : never;
+
+type ArgTypeByDiscriminator = {
+  model: Model<ModelType>;
+  object: Model<ClassType>;
+  date: Date;
+  plainDate: TemporalPlainDate;
+  plainTime: TemporalPlainTime;
+  plainDateTime: TemporalPlainDateTime;
+  instant: TemporalInstant;
+  file: File;
+  boolean: boolean;
+};
+
+// `V` is one of the fixed `ValueKind` types, so TS caches this check across models.
+type AnyUnlessProperty<V> = V extends Property ? never : any;
+
+type NonPropertyKind<V> = V extends Property ? never : V;
+
 // prettier-ignore
 export type ForSpec<
   TModel extends ModelAllowedType | unknown = unknown,
   ValueKind extends Value | ClassType = Value | ClassType
-> = 
+> =
 // Handle binding of `:model` to a Model or ViewModel:
-TModel extends Model ? 
+TModel extends Model ?
   // Check if we only know that the type's prop names are any strings
-  "__neverPropName" extends PropNames<TModel["$metadata"]>
+  "__neverPropName" extends keyof TModel["$metadata"]["props"]
     // If so, we have to allow any string because the exact prop names aren't known.
     ? string | ValueKind
     // We know the exact prop names of the type, so restrict to just those:
-    : {
-        [K in keyof PropsOf<TModel>]: PropsOf<TModel>[K] extends ValueKind
-        ? // Allow the property name
-          | K
-          // Or the full property metadata object
-          | PropsOf<TModel>[K]
-        : never;
-      }[keyof PropsOf<TModel>]
-    
-// Handle binding of `:model` to an API caller (which binds values to the caller's args object):    
+    : [Value | ClassType] extends [ValueKind]
+      // Every prop is a Value, so the default kind allows all of them.
+      ? keyof TModel["$metadata"]["props"] | TModel["$metadata"]["props"][keyof TModel["$metadata"]["props"]]
+      : ForSpecProps<TModel["$metadata"]["props"], ValueKind, KindKey<ValueKind>>
+
+// Handle binding of `:model` to an API caller (which binds values to the caller's args object):
 : TModel extends AnyArgCaller<any, infer TArgsObj> ?
-  // HACK: Pulling types off of TArgsObj is suboptimal. 
+  // HACK: Pulling types off of TArgsObj is suboptimal.
   // Can we instead extract from `& { $metadata: infer TMethod extends Method }`,
   // like we do for props on a model?
-  | {
-      [K in keyof TArgsObj]: TArgsObj[K] extends ((
-        ValueKind extends ModelValue ? Model<ModelType> :
-        ValueKind extends ObjectValue ? Model<ClassType> :
-        ValueKind extends DateValue ? Date :
-        ValueKind extends TemporalValue ? AnyTemporal :
-        // Narrowed to role:value so we don't produce these if only searching for a FK.
-        ValueKind extends (StringValue & {role: 'value'}) ? string :
-        ValueKind extends (NumberValue & {role: 'value'}) ? number :
-        ValueKind extends FileValue ? File :
-        ValueKind extends BooleanValue ? boolean :
-        ValueKind extends ModelCollectionValue ? (Model<ModelType>[]) :
-        ValueKind extends CollectionValue ? (string[] | number[]) :
-        ValueKind extends Property ? never :
-        ValueKind extends Value ? any :
-        never
-      ) | null)
-      ? K
-      : never;
-    }[keyof TArgsObj]
-  | ((
-      // Remove from the ValueKind union any property types,
-      // since method parameters aren't properties. 
-      // This helps to create cleaner intellisense.
-      ValueKind extends Property ? never :
-      ValueKind
-    )
-      // While intersecting this with MethodParameter is *technically* correct,
-      // it creates noisy intellisense and we don't actually care if the meta
-      // has the few extra fields specific to method parameters,
-      // as our input components don't use those parameter-specific fields.
-      // & MethodParameter
-    )
-  
+  | ForSpecArgs<TArgsObj, ArgTypeForKind<ValueKind> | null>
+  // Remove from the ValueKind union any property types,
+  // since method parameters aren't properties.
+  // This helps to create cleaner intellisense.
+  // While intersecting this with MethodParameter is *technically* correct,
+  // it creates noisy intellisense and we don't actually care if the meta
+  // has the few extra fields specific to method parameters,
+  // as our input components don't use those parameter-specific fields.
+  | NonPropertyKind<ValueKind>
+
 // Fallback to allowing anything:
 : undefined | string | ValueKind;
+
+type ForSpecProps<TProps, ValueKind, TKindKey> = {
+  // The key check rejects most props cheaply. The structural check that follows
+  // keeps any other constraint a custom `ValueKind` has, like `dateKind`.
+  [K in keyof TProps]: PropKey<TProps[K]> extends TKindKey
+    ? TProps[K] extends ValueKind
+      ? // Allow the property name
+          | K
+          // Or the full property metadata object
+          | TProps[K]
+      : never
+    : never;
+}[keyof TProps];
+
+type ForSpecArgs<TArgsObj, TArgType> = {
+  [K in keyof TArgsObj]: TArgsObj[K] extends TArgType ? K : never;
+}[keyof TArgsObj];
 
 export type MethodForSpec<
   TModel extends

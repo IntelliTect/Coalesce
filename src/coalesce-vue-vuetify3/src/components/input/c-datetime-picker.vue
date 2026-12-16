@@ -169,7 +169,13 @@ type InheritedSlots = {
   setup
   generic="
     TModel extends Model | AnyArgCaller | undefined,
-    TValue extends Date | AnyTemporal = Date | AnyTemporal
+    TKind extends DateKind | TemporalTypeDiscriminator | null | undefined =
+      undefined,
+    TValue extends TKind extends TemporalTypeDiscriminator
+      ? TemporalTypeMap[TKind]
+      : Date | AnyTemporal = TKind extends TemporalTypeDiscriminator
+      ? TemporalTypeMap[TKind]
+      : Date | AnyTemporal
   "
 >
 /*
@@ -205,6 +211,7 @@ import {
   TemporalPlainTime,
   TemporalPlainDateTime,
   TemporalInstant,
+  TemporalTypeMap,
   isTemporal,
   isTemporalType,
   getTemporalType,
@@ -253,8 +260,10 @@ const props = withDefaults(
         | TypedValidationRule<TemporalPlainDateTime>
         | TypedValidationRule<TemporalInstant>
       >;
-      /** Specifies whether this input is picking date, time, or both. */
-      dateKind?: DateKind | null;
+      /** Specifies whether this input is picking date, time, or both.
+       * A Temporal type also sets the type the picker emits when it is bound with `v-model`
+       * and no `for`, and the bound value is null. */
+      dateKind?: TKind;
       /** The format of the selected value displayed in the text field.*/
       dateFormat?: string | null;
       readonly?: boolean | null;
@@ -306,9 +315,6 @@ const props = withDefaults(
       /** Determines whether the 'Today' button is displayed in the date picker actions.
        * When enabled, the 'Today' button allows users to quickly select the current date. */
       showTodayButton?: boolean;
-      /** The Temporal type to emit when using `v-model` without `model`/`for`
-       * and the bound value is null. When the bound value isn't null, its own type is used. */
-      temporalType?: TemporalTypeDiscriminator | null;
     } & /* @vue-ignore */ InheritedProps
   >(),
   { closeOnDatePicked: null, color: "primary", openOn: "field" },
@@ -406,7 +412,10 @@ const rawValue = computed((): Date | AnyTemporal | null | undefined => {
 const temporalType = computed((): TemporalTypeDiscriminator | null => {
   const meta = dateMeta.value;
   if (meta) return isTemporalType(meta.type) ? meta.type : null;
-  return getTemporalType(rawValue.value) ?? props.temporalType ?? null;
+  const kind = props.dateKind ?? undefined;
+  return (
+    getTemporalType(rawValue.value) ?? (isTemporalType(kind) ? kind : null)
+  );
 });
 
 /** True if the picker works with a plain Temporal type, which it holds in a WallClockDate. */
@@ -512,7 +521,11 @@ const internalValueZoned = computed(() => {
 });
 
 const internalDateKind = computed((): DateKind => {
-  if (props.dateKind) return props.dateKind;
+  if (props.dateKind) {
+    return isTemporalType(props.dateKind)
+      ? getDateKind({ type: props.dateKind })
+      : props.dateKind;
+  }
   if (dateMeta.value) return getDateKind(dateMeta.value);
   if (temporalType.value) return getDateKind({ type: temporalType.value });
   return "datetime";

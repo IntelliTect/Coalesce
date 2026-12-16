@@ -49,6 +49,14 @@ export type AnyTemporal =
   | TemporalPlainDateTime
   | TemporalInstant;
 
+/** The Temporal type for each Temporal type discriminator. */
+export interface TemporalTypeMap {
+  plainDate: TemporalPlainDate;
+  plainTime: TemporalPlainTime;
+  plainDateTime: TemporalPlainDateTime;
+  instant: TemporalInstant;
+}
+
 const temporalTypeByTag: Record<string, TemporalTypeDiscriminator> = {
   "Temporal.PlainDate": "plainDate",
   "Temporal.PlainTime": "plainTime",

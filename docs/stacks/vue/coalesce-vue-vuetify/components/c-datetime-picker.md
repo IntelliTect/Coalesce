@@ -41,13 +41,11 @@ An object owning the value that was specified by the `for` prop. If provided, th
 
 If binding the component with ``v-model``, accepts the ``modelValue`` part of ``v-model``. The component emits values of the same type that it is bound to. See [Temporal](/topics/working-with-dates.md#temporal).
 
-<Prop def="temporalType?: 'plainDate' | 'plainTime' | 'plainDateTime' | 'instant'" lang="ts" />
-
-Sets which Temporal type the picker emits when it is bound with `v-model` and no `for`, and the bound value is null. Once the value isn't null, the picker emits values of the same type as the value.
-
-<Prop def="dateKind?: 'date' | 'time' | 'datetime' = 'datetime'" lang="ts" />
+<Prop def="dateKind?: 'date' | 'time' | 'datetime' | 'plainDate' | 'plainTime' | 'plainDateTime' | 'instant' = 'datetime'" lang="ts" />
 
 Whether the date is only a date, only a time, or contains significant date `and` time information.
+
+A Temporal type picks the same as its counterpart: `plainDate` picks a date, `plainTime` a time, and `plainDateTime` and `instant` both. It also sets the type the picker emits when it is bound with `v-model` and no `for` and the bound value is null, and the type of the `update:modelValue` event. Once the bound value isn't null, the picker emits values of the same type as the value.
 
 If the component was bound with metadata using the `for` prop, this will default to the kind specified by [[DateType]](/modeling/model-components/attributes/date-type.md).
 

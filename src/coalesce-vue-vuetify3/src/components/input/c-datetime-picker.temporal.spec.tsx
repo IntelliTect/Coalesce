@@ -37,9 +37,40 @@ describe("CDatetimePicker with Temporal values", () => {
     const date = Temporal.PlainDate.from("2024-01-03");
     () => <CDatetimePicker for={plainDate} modelValue={date} />;
     () => <CDatetimePicker modelValue={date} min={date} max={new Date()} />;
-    () => <CDatetimePicker modelValue={null} temporalType="plainDate" />;
-    //@ts-expect-error not a Temporal type
-    () => <CDatetimePicker modelValue={null} temporalType="duration" />;
+    //@ts-expect-error not a date kind or Temporal type
+    () => <CDatetimePicker modelValue={null} dateKind="duration" />;
+
+    // A Temporal dateKind types the emitted value, even with a null binding.
+    () => (
+      <CDatetimePicker
+        modelValue={null}
+        dateKind="plainDate"
+        onUpdate:modelValue={(v) => v?.dayOfWeek}
+      />
+    );
+    () => (
+      <CDatetimePicker
+        modelValue={null}
+        dateKind="instant"
+        //@ts-expect-error an Instant has no dayOfWeek
+        onUpdate:modelValue={(v) => v?.dayOfWeek}
+      />
+    );
+    const plainDateRef = ref<Temporal.PlainDate | null>(null);
+    () => (
+      <CDatetimePicker
+        modelValue={plainDateRef.value}
+        dateKind="plainDate"
+        onUpdate:modelValue={(v) => (plainDateRef.value = v ?? null)}
+      />
+    );
+    () => (
+      <CDatetimePicker
+        //@ts-expect-error a Date binding with a Temporal dateKind
+        modelValue={new Date()}
+        dateKind="plainDate"
+      />
+    );
 
     // A rule typed for the bound Temporal type.
     () => (
@@ -178,11 +209,11 @@ describe("CDatetimePicker with Temporal values", () => {
     expect(value.value.toString()).toBe("2024-01-05");
   });
 
-  test("bare v-model with a null value uses temporalType", async () => {
+  test("bare v-model with a null value uses a Temporal dateKind", async () => {
     const value = ref<any>(null);
     const wrapper = mount(() => (
       <CDatetimePicker
-        temporalType="plainDate"
+        dateKind="plainDate"
         modelValue={value.value}
         onUpdate:modelValue={(v) => (value.value = v)}
       />

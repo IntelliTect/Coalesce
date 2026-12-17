@@ -24,7 +24,7 @@
     }
   },
   "scripts": {
-    "build": "tsc --noEmit && tsc -p ./tsconfig.build.esm.json",
+    "build": "tsc --noEmit && tsc --noEmit -p ./tsconfig.temporal.json && tsc -p ./tsconfig.build.esm.json",
     "test": "vitest",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -52,6 +52,7 @@
     "vue-router": "^4.0.0 || ^5.0.0"
   },
   "devDependencies": {
+    "temporal-polyfill": "^1.0.9",
     "vue-router": "^5.5.3"
   }
 }

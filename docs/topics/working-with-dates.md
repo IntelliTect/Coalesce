@@ -176,6 +176,40 @@ const isLater = isAfter(date1, date2);
 const nyTime = formatInTimeZone(date, 'America/New_York', 'yyyy-MM-dd HH:mm:ss zzz');
 ```
 
+## Temporal
+
+To use [Temporal](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal) instead of `Date` for dates and times on the client, set `useTemporal` in [coalesce.json](/topics/coalesce-json.md):
+
+```json
+{
+  "useTemporal": true
+}
+```
+
+The generated code then uses these TypeScript types and metadata `type` values for each C# date and time type:
+
+| C# Type | TypeScript Type | Metadata `type` |
+|---|---|---|
+| `DateTimeOffset` | `Temporal.Instant` | `"instant"` |
+| `DateTime` | `Temporal.PlainDateTime` | `"plainDateTime"` |
+| `DateOnly` | `Temporal.PlainDate` | `"plainDate"` |
+| `TimeOnly` | `Temporal.PlainTime` | `"plainTime"` |
+
+[[DateType]](/modeling/model-components/attributes/date-type.md) on a `DateTime` or `DateTimeOffset` still makes inputs and displays show only the date or only the time, but the generated type stays `Temporal.PlainDateTime` or `Temporal.Instant`.
+
+### Requirements
+
+- Browsers that don't have Temporal need a polyfill, such as [temporal-polyfill](https://github.com/fullcalendar/temporal-polyfill) or [@js-temporal/polyfill](https://github.com/js-temporal/temporal-polyfill). The polyfill has to set the global `Temporal` before any Coalesce code runs. With temporal-polyfill, `import "temporal-polyfill/global"` at the top of your entry file does this.
+- The generated code uses the global `Temporal` types. With TypeScript 6, add `"ESNext.Temporal"` (or `"ESNext"`) to `lib` in `tsconfig.json`. With older versions, use the global types that come with your polyfill.
+
+### Behavior
+
+- On the client, a `DateTimeOffset` value is a `Temporal.Instant`, which has no time zone. Inputs and displays show it in the time zone set by [`setDefaultTimeZone`](/stacks/vue/layers/models.md#setdefaulttimezone), or the browser's time zone if none is set, the same as for a `Date`. It is sent to the server with that time zone's offset. To read its date or time in code, convert it to a `ZonedDateTime` first: `value.toZonedDateTimeISO(getDefaultTimeZone() ?? Temporal.Now.timeZoneId())`.
+- Times are cut to 7 decimal places of a second when they are sent to the server.
+- `c-display`, `c-input`, `c-datetime-picker`, `c-table`, the list filter components, and the `modelDisplay`, `propDisplay`, and `valueDisplay` functions all accept Temporal values. The `format` options above work the same way, except that the `timeZone` option only affects `Instant` values.
+- `c-datetime-picker` emits values of the Temporal type it is bound to. Its `min` and `max` props accept Temporal values.
+- coalesce-vue exports helpers for working with these values, including `isTemporal`, `temporalEquals`, `getDateKind`, `temporalToDate`, and `dateToTemporal`.
+
 ## Default Timezone Configuration
 
 Coalesce supports timezone configuration at both the server and client levels for different purposes.

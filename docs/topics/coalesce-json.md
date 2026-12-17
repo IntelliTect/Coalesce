@@ -63,6 +63,11 @@ A full example of a `coalesce.json` file, along with an explanation of each prop
         "MyDbContext", "MyCustomDto"
     ],
 
+    // If true, generated TypeScript uses Temporal types instead of `Date`
+    // for DateTimeOffset, DateTime, DateOnly and TimeOnly.
+    // See /topics/working-with-dates#temporal. Defaults to false.
+    "useTemporal": false,
+
     "generatorConfig": {
         // A set of objects keyed by generator name.
         // Generator names may optionally be qualified by their full namespace.

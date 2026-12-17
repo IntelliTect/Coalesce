@@ -13,7 +13,7 @@
     "
     :modelValue="nativeValue"
     :rules="effectiveRules"
-    :validation-value="internalValue"
+    :validation-value="rawValue"
     :error-messages="error"
     :readonly="isReadonly"
     :disabled="isDisabled"
@@ -37,7 +37,7 @@
     :class="{ 'has-today-btn': showTodayButton }"
     :rules="effectiveRules"
     :modelValue="internalTextValue == null ? displayedValue : internalTextValue"
-    :validation-value="internalValue"
+    :validation-value="rawValue"
     :error-messages="error"
     :inputmode="inputmode"
     :readonly="isTextReadonly"
@@ -80,12 +80,12 @@
             v-model:month="datePickerDisplayMonth"
             v-model:year="datePickerDisplayYear"
             :color="color!"
-            :modelValue="internalValueZoned"
+            :modelValue="toLocalDate(internalValueZoned)"
             tabindex="0"
             :rounded="false"
             :allowedDates="allowedDates as any"
-            :min="min ? startOfDay(min) : undefined"
-            :max="max ? endOfDay(max) : undefined"
+            :min="minDate ? toLocalDate(startOfDay(minDate)) : undefined"
+            :max="maxDate ? toLocalDate(endOfDay(maxDate)) : undefined"
             show-adjacent-months
             v-bind="datePickerProps"
             @update:model-value="dateChanged"
@@ -107,8 +107,8 @@
             ref="timePickerRef"
             :model-value="internalValueZoned"
             :step="step ?? undefined"
-            :min="min"
-            :max="max"
+            :min="minDate"
+            :max="maxDate"
             :color
             @update:model-value="timeChanged"
             @navigate-out="handleTimePickerNavigateOut"
@@ -167,13 +167,27 @@ type InheritedSlots = {
 <script
   lang="ts"
   setup
-  generic="TModel extends Model | AnyArgCaller | undefined"
+  generic="
+    TModel extends Model | AnyArgCaller | undefined,
+    TKind extends DateKind | TemporalTypeDiscriminator | null | undefined =
+      undefined,
+    TValue extends undefined extends TModel
+      ? TKind extends TemporalTypeDiscriminator
+        ? TemporalTypeMap[TKind]
+        : Date | AnyTemporal
+      : Date | AnyTemporal = undefined extends TModel
+      ? TKind extends TemporalTypeDiscriminator
+        ? TemporalTypeMap[TKind]
+        : Date | AnyTemporal
+      : Date | AnyTemporal
+  "
 >
 /*
   This component is designed to work either with <... model="model" for="for" /> or with <... v-model="value" />
 */
 
 import {
+  format as formatWallClock,
   isValid,
   parse,
   setYear,
@@ -195,6 +209,22 @@ import {
   AnyArgCaller,
   Model,
   DateValue,
+  TemporalValue,
+  TemporalTypeDiscriminator,
+  AnyTemporal,
+  TemporalPlainDate,
+  TemporalPlainTime,
+  TemporalPlainDateTime,
+  TemporalInstant,
+  TemporalTypeMap,
+  isTemporal,
+  isTemporalType,
+  getTemporalType,
+  getDateKind,
+  temporalToDate,
+  dateToTemporal,
+  plainToWallClockDate,
+  WallClockDate,
 } from "coalesce-vue";
 import { computed, mergeProps, ref, watch, useId, useTemplateRef } from "vue";
 import { useDisplay } from "vuetify";
@@ -226,11 +256,19 @@ const props = withDefaults(
        * * A direct reference to the metadata object. E.g. `model.$metadata.props.startDate`.
        * * A string in dot-notation that starts with a type name. E.g. `"Person.startDate"`.
        */
-      for?: ForSpec<TModel, DateValue>;
+      for?: ForSpec<TModel, DateValue | TemporalValue>;
 
-      rules?: Array<TypedValidationRule<Date>>;
-      /** Specifies whether this input is picking date, time, or both. */
-      dateKind?: DateKind | null;
+      rules?: Array<
+        | TypedValidationRule<Date>
+        | TypedValidationRule<TemporalPlainDate>
+        | TypedValidationRule<TemporalPlainTime>
+        | TypedValidationRule<TemporalPlainDateTime>
+        | TypedValidationRule<TemporalInstant>
+      >;
+      /** Specifies whether this input is picking date, time, or both.
+       * A Temporal type also sets the type the picker emits when it is bound with `v-model`
+       * and no `for`, and the bound value is null. */
+      dateKind?: TKind;
       /** The format of the selected value displayed in the text field.*/
       dateFormat?: string | null;
       readonly?: boolean | null;
@@ -248,6 +286,7 @@ const props = withDefaults(
       /** The IANA time zone name that the user will pick the date/time value in.
        * Falls back to the value configured with `coalesce-vue`'s `setDefaultTimeZone`
        * if the value bound to with `model`/`for` is a `DateTimeOffset`.
+       * Ignored for the plain Temporal types, which have no time zone.
        */
       timeZone?: string | null;
 
@@ -256,9 +295,9 @@ const props = withDefaults(
       step?: number | null;
 
       /** The minimum date/time value allowed. */
-      min?: Date | null;
+      min?: Date | AnyTemporal | null;
       /** The maximum date/time value allowed. */
-      max?: Date | null;
+      max?: Date | AnyTemporal | null;
       /** An array of permitted dates (items should have a time of midnight),
        * or a function that returns true if a date is allowed for selection.
        * Does not impact time selection. */
@@ -292,7 +331,7 @@ const rootRef = useTemplateRef("rootRef");
 const datePickerRef = useTemplateRef("datePickerRef");
 const timePickerRef = useTemplateRef("timePickerRef");
 
-const [modelValue, modelModifiers] = defineModel<Date | null | undefined>();
+const [modelValue, modelModifiers] = defineModel<TValue | null | undefined>();
 const popupId = useId();
 
 const { inputBindAttrs, valueMeta, valueOwner } = useMetadataProps(props);
@@ -359,47 +398,109 @@ const isLazy = computed(
 
 const dateMeta = computed(() => {
   const meta = valueMeta.value;
-  if (meta && meta.type == "date") {
-    return meta;
+  if (meta && (meta.type == "date" || isTemporalType(meta.type))) {
+    return meta as DateValue | TemporalValue;
   }
   return null;
 });
 
+/** The bound value, which may be a `Date` or a Temporal value. */
+const rawValue = computed((): Date | AnyTemporal | null | undefined => {
+  if (valueOwner.value && dateMeta.value) {
+    return (valueOwner.value as any)[dateMeta.value.name];
+  }
+
+  return modelValue.value;
+});
+
+/** The Temporal type of the bound value, or null if it is a `Date`. */
+const temporalType = computed((): TemporalTypeDiscriminator | null => {
+  const meta = dateMeta.value;
+  if (meta) return isTemporalType(meta.type) ? meta.type : null;
+  const kind = props.dateKind ?? undefined;
+  return (
+    getTemporalType(rawValue.value) ?? (isTemporalType(kind) ? kind : null)
+  );
+});
+
+/** True if the picker works with a plain Temporal type, which it holds in a WallClockDate. */
+const isWallClock = computed(
+  () => !!temporalType.value && temporalType.value != "instant",
+);
+
+/**
+ * Converts the value, or a bound, to the Date the pickers work with:
+ * a WallClockDate for a plain Temporal type, or a local Date otherwise.
+ */
+function toDate(value: Date | AnyTemporal | null | undefined) {
+  if (value == null) return value;
+  const date = isTemporal(value)
+    ? isWallClock.value && getTemporalType(value) != "instant"
+      ? plainToWallClockDate(value)
+      : temporalToDate(value)
+    : value;
+  if (!isWallClock.value) return date;
+
+  const wallClock =
+    date instanceof WallClockDate ? date : WallClockDate.fromFields(date);
+  if (temporalType.value == "plainTime") {
+    // A PlainTime is held on January 1st, so its bounds and default have to be too.
+    wallClock.setFullYear(new Date().getFullYear(), 0, 1);
+  }
+  return wallClock;
+}
+
+/** A local Date with the fields of a WallClockDate, for Vuetify's date picker. */
+function toLocalDate(date: Date | null | undefined) {
+  if (!(date instanceof WallClockDate)) return date;
+  const local = new Date(2000, 0, 1);
+  local.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+  local.setHours(date.getHours(), date.getMinutes());
+  return local;
+}
+
+/** date-fns-tz copies dates into local Dates, so a WallClockDate is formatted with date-fns. */
+function formatValue(date: Date, pattern: string) {
+  return date instanceof WallClockDate
+    ? formatWallClock(date, pattern)
+    : format(date, pattern, { timeZone: internalTimeZone.value || undefined });
+}
+
+const minDate = computed(() => toDate(props.min));
+const maxDate = computed(() => toDate(props.max));
+
 /** The value to bind to the `value` of a native HTML5 date input */
 const nativeValue = computed(() => {
   return internalValueZoned.value
-    ? format(internalValueZoned.value, nativeInternalFormat.value, {
-        timeZone: internalTimeZone.value || undefined,
-      })
+    ? formatValue(internalValueZoned.value, nativeInternalFormat.value)
     : null;
 });
 
 const displayedValue = computed(() => {
   return internalValueZoned.value
-    ? format(internalValueZoned.value, internalFormat.value, {
-        timeZone: internalTimeZone.value || undefined,
-      })
+    ? formatValue(internalValueZoned.value, internalFormat.value)
     : null;
 });
 
 const displayedTime = computed(() => {
   return internalValueZoned.value
-    ? format(
+    ? formatValue(
         internalValueZoned.value,
         "h:mm a" + (internalTimeZone.value ? " z" : ""),
-        {
-          timeZone: internalTimeZone.value || undefined,
-        },
       )
     : null;
 });
 
 const internalTimeZone = computed(() => {
+  if (temporalType.value && temporalType.value != "instant") {
+    return null;
+  }
   if (props.timeZone) {
     return props.timeZone;
   }
-  if (dateMeta.value) {
-    if (!dateMeta.value.noOffset) {
+  const meta = dateMeta.value;
+  if (meta) {
+    if (meta.type == "instant" || (meta.type == "date" && !meta.noOffset)) {
       // date is a DateTimeOffset, so TZ conversions are meaningful.
       return (
         getDefaultTimeZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -415,13 +516,8 @@ const internalTimeZone = computed(() => {
   return null;
 });
 
-const internalValue = computed((): Date | null | undefined => {
-  if (valueOwner.value && dateMeta.value) {
-    return (valueOwner.value as any)[dateMeta.value.name];
-  }
-
-  return modelValue.value;
-});
+/** The bound value as a `Date`, which the date and time pickers work with. */
+const internalValue = computed(() => toDate(rawValue.value));
 
 const internalValueZoned = computed(() => {
   const value = internalValue.value;
@@ -430,8 +526,13 @@ const internalValueZoned = computed(() => {
 });
 
 const internalDateKind = computed((): DateKind => {
-  if (props.dateKind) return props.dateKind;
-  if (dateMeta.value) return dateMeta.value.dateKind;
+  if (props.dateKind) {
+    return isTemporalType(props.dateKind)
+      ? getDateKind({ type: props.dateKind })
+      : props.dateKind;
+  }
+  if (dateMeta.value) return getDateKind(dateMeta.value);
+  if (temporalType.value) return getDateKind({ type: temporalType.value });
   return "datetime";
 });
 
@@ -492,7 +593,7 @@ const showTime = computed(() => {
 /** The current time as a wall-clock time in internalTimeZone, like internalValueZoned. */
 function createDefaultDate() {
   const zone = internalTimeZone.value;
-  const date = zone ? toZonedTime(new Date(), zone) : new Date();
+  const date = zone ? toZonedTime(new Date(), zone) : toDate(new Date())!;
   if (internalDateKind.value == "date") {
     return startOfDay(date);
   } else {
@@ -554,6 +655,9 @@ function parseUserInput(val: string) {
       // Since the user wouldn't ever see the date part when only entering a time, there's no chance to detect this error.
       value =
         parseDateUserInput(val, referenceDate, internalDateKind.value) ?? null;
+      if (value && referenceDate instanceof WallClockDate) {
+        value = WallClockDate.fromFields(value);
+      }
     }
 
     if (value && internalTimeZone.value) {
@@ -651,28 +755,16 @@ function dateChanged(input: unknown, close = true) {
   }
 }
 
-/** Rounds the local fields of a date to the nearest multiple of `step` minutes since midnight. */
-function roundToStep(date: Date, step: number) {
-  const minutes =
-    date.getHours() * 60 +
-    date.getMinutes() +
-    date.getSeconds() / 60 +
-    date.getMilliseconds() / 60000;
-  // Shifting by the difference keeps the same occurrence of an hour that repeats when the clocks go back.
-  const shift = Math.round(minutes / step) * step - minutes;
-  return new Date(date.valueOf() + shift * 60000);
-}
-
 function emitInput(value: Date | null) {
   if (value) {
     if (props.allowedDates) {
       // With validation of allowedDates, we have to just return early without emitting
       // since there's no logic we can apply to clamp the date to a valid date.
 
-      // The same day that Vuetify's date picker checks.
+      // The same local Date that Vuetify's date picker checks.
       const local = internalTimeZone.value
         ? toZonedTime(value, internalTimeZone.value)
-        : value;
+        : toLocalDate(value)!;
       if (
         Array.isArray(props.allowedDates) &&
         !props.allowedDates.some(
@@ -690,12 +782,15 @@ function emitInput(value: Date | null) {
       }
     }
 
-    if (props.min && value.valueOf() < props.min.valueOf()) {
-      value = props.min;
+    const min = minDate.value;
+    const max = maxDate.value;
+
+    if (min && value.valueOf() < min.valueOf()) {
+      value = min;
     }
 
-    if (props.max && value.valueOf() > props.max.valueOf()) {
-      value = props.max;
+    if (max && value.valueOf() > max.valueOf()) {
+      value = max;
     }
 
     if (props.step) {
@@ -708,28 +803,66 @@ function emitInput(value: Date | null) {
       let rounded = fromWall(wall);
       // Applying step rounding may have taken us outside min/max,
       // so shift by one step to bring us within bounds.
-      if (props.max && rounded.valueOf() > props.max.valueOf()) {
+      if (max && rounded.valueOf() > max.valueOf()) {
         rounded = fromWall(addMinutes(wall, -step));
-      } else if (props.min && rounded.valueOf() < props.min.valueOf()) {
+      } else if (min && rounded.valueOf() < min.valueOf()) {
         rounded = fromWall(addMinutes(wall, step));
       }
       // A step that doesn't line up with min or max can still land outside them.
-      if (props.max && rounded.valueOf() > props.max.valueOf()) {
-        rounded = props.max;
-      } else if (props.min && rounded.valueOf() < props.min.valueOf()) {
-        rounded = props.min;
+      if (max && rounded.valueOf() > max.valueOf()) {
+        rounded = max;
+      } else if (min && rounded.valueOf() < min.valueOf()) {
+        rounded = min;
       }
       value = rounded;
     }
   }
 
+  let output =
+    value && temporalType.value
+      ? dateToTemporal(value, temporalType.value)
+      : value;
+  if (output && isTemporal(output)) output = clampToTemporalBounds(output);
+
   if (valueOwner.value && dateMeta.value) {
-    (valueOwner.value as any)[dateMeta.value.name] = value;
+    (valueOwner.value as any)[dateMeta.value.name] = output;
   }
 
-  if (modelValue.value != value) {
-    modelValue.value = value;
+  if (modelValue.value != output) {
+    modelValue.value = output as TValue | null;
   }
+}
+
+/** Rounds the local fields of a date to the nearest multiple of `step` minutes since midnight. */
+function roundToStep(date: Date, step: number) {
+  const minutes =
+    date.getHours() * 60 +
+    date.getMinutes() +
+    date.getSeconds() / 60 +
+    date.getMilliseconds() / 60000;
+  // Shifting by the difference keeps the same occurrence of an hour that repeats when the clocks go back.
+  // Copying with the constructor keeps a WallClockDate a WallClockDate.
+  const shift = Math.round(minutes / step) * step - minutes;
+  return new (date.constructor as DateConstructor)(
+    date.valueOf() + shift * 60000,
+  );
+}
+
+/**
+ * Clamps to a `min` or `max` of the same Temporal type at full precision.
+ * The Date comparison in emitInput drops digits below a millisecond.
+ */
+function clampToTemporalBounds(value: AnyTemporal) {
+  const type = getTemporalType(value);
+  const compare = (value as any).constructor.compare;
+  const { min, max } = props;
+  if (min && getTemporalType(min) === type && compare(value, min) < 0) {
+    return min as AnyTemporal;
+  }
+  if (max && getTemporalType(max) === type && compare(value, max) > 0) {
+    return max as AnyTemporal;
+  }
+  return value;
 }
 
 function setToday() {

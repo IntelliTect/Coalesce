@@ -120,6 +120,8 @@ function getInputHint(propMeta: any): string {
     case "string":
       return "Append an asterisk (*) for partial matches";
     case "date":
+    case "plainDateTime":
+    case "instant":
       return "Dates without time match the entire day";
     default:
       return "";

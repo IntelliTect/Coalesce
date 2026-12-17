@@ -41,6 +41,7 @@ import {
   type VueInstance,
 } from "./util.js";
 import { nativeDownloadAdapter } from "./native-download.js";
+import { type AnyTemporal, isTemporalType } from "./temporal.js";
 
 import axios, {
   type AxiosPromise,
@@ -499,6 +500,7 @@ function getRequestQuery<TMethod extends Method>(
       paramValue === null &&
       (paramMeta.type == "number" ||
         paramMeta.type == "date" ||
+        isTemporalType(paramMeta.type) ||
         paramMeta.type == "enum" ||
         paramMeta.type == "boolean")
     ) {
@@ -541,6 +543,7 @@ async function getRequestBody<TMethod extends Method>(
         value === null &&
         (meta.type == "number" ||
           meta.type == "date" ||
+          isTemporalType(meta.type) ||
           meta.type == "enum" ||
           meta.type == "boolean")
       ) {
@@ -1344,7 +1347,7 @@ export class ModelApiClient<TModel extends Model<ModelType>> extends ApiClient<
   TModel["$metadata"]
 > {
   public get(
-    id: string | number | Date,
+    id: string | number | Date | AnyTemporal,
     parameters?: DataSourceParameters,
     config?: AxiosRequestConfig,
   ): ItemResultPromise<TModel> {
@@ -1479,7 +1482,7 @@ export class ModelApiClient<TModel extends Model<ModelType>> extends ApiClient<
   }
 
   public delete(
-    id: string | number | Date,
+    id: string | number | Date | AnyTemporal,
     parameters?: DataSourceParameters,
     config?: AxiosRequestConfig,
   ): ItemResultPromise<TModel> {

@@ -1,5 +1,8 @@
 import { computed, nextTick, reactive, Ref } from "vue";
 import {
+  getDateKind,
+  isDateOrTimeValue,
+  isTemporalType,
   mapToDto,
   ModelReferenceNavigationProperty,
   parseValue,
@@ -22,6 +25,8 @@ export interface FilterInfo {
 }
 
 const filterTypes = ["string", "number", "boolean", "enum", "date"];
+const isFilterType = (type: string) =>
+  filterTypes.includes(type) || isTemporalType(type);
 
 export function useListFilters(list: Ref<ListViewModel | undefined | null>) {
   // Compute filters
@@ -37,8 +42,8 @@ export function useListFilters(list: Ref<ListViewModel | undefined | null>) {
       .filter(
         (p) =>
           !p.noFilter &&
-          (filterTypes.includes(p.type) ||
-            (p.type == "collection" && filterTypes.includes(p.itemType.type))),
+          (isFilterType(p.type) ||
+            (p.type == "collection" && isFilterType(p.itemType.type))),
       )
       .map((p) => p.name);
 
@@ -64,7 +69,10 @@ export function useListFilters(list: Ref<ListViewModel | undefined | null>) {
               type: "collection",
               itemType: propMeta,
             } as any;
-          } else if (propMeta?.type == "date" && propMeta.role == "value") {
+          } else if (
+            (propMeta?.type == "date" || isTemporalType(propMeta?.type)) &&
+            propMeta.role == "value"
+          ) {
             // We don't use dates as datepickers at the moment
             // because date filter behavior uses complex filtering that allows
             // a time to either be included or excluded, which can't be done with a picker.
@@ -98,7 +106,8 @@ export function useListFilters(list: Ref<ListViewModel | undefined | null>) {
           propMeta.type != "string" &&
           // For dates, only System.DateOnly supports CSV on the backend.
           // This check isn't perfect because of DateKindAttribute, but its close enough.
-          !(propMeta.type == "date" && propMeta.dateKind != "date");
+          !(propMeta.type == "date" && propMeta.dateKind != "date") &&
+          !(isTemporalType(propMeta.type) && propMeta.type != "plainDate");
 
         return {
           key,
@@ -248,6 +257,8 @@ export function filterKind(list: ListViewModel, f: FilterInfo): FilterKind {
   if (m.type == "boolean") return "boolean";
   if (m.type == "enum") return "enum";
   if (m.type == "number") return "number";
-  if (m.type == "date") return m.dateKind == "time" ? "time" : "date";
+  if (isDateOrTimeValue(m)) {
+    return getDateKind(m) == "time" ? "time" : "date";
+  }
   return "text";
 }

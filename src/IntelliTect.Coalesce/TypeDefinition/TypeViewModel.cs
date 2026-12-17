@@ -254,6 +254,16 @@ public abstract class TypeViewModel : IAttributeProvider
     /// </summary>
     public bool IsDateTimeOffset => NullableValueUnderlyingType.IsA<DateTimeOffset>();
 
+    /// <summary>
+    /// The Temporal type that represents this type, or null if it isn't a date or time type.
+    /// </summary>
+    public TemporalType? TemporalType =>
+        NullableValueUnderlyingType.IsA<DateOnly>() ? TypeDefinition.TemporalType.PlainDate :
+        NullableValueUnderlyingType.IsA<TimeOnly>() ? TypeDefinition.TemporalType.PlainTime :
+        IsDateTime ? TypeDefinition.TemporalType.PlainDateTime :
+        IsDateTimeOffset ? TypeDefinition.TemporalType.Instant :
+        null;
+
     public DateTypeAttribute.DateTypes? DateType =>
         NullableValueUnderlyingType.IsA<DateOnly>() ? DateTypeAttribute.DateTypes.DateOnly :
         NullableValueUnderlyingType.IsA<TimeOnly>() ? DateTypeAttribute.DateTypes.TimeOnly :

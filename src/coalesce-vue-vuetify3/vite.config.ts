@@ -8,7 +8,24 @@ import vueJsx from "@vitejs/plugin-vue-jsx";
 import Components from "unplugin-vue-components/vite";
 import { Vuetify3Resolver } from "unplugin-vue-components/resolvers";
 
+import { configDefaults } from "vitest/config";
 import pkg from "./package.json" with { type: "json" };
+
+const temporalSpecs = "**/*.temporal.spec.{ts,tsx}";
+
+/** Points `@test-targets` at the test targets generated with or without `"useTemporal": true`. */
+function testTargets(dir: string) {
+  return {
+    resolve: {
+      alias: [
+        {
+          find: "@test-targets",
+          replacement: path.resolve(import.meta.dirname, dir),
+        },
+      ],
+    },
+  };
+}
 
 const entries: Record<string, string> = {
   index: path.resolve(import.meta.dirname, "src/index.ts"),
@@ -52,10 +69,6 @@ export default defineConfig({
     alias: [
       { find: "@", replacement: path.resolve(import.meta.dirname, "src") },
       { find: "@test", replacement: path.resolve(import.meta.dirname, "test") },
-      {
-        find: "@test-targets",
-        replacement: path.resolve(import.meta.dirname, "../test-targets"),
-      },
       // Imports for generated test targets
       {
         find: "coalesce-vue/lib",
@@ -82,7 +95,6 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     testTimeout: 30000,
-    include: ["**/*.spec.{ts,tsx}"],
     setupFiles: ["./test/setup.ts"],
     // Node 25+ defines a global localStorage (undefined without --localstorage-file) that shadows jsdom's.
     execArgv: ["--no-experimental-webstorage"],
@@ -91,5 +103,23 @@ export default defineConfig({
         inline: [/vuetify/],
       },
     },
+    // Each project gets one set of generated targets. Both sets register themselves in the same
+    // global lookups, and test/util.ts installs whichever set `@test-targets` points to.
+    projects: [
+      {
+        extends: true,
+        ...testTargets("../test-targets"),
+        test: {
+          name: "date",
+          include: ["**/*.spec.{ts,tsx}"],
+          exclude: [...configDefaults.exclude, temporalSpecs],
+        },
+      },
+      {
+        extends: true,
+        ...testTargets("../test-targets-temporal"),
+        test: { name: "temporal", include: [temporalSpecs] },
+      },
+    ],
   },
 });

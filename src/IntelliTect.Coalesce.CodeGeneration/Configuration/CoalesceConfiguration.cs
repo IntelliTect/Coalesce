@@ -23,6 +23,11 @@ public class CoalesceConfiguration
 
     public Dictionary<string, JObject> GeneratorConfig { get; set; } = new Dictionary<string, JObject>();
 
+    /// <summary>
+    /// If true, generated TypeScript represents dates and times with Temporal types instead of <c>Date</c>.
+    /// </summary>
+    public bool UseTemporal { get; set; }
+
     public bool DryRun { get; set; }
 }
 

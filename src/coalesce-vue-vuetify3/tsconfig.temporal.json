@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tsbuildinfo.temporal",
+    "paths": {
+      "@test/*": ["./test/*"],
+      "@test-targets/*": ["../test-targets-temporal/*"],
+      "coalesce-vue": ["../coalesce-vue/src"],
+      "coalesce-vue/*": ["../coalesce-vue/src/*"],
+      "coalesce-vue/lib/*": ["../coalesce-vue/src/*"],
+      "vue": ["./node_modules/vue"],
+      "vue/*": ["./node_modules/vue/*"],
+      "vue-router": ["./node_modules/vue-router"],
+      "@vue/reactivity": ["./node_modules/@vue/reactivity/dist/reactivity"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.vue",
+    "test/**/*.ts",
+    "src/**/*.temporal.spec.tsx"
+  ],
+  "exclude": ["node_modules", "src/**/*.spec.ts"]
+}

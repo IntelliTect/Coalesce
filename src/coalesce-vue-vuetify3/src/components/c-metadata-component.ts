@@ -14,6 +14,10 @@ import type {
   ListViewModel,
   ServiceViewModel,
   TypeDiscriminatorToType,
+  TemporalPlainDate,
+  TemporalPlainTime,
+  TemporalPlainDateTime,
+  TemporalInstant,
 } from "coalesce-vue";
 import { ApiState, ViewModel } from "coalesce-vue";
 import {
@@ -82,6 +86,10 @@ type ArgTypeByDiscriminator = {
   model: Model<ModelType>;
   object: Model<ClassType>;
   date: Date;
+  plainDate: TemporalPlainDate;
+  plainTime: TemporalPlainTime;
+  plainDateTime: TemporalPlainDateTime;
+  instant: TemporalInstant;
   file: File;
   boolean: boolean;
 };

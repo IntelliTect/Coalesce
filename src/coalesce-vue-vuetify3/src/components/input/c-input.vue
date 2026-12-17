@@ -219,6 +219,8 @@ import {
   EnumTypeLookup,
   EnumMember,
   Method,
+  isDateOrTimeValue,
+  isTemporalType,
 } from "coalesce-vue";
 
 import CSelect from "./c-select.vue";
@@ -308,7 +310,8 @@ function render() {
     rules: props.rules ?? attrs.rules,
     modelValue: valueOwner
       ? valueOwner[valueMeta.name]
-      : primitiveTypes.includes(valueMeta.type)
+      : primitiveTypes.includes(valueMeta.type) ||
+          isTemporalType(valueMeta.type)
         ? mapValueToModel(props.modelValue, valueMeta)
         : props.modelValue,
   } as any;
@@ -324,15 +327,16 @@ function render() {
   // because they will perform the same computation of attributes themselves.
   // They do this because they're designed to be used as standalone components
   // (and not strictly as components that have been delegated to by c-input).
-  switch (valueMeta.type) {
-    case "date":
-      data.model = props.model;
-      data.for = props.for;
-      addHandler(data, "update:modelValue", (v: any) =>
-        emit("update:modelValue", v),
-      );
-      return h(CDatetimePicker, data, vuetifySlots);
+  if (isDateOrTimeValue(valueMeta)) {
+    data.model = props.model;
+    data.for = props.for;
+    addHandler(data, "update:modelValue", (v: any) =>
+      emit("update:modelValue", v),
+    );
+    return h(CDatetimePicker, data, vuetifySlots);
+  }
 
+  switch (valueMeta.type) {
     case "model":
       data.model = props.model;
       data.for = props.for;

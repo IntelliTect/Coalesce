@@ -16,6 +16,10 @@ export default defineConfig({
         find: "@test-targets",
         replacement: path.resolve(__dirname, "../test-targets"),
       },
+      {
+        find: "@test-targets-temporal",
+        replacement: path.resolve(__dirname, "../test-targets-temporal"),
+      },
     ],
   },
 }) as UserConfig;

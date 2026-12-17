@@ -25,7 +25,7 @@ For comprehensive information about working with dates in Coalesce, see [Working
 
 ## Props
 
-<Prop def="for?: string | DateProperty | DateValue" lang="ts" />
+<Prop def="for?: string | DateProperty | DateValue | TemporalProperty | TemporalValue" lang="ts" />
 
 A metadata specifier for the value being bound. One of:
     
@@ -37,13 +37,15 @@ A metadata specifier for the value being bound. One of:
 
 An object owning the value that was specified by the `for` prop. If provided, the input will be bound to the corresponding property on the `model` object.
 
-<Prop def="modelValue?: Date" lang="ts" />
+<Prop def="modelValue?: Date | Temporal.PlainDate | Temporal.PlainTime | Temporal.PlainDateTime | Temporal.Instant" lang="ts" />
 
-If binding the component with ``v-model``, accepts the ``modelValue`` part of ``v-model``.
+If binding the component with ``v-model``, accepts the ``modelValue`` part of ``v-model``. The component emits values of the same type that it is bound to. See [Temporal](/topics/working-with-dates.md#temporal).
 
-<Prop def="dateKind?: 'date' | 'time' | 'datetime' = 'datetime'" lang="ts" />
+<Prop def="dateKind?: 'date' | 'time' | 'datetime' | 'plainDate' | 'plainTime' | 'plainDateTime' | 'instant' = 'datetime'" lang="ts" />
 
 Whether the date is only a date, only a time, or contains significant date `and` time information.
+
+A Temporal type picks the same as its counterpart: `plainDate` picks a date, `plainTime` a time, and `plainDateTime` and `instant` both. It also sets the type the picker emits when it is bound with `v-model` and no `for` and the bound value is null, and the type of the `update:modelValue` event. Once the bound value isn't null, the picker emits values of the same type as the value.
 
 If the component was bound with metadata using the `for` prop, this will default to the kind specified by [[DateType]](/modeling/model-components/attributes/date-type.md).
 
@@ -77,11 +79,11 @@ The icon at the end of the text field. Defaults to a calendar icon, or a clock i
 
 The increments, in minutes, of the selectable value. Values should divide 60 evenly, or be multiples of 60. For example, a step of 15 allows selection of :00, :15, :30, and :45 minute time values.
 
-<Prop def="min?: Date" lang="ts" />
+<Prop def="min?: Date | Temporal.PlainDate | Temporal.PlainTime | Temporal.PlainDateTime | Temporal.Instant" lang="ts" />
 
 The smallest allowable date/time selection.
 
-<Prop def="max?: Date" lang="ts" />
+<Prop def="max?: Date | Temporal.PlainDate | Temporal.PlainTime | Temporal.PlainDateTime | Temporal.Instant" lang="ts" />
 
 The largest allowable date/time selection.
 
@@ -94,7 +96,8 @@ Does not impact time selection.
 <Prop def="timeZone?: string" lang="ts" />
 
 The [IANA Time Zone Database](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) name that the user will pick the date/time value in.
-Defaults to the value configured with [`setDefaultTimeZone`](/stacks/vue/layers/models.md#setdefaulttimezone) if the value bound to with `model`/`for` is a `DateTimeOffset`.
+Defaults to the time zone set with [`setDefaultTimeZone`](/stacks/vue/layers/models.md#setdefaulttimezone) when `model`/`for` binds a `DateTimeOffset`, whether its value is a `Date` or a `Temporal.Instant`.
+It has no effect on a `Temporal.PlainDate`, `Temporal.PlainTime` or `Temporal.PlainDateTime`, which have no time zone.
 
 <Prop def="color?: string = 'primary'" lang="ts" />
 

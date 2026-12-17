@@ -35,6 +35,7 @@
     "test/**/*.ts",
     "test/**/*.tsx"
   ],
-  "exclude": ["node_modules"],
+  // *.temporal.spec files use the Temporal test targets, which conflict with the Date ones: tsconfig.temporal.json.
+  "exclude": ["node_modules", "**/*.temporal.spec.ts", "**/*.temporal.spec.tsx"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

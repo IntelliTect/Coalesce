@@ -50,6 +50,12 @@ import {
   getPublicInstance,
 } from "./util.js";
 import { debounce } from "lodash-es";
+import {
+  type AnyTemporal,
+  isDateOrTimeValue,
+  isTemporal,
+  temporalEquals,
+} from "./temporal.js";
 
 export type { DeepPartial } from "./util.js";
 
@@ -84,7 +90,7 @@ type DataFreshness = boolean | number;
 export abstract class ViewModel<
   TModel extends Model<ModelType> = any,
   TApi extends ModelApiClient<TModel> = any,
-  TPrimaryKey extends string | number | Date = any,
+  TPrimaryKey extends string | number | Date | AnyTemporal = any,
 > implements Model<TModel["$metadata"]> {
   /** See comments on ReactiveFlags_SKIP for explanation.
    * @internal
@@ -2475,7 +2481,12 @@ export function defineProps<T extends new () => ViewModel>(
                 // valueOf() helps with Date instances that represent the same time value.
                 // If either side is null, it is ok to set $isDirty, since we
                 // know that if we got this far, BOTH sides aren't both null.
-                if (old?.valueOf() !== incomingValue?.valueOf()) {
+                // Temporal values throw from valueOf(), so they have their own comparison.
+                if (
+                  isTemporal(old) || isTemporal(incomingValue)
+                    ? !temporalEquals(old, incomingValue)
+                    : old?.valueOf() !== incomingValue?.valueOf()
+                ) {
                   $data[propName] = incomingValue;
 
                   this.$setPropDirty(propName);
@@ -2559,9 +2570,10 @@ export interface ServiceViewModelTypeLookup {
 
 export type ModelOf<T> = T extends ViewModel<infer TModel> ? TModel : never;
 
-/** A primary key that compares by value with `===`, for `Date` keys. */
+/** A primary key that compares by value with `===`, for `Date` and Temporal keys. */
 function comparableKey(key: any) {
   if (key instanceof Date) return key.valueOf();
+  if (isTemporal(key)) return key.toString();
   return key;
 }
 
@@ -2611,7 +2623,7 @@ function rebuildModelCollectionForViewModelCollection<
     for (let i = 0; i < incomingLength; i++) {
       const incomingItem = incomingValue[i];
       let incomingItemPk = incomingItem[pkName];
-      if (keyProp.type == "date") {
+      if (isDateOrTimeValue(keyProp)) {
         // The incoming key may still be the string from the server.
         incomingItemPk = parseValue(incomingItemPk, keyProp);
       }

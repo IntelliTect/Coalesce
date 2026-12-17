@@ -203,7 +203,14 @@ import {
 import { formatDistance, formatDistanceStrict } from "date-fns";
 import { type ForSpec, useMetadataProps } from "../c-metadata-component";
 import type { PropType } from "vue";
-import { valueDisplay } from "coalesce-vue";
+import {
+  valueDisplay,
+  parseValue,
+  getDateKind,
+  getTemporalType,
+  isDateOrTimeValue,
+  temporalToDate,
+} from "coalesce-vue";
 import type {
   DisplayOptions,
   DateValue,
@@ -249,6 +256,11 @@ function resolveDisplayValue() {
     meta = standaloneDateValueMeta;
   }
 
+  const temporalType = getTemporalType(valueProp);
+  if (!meta && temporalType) {
+    meta = { name: "", displayName: "", type: temporalType, role: "value" };
+  }
+
   if (!meta) {
     throw Error(
       "Provided model has no $metadata property, and no specific value was provided via the 'for' component prop to c-display.",
@@ -280,20 +292,25 @@ function render() {
 
   const { meta, valueProp, options } = resolved;
 
-  if (
-    meta.type === "date" &&
-    isDistanceFormat(options?.format) &&
-    valueProp instanceof Date &&
-    !isNaN(valueProp.getTime())
-  ) {
-    // Delegate to a wrapper that keeps the relative time text up to date.
-    return h(distanceWrapper, {
-      ...attrs,
-      element: props.element,
-      value: valueProp,
-      meta,
-      options,
-    });
+  if (isDateOrTimeValue(meta) && isDistanceFormat(options?.format)) {
+    let date = valueProp;
+    let dateMeta = meta as DateValue;
+    if (meta.type !== "date") {
+      const parsed = parseValue(valueProp, meta);
+      date = parsed && temporalToDate(parsed);
+      dateMeta = { ...standaloneDateValueMeta, dateKind: getDateKind(meta) };
+    }
+
+    if (date instanceof Date && !isNaN(date.getTime())) {
+      // Delegate to a wrapper that keeps the relative time text up to date.
+      return h(distanceWrapper, {
+        ...attrs,
+        element: props.element,
+        value: date,
+        meta: dateMeta,
+        options,
+      });
+    }
   }
 
   let valueString = valueDisplay(valueProp, meta, options);

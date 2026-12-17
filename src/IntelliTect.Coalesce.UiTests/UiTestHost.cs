@@ -30,6 +30,8 @@ public class UiTestHost : IAsyncInitializer, IAsyncDisposable
 
     public string BaseUrl { get; private set; } = "";
 
+    public IServiceProvider Services => _app!.Services;
+
     public async Task InitializeAsync()
     {
         var appDir = Path.Combine(CodeGenTestBase.GetRepoRoot().FullName, "src", "IntelliTect.Coalesce.UiTests", "app");
@@ -58,6 +60,7 @@ public class UiTestHost : IAsyncInitializer, IAsyncDisposable
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
+        app.MapFallbackToFile("temporal/{**path}", "temporal.html", new StaticFileOptions { FileProvider = dist });
         app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = dist });
 
         using (var scope = app.Services.CreateScope())
@@ -90,7 +93,7 @@ public class UiTestHost : IAsyncInitializer, IAsyncDisposable
     }
 
     /// <summary>Runs <paramref name="test"/> in a new page, saving a Playwright trace to bin/.../playwright-traces if it throws.</summary>
-    public async Task WithPageAsync(string browserName, Func<IPage, Task> test, [CallerMemberName] string testName = "")
+    public async Task WithPageAsync(string browserName, Func<IPage, Task> test, string? timezoneId = null, [CallerMemberName] string testName = "")
     {
         Task<IBrowser> browser;
         lock (_browsers)
@@ -106,6 +109,7 @@ public class UiTestHost : IAsyncInitializer, IAsyncDisposable
             BaseURL = BaseUrl,
             AcceptDownloads = true,
             ViewportSize = new() { Width = 1400, Height = 900 },
+            TimezoneId = timezoneId,
         });
         await context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
 

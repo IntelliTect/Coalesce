@@ -155,6 +155,28 @@ describe("TimeSpan as Temporal.Duration", () => {
     ]);
   });
 
+  test("c-input clears the value with the clear button", async () => {
+    const vm = new ComplexModelViewModel({
+      duration: Temporal.Duration.from("PT1H"),
+    });
+    const wrapper = mount(() => <CInput model={vm} for="duration" clearable />);
+    await delay(1);
+
+    await wrapper.find(".v-field__clearable i").trigger("click");
+    await delay(1);
+    expect(vm.duration).toBeNull();
+    expect(wrapper.find("input").element.value).toBe("");
+  });
+
+  test("c-select-values keeps null items and reads wire-format strings", async () => {
+    const vm = new ComplexModelViewModel();
+    const caller = vm.methodWithDuration;
+    caller.args.durations = [null as any, "1.02:00:00" as any];
+    const wrapper = mount(() => <CInput model={caller} for="durations" />);
+    await delay(1);
+    expect(wrapper.text()).toContain("1.02:00:00");
+  });
+
   test("c-display formats the duration", () => {
     const vm = new ComplexModelViewModel({
       duration: Temporal.Duration.from("P1DT2H"),

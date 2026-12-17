@@ -487,8 +487,14 @@ function render() {
       const typed =
         typedState && typedState.value === source ? typedState.text : null;
       data.modelValue = typed ?? (value == null ? null : durationToJSON(value));
-      addHandler(data, "update:modelValue", (text: string) => {
-        durationText.value = { text, value: source };
+      addHandler(data, "update:modelValue", (text: string | null) => {
+        if (text == null) {
+          // Vuetify's clear button and form reset set null, with no change event.
+          durationText.value = null;
+          onInput(null);
+        } else {
+          durationText.value = { text, value: source };
+        }
       });
 
       // Rules get the parsed Duration, or the text if it isn't a valid duration.

@@ -22,6 +22,7 @@ import {
   CollectionValue,
   convertValueToModel,
   durationToJSON,
+  parseValue,
   DurationValue,
   Model,
   NumberValue,
@@ -67,8 +68,12 @@ const internalValue = computed((): any[] => {
     valueOwner.value && collectionMeta.value
       ? valueOwner.value[collectionMeta.value.name] || []
       : modelValue.value || [];
-  return collectionMeta.value.itemType.type == "duration"
-    ? items.map(durationToJSON)
+  const itemType = collectionMeta.value.itemType;
+  return itemType.type == "duration"
+    ? items.map((item: unknown) => {
+        const duration = parseValue(item, itemType);
+        return duration == null ? duration : durationToJSON(duration);
+      })
     : items;
 });
 

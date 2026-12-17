@@ -451,6 +451,10 @@ export function toDuration(value: unknown): TemporalDuration | undefined {
   }
   if (!result || result.years || result.months || result.weeks)
     return undefined;
+
+  // TimeSpan's range is a signed 64-bit count of ticks.
+  const ticks = durationNs(result) / 100n;
+  if (ticks > (result.sign < 0 ? 2n ** 63n : 2n ** 63n - 1n)) return undefined;
   return result;
 }
 

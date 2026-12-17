@@ -610,6 +610,7 @@ describe("Duration", () => {
     ["1.02:03:04.5000000", d("P1DT2H3M4.5S")],
     ["-00:00:01.0000001", d("-PT1.0000001S")],
     ["10675199.02:48:05.4775807", d("P10675199DT2H48M5.4775807S")],
+    ["-10675199.02:48:05.4775808", d("-P10675199DT2H48M5.4775808S")],
     ["PT90M", d("PT90M")],
   ])("parses %s", (input, expected) => {
     const parsed = parseValue(input, duration)!;
@@ -629,6 +630,9 @@ describe("Duration", () => {
     "P1M",
     "P1Y",
     "P1W",
+    "10675199.02:48:05.4775808",
+    "-10675199.02:48:05.4775809",
+    "10675200.00:00:00",
   ])("throws for %j", (input) => {
     expect(() => parseValue(input, duration)).toThrow();
   });

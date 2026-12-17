@@ -17,6 +17,25 @@ public class TsMetadata : StringBuilderFileGenerator<ReflectionRepository>
 
     private bool UseTemporal => Services.CoalesceConfiguration.UseTemporal;
 
+    private bool IsTemporalDuration(TypeViewModel type) => UseTemporal && type.TemporalType == TemporalType.Duration;
+
+    private static TimeSpan? AsTimeSpan(object value) => value switch
+    {
+        TimeSpan ts => ts,
+        // Values from RangeAttribute, and from DefaultValueAttribute read from symbols, are the attribute's string arguments.
+        string s when TimeSpan.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, out var ts) => ts,
+        _ => null,
+    };
+
+    private static void WriteDurationDefault(TypeScriptCodeBuilder b, object value)
+    {
+        if (AsTimeSpan(value) is TimeSpan ts)
+        {
+            // Written as a getter so the global Temporal is only read when the default is used.
+            b.Line($"get defaultValue() {{ return Temporal.Duration.from(\"{System.Xml.XmlConvert.ToString(ts)}\") }},");
+        }
+    }
+
     public override Task<string> BuildOutputAsync()
     {
         var b = new TypeScriptCodeBuilder(indentSize: 2);
@@ -356,10 +375,15 @@ public class TsMetadata : StringBuilderFileGenerator<ReflectionRepository>
                     TypeDiscriminator.Boolean or
                     TypeDiscriminator.Enum or
                     TypeDiscriminator.Date
+                || IsTemporalDuration(prop.Type)
             ))
             {
                 var defaultValue = prop.DefaultValue;
-                if (defaultValue is not null)
+                if (defaultValue is not null && IsTemporalDuration(prop.Type))
+                {
+                    WriteDurationDefault(b, defaultValue.Value);
+                }
+                else if (defaultValue is not null)
                 {
                     b.Prop("defaultValue", defaultValue.ValueLiteralForTypeScript());
                 }
@@ -381,7 +405,7 @@ public class TsMetadata : StringBuilderFileGenerator<ReflectionRepository>
         }
     }
 
-    private static List<string> GetValidationRules(ValueViewModel prop, string propName)
+    private List<string> GetValidationRules(ValueViewModel prop, string propName)
     {
         // TODO: Handle 'ClientValidationAllowSave' by placing a field on the 
         // validator function that contains the value of this flag.
@@ -512,6 +536,21 @@ public class TsMetadata : StringBuilderFileGenerator<ReflectionRepository>
             }
         }
 
+        else if (IsTemporalDuration(prop.Type) && prop.GetAttribute<RangeAttribute>() is { } durationRange)
+        {
+            void Limit(string name, object value, bool exclusive, string op, string exclusiveOp, string text, string exclusiveText, string error)
+            {
+                if (AsTimeSpan(value) is not TimeSpan ts) return;
+                var c = ts.ToString("c");
+                rules.Add($"{name}: val => val == null || Temporal.Duration.compare(val, \"{System.Xml.XmlConvert.ToString(ts)}\") {(exclusive ? exclusiveOp : op)} 0 "
+                    + Error(error, $"{propName} {(exclusive ? exclusiveText : text)} {c}."));
+            }
+
+            var message = durationRange.GetValue(a => a.ErrorMessage);
+            Limit("minDuration", durationRange.GetValue(r => r.Minimum), durationRange.GetValue(r => r.MinimumIsExclusive) ?? false, ">=", ">", "must be at least", "must be more than", message);
+            Limit("maxDuration", durationRange.GetValue(r => r.Maximum), durationRange.GetValue(r => r.MaximumIsExclusive) ?? false, "<=", "<", "may not be more than", "must be less than", message);
+        }
+
         // UrlAttribute could be on a string or a Uri
         if (prop.GetValidationAttribute<UrlAttribute>() is (true, string urlMessage))
         {
@@ -618,6 +657,10 @@ public class TsMetadata : StringBuilderFileGenerator<ReflectionRepository>
             {
                 b.Prop("defaultValue", defaultValue.ValueLiteralForTypeScript());
             }
+            else if (IsTemporalDuration(parameter.Type) && parameter.DefaultValue is { } durationDefault)
+            {
+                WriteDurationDefault(b, durationDefault.Value);
+            }
 
             List<string> rules = GetValidationRules(parameter, parameter.DisplayName);
 
@@ -704,6 +747,11 @@ public class TsMetadata : StringBuilderFileGenerator<ReflectionRepository>
 
         switch (kind)
         {
+            // TimeSpan is Unknown without Temporal.
+            case TypeDiscriminator.Date or TypeDiscriminator.Unknown when UseTemporal && type.TemporalType is not null:
+                b.StringProp("type", type.TemporalType.ToString()!.ToCamelCase());
+                break;
+
             case TypeDiscriminator.Unknown:
                 if (type.FullyQualifiedName != "System.Object")
                 {
@@ -712,10 +760,6 @@ public class TsMetadata : StringBuilderFileGenerator<ReflectionRepository>
                     b.Line("// Type not supported natively by Coalesce - falling back to unknown.");
                 }
                 b.StringProp("type", "unknown");
-                break;
-
-            case TypeDiscriminator.Date when UseTemporal:
-                b.StringProp("type", type.TemporalType.ToString()!.ToCamelCase());
                 break;
 
             default:

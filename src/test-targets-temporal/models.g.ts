@@ -451,6 +451,7 @@ export interface ComplexModel extends Model<typeof metadata.ComplexModel> {
   dateTimeNullable: Temporal.PlainDateTime | null
   systemDateOnly: Temporal.PlainDate | null
   systemTimeOnly: Temporal.PlainTime | null
+  duration: Temporal.Duration | null
   dateOnlyViaAttribute: Temporal.PlainDateTime | null
   unmappedSettableString: string | null
   adminReadableString: string | null

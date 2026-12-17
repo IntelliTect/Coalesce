@@ -196,7 +196,7 @@ type InheritedProps = Omit<
     TFor extends ForSpec<TModel> = any
   "
 >
-import { defineComponent, h, toHandlerKey, useAttrs } from "vue";
+import { defineComponent, h, shallowRef, toHandlerKey, useAttrs } from "vue";
 import {
   buildVuetifyAttrs,
   InheritExcludePropNames,
@@ -221,6 +221,8 @@ import {
   Method,
   isDateOrTimeValue,
   isTemporalType,
+  durationToJSON,
+  toDuration,
 } from "coalesce-vue";
 
 import CSelect from "./c-select.vue";
@@ -295,6 +297,9 @@ const attrs = useAttrs();
 
 const slots = defineSlots<InheritedSlots<TModel, TFor>>();
 
+// durationText keeps the text typed into a duration field until the bound value changes.
+const durationText = shallowRef<{ text: string; value: unknown } | null>(null);
+
 function render() {
   const valueMeta = valueMetaRef.value;
   const valueOwner = valueOwnerRef.value;
@@ -311,7 +316,8 @@ function render() {
     modelValue: valueOwner
       ? valueOwner[valueMeta.name]
       : primitiveTypes.includes(valueMeta.type) ||
-          isTemporalType(valueMeta.type)
+          isTemporalType(valueMeta.type) ||
+          valueMeta.type == "duration"
         ? mapValueToModel(props.modelValue, valueMeta)
         : props.modelValue,
   } as any;
@@ -472,6 +478,51 @@ function render() {
         }
       }
       return h(VTextField, data, vuetifySlots);
+
+    case "duration": {
+      const value = data.modelValue;
+      // Compare against the unmapped value, because mapValueToModel makes a new Duration from a string on every render.
+      const source = valueOwner ? value : props.modelValue;
+      const typedState = durationText.value;
+      const typed =
+        typedState && typedState.value === source ? typedState.text : null;
+      data.modelValue = typed ?? (value == null ? null : durationToJSON(value));
+      addHandler(data, "update:modelValue", (text: string) => {
+        durationText.value = { text, value: source };
+      });
+
+      // Rules get the parsed Duration, or the text if it isn't a valid duration.
+      data.validationValue =
+        typed == null
+          ? value
+          : typed.trim()
+            ? (toDuration(typed) ?? typed)
+            : null;
+      data.rules = [
+        (v: unknown) => typeof v != "string" || "Invalid duration.",
+        ...(data.rules ?? []).map((rule: unknown) =>
+          typeof rule == "function"
+            ? (v: unknown) => typeof v == "string" || rule(v)
+            : rule,
+        ),
+      ];
+      data.placeholder ??= "hh:mm:ss";
+
+      // The value is set on change so that partly typed text isn't parsed.
+      addHandler(data, "change", (valueOrEvent: Event | string) => {
+        const text =
+          typeof valueOrEvent == "string"
+            ? valueOrEvent
+            : (valueOrEvent.target as HTMLInputElement).value;
+        const parsed = text.trim() ? toDuration(text) : null;
+        if (parsed !== undefined) {
+          // Show the committed value in the standard format, even if it didn't change.
+          durationText.value = null;
+          onInput(parsed);
+        }
+      });
+      return h(VTextField, data, vuetifySlots);
+    }
 
     case "boolean":
       addHandler(data, "update:modelValue", onInput);

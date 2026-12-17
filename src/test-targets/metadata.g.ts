@@ -1394,6 +1394,13 @@ export const ComplexModel = domain.types.ComplexModel = {
       noOffset: true,
       role: "value",
     },
+    duration: {
+      name: "duration",
+      displayName: "Duration",
+      // Type not supported natively by Coalesce - falling back to unknown.
+      type: "unknown",
+      role: "value",
+    },
     dateOnlyViaAttribute: {
       name: "dateOnlyViaAttribute",
       displayName: "Date Only Via Attribute",
@@ -2026,6 +2033,61 @@ export const ComplexModel = domain.types.ComplexModel = {
         name: "$return",
         displayName: "Result",
         type: "string",
+        role: "value",
+      },
+    },
+    methodWithDuration: {
+      name: "methodWithDuration",
+      displayName: "Method With Duration",
+      transportType: "item",
+      httpMethod: "POST",
+      params: {
+        id: {
+          name: "id",
+          displayName: "Primary Key",
+          type: "number",
+          role: "value",
+          get source() { return (domain.types.ComplexModel as ModelType & { name: "ComplexModel" }).props.complexModelId },
+          rules: {
+            required: val => val != null || "Primary Key is required.",
+          }
+        },
+        duration: {
+          name: "duration",
+          displayName: "Duration",
+          // Type not supported natively by Coalesce - falling back to unknown.
+          type: "unknown",
+          role: "value",
+          rules: {
+            required: val => val != null || "Duration is required.",
+          }
+        },
+        durationWithDefault: {
+          name: "durationWithDefault",
+          displayName: "Duration With Default",
+          // Type not supported natively by Coalesce - falling back to unknown.
+          type: "unknown",
+          role: "value",
+        },
+        durations: {
+          name: "durations",
+          displayName: "Durations",
+          type: "collection",
+          itemType: {
+            name: "$collectionItem",
+            displayName: "",
+            role: "value",
+            // Type not supported natively by Coalesce - falling back to unknown.
+            type: "unknown",
+          },
+          role: "value",
+        },
+      },
+      return: {
+        name: "$return",
+        displayName: "Result",
+        // Type not supported natively by Coalesce - falling back to unknown.
+        type: "unknown",
         role: "value",
       },
     },

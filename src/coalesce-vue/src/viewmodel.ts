@@ -53,6 +53,7 @@ import { debounce } from "lodash-es";
 import {
   type AnyTemporal,
   isDateOrTimeValue,
+  isDuration,
   isTemporal,
   temporalEquals,
 } from "./temporal.js";
@@ -2483,7 +2484,10 @@ export function defineProps<T extends new () => ViewModel>(
                 // know that if we got this far, BOTH sides aren't both null.
                 // Temporal values throw from valueOf(), so they have their own comparison.
                 if (
-                  isTemporal(old) || isTemporal(incomingValue)
+                  isTemporal(old) ||
+                  isTemporal(incomingValue) ||
+                  isDuration(old) ||
+                  isDuration(incomingValue)
                     ? !temporalEquals(old, incomingValue)
                     : old?.valueOf() !== incomingValue?.valueOf()
                 ) {

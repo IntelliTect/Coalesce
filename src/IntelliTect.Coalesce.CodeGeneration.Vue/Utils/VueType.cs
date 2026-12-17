@@ -48,7 +48,7 @@ public class VueType
         {
             case TypeDiscriminator.String: return "string";
             case TypeDiscriminator.Boolean: return "boolean";
-            case TypeDiscriminator.Date when flags.HasFlag(Flags.Temporal):
+            case TypeDiscriminator.Date or TypeDiscriminator.Unknown when flags.HasFlag(Flags.Temporal) && type.TemporalType is not null:
                 return "Temporal." + type.TemporalType;
             case TypeDiscriminator.Date: return "Date";
             case TypeDiscriminator.Enum: return modelPrefix + type.NullableValueUnderlyingType.ClientTypeName;

@@ -21,6 +21,8 @@ import {
   AnyArgCaller,
   CollectionValue,
   convertValueToModel,
+  durationToJSON,
+  DurationValue,
   Model,
   NumberValue,
   StringValue,
@@ -51,8 +53,8 @@ const props = defineProps<{
     // Technically this supports anything that is parsable from a string,
     // but convertValueToModel is not well suited to parsing user date inputs,
     // booleans don't make sense as collection elements, and enums should use c-input.
-    // So, we restrict to strings and numbers.
-    CollectionValue & { itemType: StringValue | NumberValue }
+    // So, we restrict to strings, numbers and durations, which are edited in TimeSpan's "c" format.
+    CollectionValue & { itemType: StringValue | NumberValue | DurationValue }
   >;
 }>();
 
@@ -61,10 +63,13 @@ const modelValue = defineModel<any[]>();
 const { inputBindAttrs, valueMeta, valueOwner } = useMetadataProps(props);
 
 const internalValue = computed((): any[] => {
-  if (valueOwner.value && collectionMeta.value) {
-    return valueOwner.value[collectionMeta.value.name] || [];
-  }
-  return modelValue.value || [];
+  const items =
+    valueOwner.value && collectionMeta.value
+      ? valueOwner.value[collectionMeta.value.name] || []
+      : modelValue.value || [];
+  return collectionMeta.value.itemType.type == "duration"
+    ? items.map(durationToJSON)
+    : items;
 });
 
 const collectionMeta = computed(() => {

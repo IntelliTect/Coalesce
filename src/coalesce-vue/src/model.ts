@@ -30,6 +30,7 @@ import type {
   PlainTimeValue,
   PlainDateTimeValue,
   InstantValue,
+  DurationValue,
   CollectionValue,
   DataSourceType,
   ModelValue,
@@ -62,6 +63,8 @@ import {
   type TemporalPlainDateTime,
   type TemporalPlainTime,
   type TemporalInstant,
+  type TemporalDuration,
+  durationToJSON,
   getDateKind,
   getTemporalType,
   isTemporal,
@@ -69,6 +72,7 @@ import {
   plainToWallClockDate,
   temporalToDate,
   temporalToJSON,
+  toDuration,
   toTemporal,
 } from "./temporal.js";
 
@@ -154,6 +158,9 @@ abstract class Visitor<TValue = any, TArray = any[], TObject = any> {
       case "date":
         return this.visitDateValue(value, meta);
 
+      case "duration":
+        return this.visitDurationValue(value, meta);
+
       case "file":
         return this.visitFileValue(value, meta);
 
@@ -186,6 +193,11 @@ abstract class Visitor<TValue = any, TArray = any[], TObject = any> {
   protected abstract visitTemporalValue(
     value: any,
     meta: TemporalValue,
+  ): TValue;
+
+  protected abstract visitDurationValue(
+    value: any,
+    meta: DurationValue,
   ): TValue;
 
   protected abstract visitFileValue(value: any, meta: FileValue): TValue;
@@ -237,6 +249,10 @@ export function parseValue(
   meta: InstantValue,
 ): null | TemporalInstant;
 export function parseValue(value: any, meta: TemporalValue): null | AnyTemporal;
+export function parseValue(
+  value: any,
+  meta: DurationValue,
+): null | TemporalDuration;
 export function parseValue(value: any, meta: FileValue): null | Blob | File;
 export function parseValue(
   value: any,
@@ -263,6 +279,7 @@ export function parseValue(
   | object
   | Date
   | AnyTemporal
+  | TemporalDuration
   | Array<any>
   | unknown {
   if (value == null) {
@@ -276,6 +293,13 @@ export function parseValue(
     const temporal = toTemporal(value, meta.type, defaultTimeZone);
     if (temporal === undefined) throw parseError(value, meta as Value);
     return temporal;
+  }
+
+  if (meta.type == "duration") {
+    if (type === "string" && isNullOrWhitespace(value)) return null;
+    const duration = toDuration(value);
+    if (duration === undefined) throw parseError(value, meta);
+    return duration;
   }
 
   switch (meta.type) {
@@ -576,6 +600,10 @@ class ModelConversionVisitor extends Visitor<any, any[] | null, any | null> {
     return parseValue(value, meta);
   }
 
+  protected visitDurationValue(value: any, meta: DurationValue) {
+    return parseValue(value, meta);
+  }
+
   protected visitEnumValue(value: any, meta: EnumValue) {
     return parseValue(value, meta);
   }
@@ -779,6 +807,12 @@ class MapToDtoVisitor extends Visitor<
     return temporalToJSON(parsed, defaultTimeZone);
   }
 
+  protected visitDurationValue(value: any, meta: DurationValue) {
+    const parsed = parseValue(value, meta);
+    if (parsed == null) return null;
+    return durationToJSON(parsed);
+  }
+
   protected visitFileValue(value: any, meta: FileValue): undefined {
     throw new Error("Files cannot be serialized to JSON.");
   }
@@ -937,6 +971,33 @@ function formatIntl(
   return formatter.format(value as any);
 }
 
+let durationFormatter: any;
+let zeroDurationFormatter: any;
+
+function formatDuration(value: TemporalDuration) {
+  const v = value as any;
+  const DurationFormat = (Intl as any).DurationFormat;
+  if (!DurationFormat) return durationToJSON(value);
+
+  if (v.sign === 0) {
+    // Intl.DurationFormat shows a zero duration as an empty string.
+    zeroDurationFormatter ??= new DurationFormat(undefined, {
+      style: "short",
+      secondsDisplay: "always",
+    });
+    return zeroDurationFormatter.format(v) as string;
+  }
+
+  durationFormatter ??= new DurationFormat(undefined, { style: "short" });
+  let balanced = v;
+  try {
+    balanced = v.round({ largestUnit: "day" });
+  } catch {
+    // Durations with years, months or weeks can't be balanced without a reference date.
+  }
+  return durationFormatter.format(balanced) as string;
+}
+
 export interface DisplayOptions {
   /** Date format options. One of:
    * - A UTS#35 date format string (https://date-fns.org/docs/format)
@@ -1085,6 +1146,12 @@ class DisplayVisitor extends Visitor<
       meta.dateKind,
       meta.noOffset ? null : defaultTimeZone,
     );
+  }
+
+  protected visitDurationValue(value: any, meta: DurationValue): string | null {
+    const parsed = parseValue(value, meta);
+    if (parsed == null) return null;
+    return formatDuration(parsed);
   }
 
   protected visitTemporalValue(value: any, meta: TemporalValue): string | null {

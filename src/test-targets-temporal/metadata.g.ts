@@ -1382,6 +1382,17 @@ export const ComplexModel = domain.types.ComplexModel = {
       type: "plainTime",
       role: "value",
     },
+    duration: {
+      name: "duration",
+      displayName: "Duration",
+      type: "duration",
+      role: "value",
+      get defaultValue() { return Temporal.Duration.from("PT1H30M") },
+      rules: {
+        minDuration: val => val == null || Temporal.Duration.compare(val, "PT0S") > 0 || "Duration must be more than 00:00:00.",
+        maxDuration: val => val == null || Temporal.Duration.compare(val, "P1D") <= 0 || "Duration may not be more than 1.00:00:00.",
+      }
+    },
     dateOnlyViaAttribute: {
       name: "dateOnlyViaAttribute",
       displayName: "Date Only Via Attribute",
@@ -2010,6 +2021,58 @@ export const ComplexModel = domain.types.ComplexModel = {
         name: "$return",
         displayName: "Result",
         type: "string",
+        role: "value",
+      },
+    },
+    methodWithDuration: {
+      name: "methodWithDuration",
+      displayName: "Method With Duration",
+      transportType: "item",
+      httpMethod: "POST",
+      params: {
+        id: {
+          name: "id",
+          displayName: "Primary Key",
+          type: "number",
+          role: "value",
+          get source() { return (domain.types.ComplexModel as ModelType & { name: "ComplexModel" }).props.complexModelId },
+          rules: {
+            required: val => val != null || "Primary Key is required.",
+          }
+        },
+        duration: {
+          name: "duration",
+          displayName: "Duration",
+          type: "duration",
+          role: "value",
+          rules: {
+            required: val => val != null || "Duration is required.",
+          }
+        },
+        durationWithDefault: {
+          name: "durationWithDefault",
+          displayName: "Duration With Default",
+          type: "duration",
+          role: "value",
+          get defaultValue() { return Temporal.Duration.from("PT15M") },
+        },
+        durations: {
+          name: "durations",
+          displayName: "Durations",
+          type: "collection",
+          itemType: {
+            name: "$collectionItem",
+            displayName: "",
+            role: "value",
+            type: "duration",
+          },
+          role: "value",
+        },
+      },
+      return: {
+        name: "$return",
+        displayName: "Result",
+        type: "duration",
         role: "value",
       },
     },

@@ -501,6 +501,7 @@ function getRequestQuery<TMethod extends Method>(
       (paramMeta.type == "number" ||
         paramMeta.type == "date" ||
         isTemporalType(paramMeta.type) ||
+        paramMeta.type == "duration" ||
         paramMeta.type == "enum" ||
         paramMeta.type == "boolean")
     ) {
@@ -544,6 +545,7 @@ async function getRequestBody<TMethod extends Method>(
         (meta.type == "number" ||
           meta.type == "date" ||
           isTemporalType(meta.type) ||
+          meta.type == "duration" ||
           meta.type == "enum" ||
           meta.type == "boolean")
       ) {

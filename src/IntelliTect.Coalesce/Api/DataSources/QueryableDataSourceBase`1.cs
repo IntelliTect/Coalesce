@@ -3,6 +3,7 @@ using IntelliTect.Coalesce.TypeDefinition;
 using IntelliTect.Coalesce.Utilities;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Security.Claims;
@@ -131,7 +132,16 @@ public abstract class QueryableDataSourceBase<T>
                 Expression min, max;
                 if (propType.IsDateTimeOffset)
                 {
-                    DateTimeOffset dateTimeOffset = new DateTimeOffset(parsedValue, Context.TimeZone.GetUtcOffset(parsedValue));
+                    // A value with its own offset or Z is an exact instant. Without one, it's in the user's time zone.
+                    // Parsed with the current culture, like parsedValue above.
+                    DateTimeOffset dateTimeOffset =
+                        DateTime.TryParse(value, CultureInfo.CurrentCulture, DateTimeStyles.RoundtripKind, out var roundtrip)
+                        && roundtrip.Kind != DateTimeKind.Unspecified
+                        && DateTimeOffset.TryParse(value, CultureInfo.CurrentCulture, out var explicitOffset)
+                        ? explicitOffset
+                        : new DateTimeOffset(
+                            DateTime.SpecifyKind(parsedValue, DateTimeKind.Unspecified),
+                            Context.TimeZone.GetUtcOffset(parsedValue));
 
                     // convert to UTC, to support Postgres which doesn't allow non-zero offsets
                     dateTimeOffset = dateTimeOffset.ToUniversalTime();

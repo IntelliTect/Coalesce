@@ -117,6 +117,19 @@ String formats use [date-fns `format` function](https://date-fns.org/docs/format
 { distance: true, strict: true }     // "2 hours ago"
 ```
 
+#### Intl Options
+
+An object without `format` or `distance` is passed to [`Intl.DateTimeFormat`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat#options), which formats the date for the user's locale. `locale` sets a different locale. A `DateTimeOffset` is shown in the time zone set by `setDefaultTimeZone` unless `timeZone` is given.
+
+```typescript
+{ dateStyle: "medium" }                                // "Dec 25, 2023"
+{ dateStyle: "short", timeStyle: "short" }             // "12/25/23, 3:30 PM"
+{ weekday: "long", month: "long", day: "numeric" }     // "Monday, December 25"
+{ dateStyle: "long", locale: "en-GB" }                 // "25 December 2023"
+```
+
+`c-datetime-picker` doesn't take these options, because it has to parse what the user types with the same format.
+
 ## Inputting Dates
 
 The [c-datetime-picker](/stacks/vue/coalesce-vue-vuetify/components/c-datetime-picker) component automatically adapts based on the date type when bound to a `model`. It can also be used standalone without a model instance.

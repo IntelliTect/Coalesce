@@ -315,3 +315,45 @@ describe("valueDisplay", () => {
     });
   });
 });
+
+describe("valueDisplay with Intl options", () => {
+  afterEach(() => model.setDefaultTimeZone(null));
+
+  const date = new Date("2024-01-03T15:20:00Z");
+
+  test("formats a DateTimeOffset in the default time zone", () => {
+    model.setDefaultTimeZone("Asia/Tokyo");
+    expect(
+      model.valueDisplay(date, cmProps.dateTimeOffset, {
+        format: { dateStyle: "medium", timeStyle: "short", locale: "en-US" },
+      }),
+    ).toBe("Jan 4, 2024, 12:20 AM");
+  });
+
+  test("uses the timeZone option over the default time zone", () => {
+    model.setDefaultTimeZone("Asia/Tokyo");
+    expect(
+      model.valueDisplay(date, cmProps.dateTimeOffset, {
+        format: { timeStyle: "short", timeZone: "UTC", locale: "en-US" },
+      }),
+    ).toBe("3:20 PM");
+  });
+
+  test("formats a DateTime without the default time zone", () => {
+    model.setDefaultTimeZone("Asia/Tokyo");
+    const local = new Date(2024, 0, 3, 8, 20);
+    expect(
+      model.valueDisplay(local, cmProps.dateTime, {
+        format: { hour: "numeric", minute: "2-digit", locale: "en-US" },
+      }),
+    ).toBe("8:20 AM");
+  });
+
+  test("uses the locale", () => {
+    expect(
+      model.valueDisplay(date, cmProps.dateTimeOffset, {
+        format: { dateStyle: "long", timeZone: "UTC", locale: "de-DE" },
+      }),
+    ).toBe("3. Januar 2024");
+  });
+});

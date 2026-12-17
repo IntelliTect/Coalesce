@@ -9,6 +9,7 @@
 - Admin pages have a new look, markup and CSS classes. Styles that target their internals may need updating.
 
 ## Frontend
+- Date `format` options can now be `Intl.DateTimeFormat` options, such as `{ dateStyle: "medium" }`, with an optional `locale`.
 - Added `adminExtensions` option to `createCoalesceVuetify()`, allowing per-type or global extension components to be injected into admin pages. Supported extension points: `tableToolbarActions`, `editorToolbarActions`, `editorActions`, `tableRowActions`, `tablePageHeader`, and `editorPageHeader`. Each corresponding component also exposes a slot for conventional per-instance customization.
 - Added `adminOverrides` option to `createCoalesceVuetify()`, allowing custom Vue components to replace the default input and/or display components used in admin pages (`c-admin-editor`, `c-admin-method`, `c-table`) for specific model properties, method parameters, or method return values.
 - Admin pages: added `variant`, `density`, `titlePlacement`, `methods`, `toolbarLayout`, `pagination` and `fillHeight`. Apps can set them for every page with Vuetify's `defaults`. The table and editor pages gained `#title`, `#description` and `#append` slots.
@@ -51,6 +52,12 @@
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.
 - Fixed ViewModels throwing "Attempted to load a X ViewModel with a X object" after Vite HMR re-evaluates generated metadata.
 - Fixed `MetadataToModelType<any>` causing TS2589 ("Type instantiation is excessively deep"), which could show up in code using `c-select`.
+- Fixed `c-datetime-picker` with `native` reading a typed value in the browser's time zone instead of its `timeZone`.
+- Fixed `c-datetime-picker`'s `allowedDates` rejecting every date when given an array, and checking a different day than the calendar shows for a value with a time zone.
+- Fixed `c-datetime-picker`'s `step` rounding in UTC, which gave the wrong minute in time zones whose offset isn't a whole number of hours.
+- Fixed `c-datetime-picker` giving a day picked for an empty date-only field the current hour instead of midnight.
+- Fixed reloading a collection replacing its ViewModels, and losing their unsaved changes, when the primary key is a `Date`.
+- Fixed `c-select` with `multiple` emitting `Date` keys as ISO strings.
 
 ## Backend
 - Added .NET 11 target. The `net11.0` assemblies are compiled with runtime async (`<Features>runtime-async=on</Features>`).
@@ -69,6 +76,7 @@
 - Fixed bulk saves running every delete after every save, which caused unique index violations when an entity was deleted and replaced by a new one with the same unique values. Deletes now run before saves unless a saved type has a foreign key to the deleted type.
 - Fixed generated controllers throwing `ArgumentNullException` when an optional collection method parameter with a default value is omitted by the client.
 - Fixed list requests failing when `orderBy` and `orderByDescending` name the same field.
+- Fixed list requests failing when a `DateTimeOffset` filter value includes an offset or `Z`, such as `filter.date=2024-01-03T08:20:00-07:00`. That value now matches that exact time, regardless of the user's time zone.
 - Fixed generated Semantic Kernel `save_*` functions, and other functions with object parameters, failing with "Object of type 'System.String' cannot be converted" when the model gives an enum value by name. To fix existing projects, pass `KernelPluginBase.JsonSerializerOptions` to `KernelPluginFactory.CreateFromType` where plugins are registered.
 - Swashbuckle documents now give object-typed data source parameters the schema of their generated parameter DTO, as Microsoft.AspNetCore.OpenApi already did. Data source parameters on endpoints without a `DataSource` parameter, such as delete, now have descriptions in both.
 - Fixed `Microsoft.AspNetCore.OpenApi` documents having empty schemas for properties and components of recursive types reached through a polymorphic type ([dotnet/aspnetcore#65759](https://github.com/dotnet/aspnetcore/issues/65759), [dotnet/aspnetcore#71091](https://github.com/dotnet/aspnetcore/issues/71091)).

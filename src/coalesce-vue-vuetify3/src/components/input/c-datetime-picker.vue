@@ -489,13 +489,12 @@ const showTime = computed(() => {
   );
 });
 
+/** The current time as a wall-clock time in internalTimeZone, like internalValueZoned. */
 function createDefaultDate() {
-  const date = new Date();
+  const zone = internalTimeZone.value;
+  const date = zone ? toZonedTime(new Date(), zone) : new Date();
   if (internalDateKind.value == "date") {
-    const zone = internalTimeZone.value;
-    if (!zone) return startOfDay(date);
-
-    return fromZonedTime(startOfDay(toZonedTime(date, zone)), zone);
+    return startOfDay(date);
   } else {
     // Initialing with no minutes/seconds/milliseconds
     // is usually going to be more useful then picking the current time's minutes/seconds.
@@ -659,9 +658,9 @@ function roundToStep(date: Date, step: number) {
     date.getMinutes() +
     date.getSeconds() / 60 +
     date.getMilliseconds() / 60000;
-  const result = new Date(date);
-  result.setHours(0, Math.round(minutes / step) * step, 0, 0);
-  return result;
+  // Shifting by the difference keeps the same occurrence of an hour that repeats when the clocks go back.
+  const shift = Math.round(minutes / step) * step - minutes;
+  return new Date(date.valueOf() + shift * 60000);
 }
 
 function emitInput(value: Date | null) {
@@ -713,6 +712,12 @@ function emitInput(value: Date | null) {
         rounded = fromWall(addMinutes(wall, -step));
       } else if (props.min && rounded.valueOf() < props.min.valueOf()) {
         rounded = fromWall(addMinutes(wall, step));
+      }
+      // A step that doesn't line up with min or max can still land outside them.
+      if (props.max && rounded.valueOf() > props.max.valueOf()) {
+        rounded = props.max;
+      } else if (props.min && rounded.valueOf() < props.min.valueOf()) {
+        rounded = props.min;
       }
       value = rounded;
     }

@@ -1166,6 +1166,53 @@ describe("CDatetimePicker with a time zone or step", () => {
     expect(value.value?.toISOString()).toBe("2024-01-10T04:30:00.000Z");
   });
 
+  test("step keeps the second occurrence of a repeated hour", () =>
+    inTimeZone("America/New_York", async () => {
+      // 1:30 AM EST, the second 1:30 AM on the day the clocks go back.
+      const min = new Date("2024-11-03T06:30:00Z");
+      const value = ref<Date | null>(null);
+      const wrapper = mount(() => (
+        <CDatetimePicker
+          step={15}
+          min={min}
+          modelValue={value.value}
+          onUpdate:modelValue={(v) => (value.value = v ?? null)}
+        />
+      ));
+      // The first 1:00 AM, which is before min.
+      await wrapper.find("input").setValue("11/3/2024 1:00 AM");
+      await delay(1);
+      expect(value.value?.toISOString()).toBe("2024-11-03T06:30:00.000Z");
+    }));
+
+  test("a day picked for an empty date-only field gets midnight in the timeZone", () =>
+    inTimeZone("UTC", async () => {
+      const value = ref<Date | null>(null);
+      const wrapper = mountApp(() => (
+        <CDatetimePicker
+          dateKind="date"
+          timeZone="Asia/Tokyo"
+          modelValue={value.value}
+          onUpdate:modelValue={(v) => (value.value = v ?? null)}
+        />
+      )).findComponent(CDatetimePicker);
+
+      const overlay = await openMenu(wrapper);
+      await overlay
+        .findAll(
+          ".v-date-picker-month__day:not(.v-date-picker-month__day--adjacent) button",
+        )
+        .find((b) => b.text() == "15")!
+        .trigger("click");
+      await delay(1);
+      const tokyoHour = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Tokyo",
+        hour: "2-digit",
+        hourCycle: "h23",
+      }).format(value.value!);
+      expect(tokyoHour).toBe("00");
+    }));
+
   test("a day picked for an empty date-only DateTime gets midnight", async () => {
     const vm = new ComplexModelViewModel();
     const wrapper = mountApp(() => (

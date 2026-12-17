@@ -305,6 +305,27 @@ public class StandardDataSourceTests : TestDbContextFixture
     }
 
     [Test]
+    public async Task ApplyListPropertyFilter_WhenPropIsDateTimeOffset_ParsesOffsetWithCurrentCulture()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("fr-FR");
+        try
+        {
+            CrudContext.TimeZone = TimeZoneInfo.CreateCustomTimeZone("test", TimeSpan.FromHours(-5), "test", "test");
+            var (prop, query) = PropertyFiltersTestHelper<ComplexModel, DateTimeOffset?>(
+                m => m.DateTimeOffsetNullable,
+                new DateTimeOffset(2024, 12, 31, 12, 0, 0, TimeSpan.FromHours(2)),
+                "31/12/2024 12:00:00 +02:00");
+
+            await Assert.That(query.Count()).IsEqualTo(1);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Test]
     [Arguments(true, Case.Statuses.ClosedNoSolution, (int)Case.Statuses.ClosedNoSolution)]
     [Arguments(true, Case.Statuses.ClosedNoSolution, nameof(Case.Statuses.ClosedNoSolution))]
     // Erratic spaces intentional

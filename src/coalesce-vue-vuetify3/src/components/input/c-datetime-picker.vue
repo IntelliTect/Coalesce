@@ -590,13 +590,12 @@ const showTime = computed(() => {
   );
 });
 
+/** The current time as a wall-clock time in internalTimeZone, like internalValueZoned. */
 function createDefaultDate() {
-  const date = toDate(new Date())!;
+  const zone = internalTimeZone.value;
+  const date = zone ? toZonedTime(new Date(), zone) : toDate(new Date())!;
   if (internalDateKind.value == "date") {
-    const zone = internalTimeZone.value;
-    if (!zone) return startOfDay(date);
-
-    return fromZonedTime(startOfDay(toZonedTime(date, zone)), zone);
+    return startOfDay(date);
   } else {
     // Initialing with no minutes/seconds/milliseconds
     // is usually going to be more useful then picking the current time's minutes/seconds.
@@ -809,6 +808,12 @@ function emitInput(value: Date | null) {
       } else if (min && rounded.valueOf() < min.valueOf()) {
         rounded = fromWall(addMinutes(wall, step));
       }
+      // A step that doesn't line up with min or max can still land outside them.
+      if (max && rounded.valueOf() > max.valueOf()) {
+        rounded = max;
+      } else if (min && rounded.valueOf() < min.valueOf()) {
+        rounded = min;
+      }
       value = rounded;
     }
   }
@@ -835,10 +840,12 @@ function roundToStep(date: Date, step: number) {
     date.getMinutes() +
     date.getSeconds() / 60 +
     date.getMilliseconds() / 60000;
+  // Shifting by the difference keeps the same occurrence of an hour that repeats when the clocks go back.
   // Copying with the constructor keeps a WallClockDate a WallClockDate.
-  const result = new (date.constructor as DateConstructor)(date);
-  result.setHours(0, Math.round(minutes / step) * step, 0, 0);
-  return result;
+  const shift = Math.round(minutes / step) * step - minutes;
+  return new (date.constructor as DateConstructor)(
+    date.valueOf() + shift * 60000,
+  );
 }
 
 /**

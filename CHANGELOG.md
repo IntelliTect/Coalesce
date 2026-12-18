@@ -48,6 +48,8 @@
 - Fixed the admin table's Create button showing when the app has no `coalesce-admin-item` route.
 - Fixed a list request for the page just past the last one returning an empty page instead of the last page.
 - Fixed `c-admin-audit-log-page`'s Entity Type filter showing its label raised while empty.
+- `c-list-filter-chips`: the Filter button's menu lists the filters already set, with a check mark. Picking one opens its editor.
+- Fixed `c-admin-table`'s filter chips sitting at the table's edge, out of line with the search box, when the table is `flat` and its toolbar has a `color`.
 - Fixed a failed API call setting `wasSuccessful` before `message`.
 - Fixed readonly `c-select` showing a pointer cursor on its icon and preventing its selected item's text from being selected.
 - Fixed `c-select` in single-select mode placing its text input on a line of its own when the selected item is too wide to fit on one line, adding an empty line to the bottom of the field.

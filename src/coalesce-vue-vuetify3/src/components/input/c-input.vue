@@ -466,6 +466,10 @@ function render() {
             }
             if (!valueMeta.rules?.required) {
               data.clearable ??= true;
+              // Clearing fires no `change`, which is all a create-only field listens to.
+              if ("createOnly" in valueMeta && valueMeta.createOnly) {
+                addHandler(data, "click:clear", () => onInput(null));
+              }
             }
             break;
 

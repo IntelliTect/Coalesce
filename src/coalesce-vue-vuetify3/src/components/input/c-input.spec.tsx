@@ -414,6 +414,17 @@ describe("CInput", () => {
     expect(wrapper.find(".c-input--color-empty").exists()).toBe(true);
   });
 
+  test("color - create-only is clearable", async () => {
+    model.color = "#ff0000";
+    const meta = { ...model.$metadata.props.color, createOnly: true };
+    const wrapper = mountApp(() => (
+      <CInput model={model} for={meta} />
+    )).findComponent(CInput);
+
+    await wrapper.find(".v-field__clearable i").trigger("click");
+    expect(model.color).toBeNull();
+  });
+
   test("collection navigation doesn't produce c-select", () => {
     // Non many-to-many model collection navigation  props should not produce an input,
     // so that they can fall back on their default slot (e.g. for c-admin-editor)

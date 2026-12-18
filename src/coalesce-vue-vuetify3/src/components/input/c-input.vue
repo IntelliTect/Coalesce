@@ -460,6 +460,13 @@ function render() {
                 t.querySelector("input")?.click();
             });
             data.type = valueMeta.subtype;
+            // A native color input can't be empty; it shows black instead.
+            if (data.modelValue == null) {
+              data.class = [data.class, "c-input--color-empty"];
+            }
+            if (!valueMeta.rules?.required) {
+              data.clearable ??= true;
+            }
             break;
 
           case "url":
@@ -573,3 +580,9 @@ function render() {
 <template>
   <render />
 </template>
+
+<style lang="scss">
+.c-input--color-empty input[type="color"] {
+  opacity: 0;
+}
+</style>

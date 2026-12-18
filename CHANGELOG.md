@@ -59,6 +59,7 @@
 - Fixed `c-datetime-picker` giving a day picked for an empty date-only field the current hour instead of midnight.
 - Fixed reloading a collection replacing its ViewModels, and losing their unsaved changes, when the primary key is a `Date`.
 - Fixed `c-select` with `multiple` emitting `Date` keys as ISO strings.
+- Fixed `c-input` for a `[DataType("Color")]` string showing black when the value is null. Unless the property is required, the field has a clear button to set it back to null.
 
 ## Backend
 - Added .NET 11 target. The `net11.0` assemblies are compiled with runtime async (`<Features>runtime-async=on</Features>`).

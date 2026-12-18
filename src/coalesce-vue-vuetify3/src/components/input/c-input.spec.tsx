@@ -397,6 +397,23 @@ describe("CInput", () => {
     expect(onUpdate).toHaveBeenCalledWith(new Date("1/3/2017"));
   });
 
+  test("color - empty when null, and clearable", async () => {
+    const wrapper = mountApp(() => (
+      <CInput model={model} for="color" />
+    )).findComponent(CInput);
+
+    expect(wrapper.find("input").attributes("type")).toBe("color");
+    expect(wrapper.find(".c-input--color-empty").exists()).toBe(true);
+
+    model.color = "#ff0000";
+    await nextTick();
+    expect(wrapper.find(".c-input--color-empty").exists()).toBe(false);
+
+    await wrapper.find(".v-field__clearable i").trigger("click");
+    expect(model.color).toBeNull();
+    expect(wrapper.find(".c-input--color-empty").exists()).toBe(true);
+  });
+
   test("collection navigation doesn't produce c-select", () => {
     // Non many-to-many model collection navigation  props should not produce an input,
     // so that they can fall back on their default slot (e.g. for c-admin-editor)

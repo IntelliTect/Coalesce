@@ -1,7 +1,7 @@
 <template>
   <c-search-menu
     v-bind="$attrs"
-    :items="addable"
+    :items="listed"
     :item-key="(f) => f.key"
     :item-title="(f) => f.displayName"
     class-prefix="c-list-filter-add"
@@ -11,7 +11,20 @@
     search-label="Find a filter"
     close-on-pick
     @pick="(f) => openFilter(props.list, f.key)"
-  />
+  >
+    <template #prepend="{ item }">
+      <v-icon
+        class="c-list-filter-add--applied"
+        :class="{ 'c-list-filter-add--applied-hidden': !item.isActive }"
+        size="small"
+        :aria-hidden="!item.isActive"
+        :aria-label="item.isActive ? 'Applied' : undefined"
+        role="img"
+      >
+        fa fa-check
+      </v-icon>
+    </template>
+  </c-search-menu>
 </template>
 
 <script setup lang="ts">
@@ -30,7 +43,7 @@ defineOptions({
 const props = defineProps<{
   list: ListViewModel;
 
-  /** Names of filters not to offer, e.g. ones already pinned as chips. */
+  /** Names of filters not to offer unless applied, e.g. ones already pinned as chips. */
   exclude?: string[];
 }>();
 
@@ -38,20 +51,27 @@ const { filters, activeCount } = useListFilters(toRef(props, "list"));
 
 const shownProp = (f: FilterInfo): any => shownProperty(f.propMeta!);
 
-const addable = computed(() => {
+// Every applied filter is listed, so the menu shows each filter the badge counts.
+const listed = computed(() => {
   // The Columns menu uses the same order: the table's columns.
   const order = Object.keys(props.list.$metadata.props);
+  // A filter with no property, e.g. one a custom data source reads, goes last.
+  const rank = (f: FilterInfo) =>
+    f.propMeta ? order.indexOf(shownProp(f).name) : order.length;
   return filters.value
     .filter(
       (f) =>
-        !f.isActive &&
-        !props.exclude?.includes(f.key) &&
-        f.propMeta &&
-        ((shownProp(f).hidden ?? 0) & HiddenAreas.List) == 0,
+        f.isActive ||
+        (!props.exclude?.includes(f.key) &&
+          f.propMeta &&
+          ((shownProp(f).hidden ?? 0) & HiddenAreas.List) == 0),
     )
-    .sort(
-      (a, b) =>
-        order.indexOf(shownProp(a).name) - order.indexOf(shownProp(b).name),
-    );
+    .sort((a, b) => rank(a) - rank(b));
 });
 </script>
+
+<style lang="scss">
+.c-list-filter-add--applied-hidden {
+  visibility: hidden;
+}
+</style>

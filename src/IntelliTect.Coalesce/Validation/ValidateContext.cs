@@ -45,7 +45,7 @@ internal static class ValidateContext
 
                 if (prop.DateType == DateTypeAttribute.DateTypes.TimeOnly)
                 {
-                    assert.IsTrue(prop.PureType.IsA<TimeOnly>(), "Time-only properties should be of type System.TimeOnly.", isWarning: true);
+                    assert.IsTrue(prop.PureType.TemporalType == TemporalType.PlainTime, "Time-only properties should be of type System.TimeOnly.", isWarning: true);
                 }
             }
         }

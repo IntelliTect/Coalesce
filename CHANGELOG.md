@@ -62,6 +62,7 @@
 - Fixed `c-input` for a `[DataType("Color")]` string showing black when the value is null. Unless the property is required, the field has a clear button to set it back to null.
 
 ## Backend
+- Added support for NodaTime's `Instant`, `LocalDateTime`, `LocalDate` and `LocalTime`, which work like `DateTimeOffset`, `DateTime`, `DateOnly` and `TimeOnly`. See [NodaTime](https://coalesce.intellitect.com/topics/working-with-dates.html#nodatime).
 - Added .NET 11 target. The `net11.0` assemblies are compiled with runtime async (`<Features>runtime-async=on</Features>`).
 - Added `IntelliTect.Coalesce.MultiTenancy` package, extracting the template's multi-tenancy database mechanics into a library.
 - Open generic data sources whose single type parameter is constrained to a base class are now automatically available as data sources for that base class and all derived entity types.

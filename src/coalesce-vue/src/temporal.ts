@@ -215,6 +215,7 @@ export function toTemporal(
 /**
  * Formats a Temporal value as the ISO 8601 string that System.Text.Json expects for its C# counterpart.
  * @param timeZone The time zone whose offset an `instant` is sent with. Defaults to the runtime's time zone.
+ * `"UTC"` sends it with `Z`.
  * @internal
  */
 export function temporalToJSON(
@@ -231,7 +232,9 @@ export function temporalToJSON(
     roundingMode: "trunc",
   });
 
-  if (getTemporalType(v) !== "instant") return rounded.toString();
+  if (getTemporalType(v) !== "instant" || timeZone == "UTC") {
+    return rounded.toString();
+  }
 
   const zoned = rounded.toZonedDateTimeISO(
     timeZone || getTemporal().Now.timeZoneId(),
@@ -415,8 +418,7 @@ function parseTimeSpanString(value: string): TemporalDuration | undefined {
   const digits = fraction.padEnd(7, "0");
   const sign = neg ? -1 : 1;
   return getTemporal().Duration.from({
-    days: sign * +days,
-    hours: sign * +hours,
+    hours: sign * (+days * 24 + +hours),
     minutes: sign * +minutes,
     seconds: sign * +seconds,
     milliseconds: sign * +digits.slice(0, 3),
@@ -427,7 +429,7 @@ function parseTimeSpanString(value: string): TemporalDuration | undefined {
 
 /**
  * Converts the input into a `Temporal.Duration`. Strings can be in the TimeSpan "c" format
- * (`1.02:03:04.5`) or ISO 8601 (`PT1H30M`).
+ * (`1.02:03:04.5`) or ISO 8601 (`PT1H30M`). Days become hours, e.g. `PT26H3M4.5S`.
  * Returns `undefined` if the input can't be converted, or has years, months or weeks,
  * which don't fit in a TimeSpan.
  * @internal
@@ -451,6 +453,10 @@ export function toDuration(value: unknown): TemporalDuration | undefined {
   }
   if (!result || result.years || result.months || result.weeks)
     return undefined;
+
+  // A TimeSpan day is 24 hours, but Temporal treats days as calendar days:
+  // Instant.add rejects them, and ZonedDateTime.add makes them 23 or 25 hours across DST.
+  if (result.days) result = result.round({ largestUnit: "hour" });
 
   // TimeSpan's range is a signed 64-bit count of ticks.
   const ticks = durationNs(result) / 100n;

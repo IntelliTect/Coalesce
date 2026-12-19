@@ -110,7 +110,7 @@ public abstract class QueryableDataSourceBase<T>
         TypeViewModel propType = prop.Type;
         if (propType.IsDate &&
             // DateOnly is handled by the fallback case
-            !propType.NullableValueUnderlyingType.IsA<DateOnly>())
+            propType.TemporalType != TemporalType.PlainDate)
         {
             // Literal string "null" should match null values if the prop is nullable.
             if (value.Trim().Equals("null", StringComparison.InvariantCultureIgnoreCase))
@@ -130,7 +130,7 @@ public abstract class QueryableDataSourceBase<T>
             {
                 // Correct offset.
                 Expression min, max;
-                if (propType.IsDateTimeOffset)
+                if (propType.TemporalType == TemporalType.Instant)
                 {
                     // A value with its own offset or Z is an exact instant. Without one, it's in the user's time zone.
                     // Parsed with the current culture, like parsedValue above.
@@ -215,7 +215,7 @@ public abstract class QueryableDataSourceBase<T>
                 .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(item =>
                 {
-                    var type = elementType.NullableValueUnderlyingType.TypeInfo;
+                    var type = ExpressionExtensions.DotNetCounterpart(elementType.NullableValueUnderlyingType.TypeInfo);
 
                     // The exact value "null" should match null values exactly.
                     if (item.Trim().Equals("null", StringComparison.InvariantCultureIgnoreCase))
@@ -286,7 +286,7 @@ public abstract class QueryableDataSourceBase<T>
                 .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(item =>
                 {
-                    var type = propType.NullableValueUnderlyingType.TypeInfo;
+                    var type = ExpressionExtensions.DotNetCounterpart(propType.NullableValueUnderlyingType.TypeInfo);
 
                     // The exact value "null" should match null values exactly.
                     if (item.Trim().Equals("null", StringComparison.InvariantCultureIgnoreCase))

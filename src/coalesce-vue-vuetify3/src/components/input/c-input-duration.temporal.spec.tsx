@@ -18,7 +18,7 @@ describe("TimeSpan as Temporal.Duration", () => {
     await input.setValue("1.02:15");
     await input.trigger("change");
     await delay(1);
-    expect(vm.duration?.toString()).toBe("P1DT2H15M");
+    expect(vm.duration?.toString()).toBe("PT26H15M");
     expect(input.element.value).toBe("1.02:15:00");
 
     await input.setValue("");
@@ -65,7 +65,7 @@ describe("TimeSpan as Temporal.Duration", () => {
     await input.trigger("change");
     await delay(1);
     expect(wrapper.text()).not.toContain("Duration may not");
-    expect(vm.duration?.toString()).toBe("P1D");
+    expect(vm.duration?.toString()).toBe("PT24H");
   });
 
   test("c-input checks a required TimeSpan parameter", async () => {

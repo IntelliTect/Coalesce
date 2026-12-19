@@ -39,4 +39,4 @@ Names of filters to always show as chips, ready to set, even when they have no v
 
 <Prop def="addButton?: boolean = true" lang="ts" />
 
-Show a button to add a filter. Without it, nothing shows until a filter is set or pinned.
+Show a button to add a filter. Its menu also lists the filters already set, with a check mark, and picking one opens its editor. Without it, nothing shows until a filter is set or pinned.

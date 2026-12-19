@@ -592,7 +592,8 @@ onMounted(() => {
     padding-inline-start: 8px;
   }
 
-  &.c-admin-surface--flat > .c-admin-table--chips {
+  // Flush only when the toolbar row is; a solid toolbar insets its search box.
+  &.c-admin-surface--flat > .c-admin-toolbar--plain ~ .c-admin-table--chips {
     padding-inline: 0;
   }
 

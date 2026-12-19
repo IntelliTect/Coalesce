@@ -153,6 +153,37 @@ describe("CListFilterChips", () => {
     );
   });
 
+  test("lists applied filters in the Filter menu, and opens their editor", async () => {
+    const list = new PersonListViewModel();
+    list.$params.filter = { lastName: "Bo" };
+
+    const wrapper = mountApp(() => <CListFilterChips list={list} />);
+    expect(wrapper.find(".c-list-filter-add").text()).toContain("1");
+    await wrapper.find(".c-list-filter-add").trigger("click");
+    await delay(1);
+
+    const item = document.querySelector<HTMLElement>(
+      ".c-list-filter-add--lastName",
+    )!;
+    expect(
+      item.querySelector(".c-list-filter-add--applied")!.classList,
+    ).not.toContain("c-list-filter-add--applied-hidden");
+    expect(
+      document.querySelector(
+        ".c-list-filter-add--firstName .c-list-filter-add--applied",
+      )!.classList,
+    ).toContain("c-list-filter-add--applied-hidden");
+
+    item.click();
+    await delay(1);
+    await flushPromises();
+
+    expect(
+      document.querySelector(".c-list-filter-chips--editor-title")?.textContent,
+    ).toBe("Last Name");
+    expect(list.$params.filter).toEqual({ lastName: "Bo" });
+  });
+
   test("adds a filter from the keyboard", async () => {
     const list = new PersonListViewModel();
 

@@ -138,6 +138,12 @@ importers:
 
   src/IntelliTect.Coalesce.UiTests/app:
     dependencies:
+      '@fontsource/roboto':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fortawesome/fontawesome-free':
+        specifier: ^6.7.2
+        version: 6.7.2
       temporal-polyfill:
         specifier: ^1.0.9
         version: 1.0.9

@@ -35,6 +35,10 @@ updates:
     directory: "/templates/Coalesce.Vue.Template/content"
     schedule:
       interval: "monthly"
+    ignore:
+      # vue-tsc doesn't support TypeScript 7 yet.
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
     groups:
       all-npm:
         patterns: ["*"]

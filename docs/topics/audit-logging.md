@@ -143,7 +143,7 @@ public class AppDbContext : DbContext, IAuditLogDbContext<AuditLog>
 
 Complex properties and complex collections (`ComplexProperty(...)` and `ComplexCollection(...)`, mapped to JSON or to table columns) are audited like scalar properties. Each one is logged under its own property name, with its old and new values serialized as JSON in the same shape EF stores it. A change made in place, such as editing one item of a collection, is detected by comparing that JSON with EF's original snapshot.
 
-`ExcludeProperty`, `IncludeProperty` and `Format` apply to these members by name. The formatter passed to `Format` receives the JSON string. `FormatType` doesn't apply to them.
+`ExcludeProperty`, `IncludeProperty` and `Format` apply to these members by name. The formatter passed to `Format` receives the JSON string. `FormatType` doesn't apply to them, or to the values inside them.
 
 ### Stored Procedures
 

@@ -150,7 +150,7 @@ public class AuditConfiguration
     }
 
     /// <summary>
-    /// Format the values of all scalar properties of type <typeparamref name="T"/> with <paramref name="formatter"/>. Complex properties and complex collections are not matched.
+    /// Format the values of all scalar properties of type <typeparamref name="T"/> with <paramref name="formatter"/>. Complex properties and complex collections, and the values inside them, are not matched.
     /// </summary>
     public AuditConfiguration FormatType<T>(Func<T, string?> formatter)
     {

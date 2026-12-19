@@ -79,18 +79,39 @@ public class CoalesceAudit
                     };
                     audit.Entries.Add(auditEntry);
 
-                    auditEntry.Properties = GetMembers(item)
-                        .Where(p =>
-                            audit.Configuration.IsAuditedProperty(p) &&
-                            IsChanged(p)
-                        )
-                        .Select(p => new AuditEntryProperty
+                    foreach (var p in GetMembers(item))
+                    {
+                        if (!audit.Configuration.IsAuditedProperty(p)) continue;
+
+                        if (p is PropertyEntry scalar)
+                        {
+                            if (object.Equals(scalar.CurrentValue, scalar.OriginalValue)) continue;
+
+                            auditEntry.Properties.Add(new()
+                            {
+                                Parent = auditEntry,
+                                MemberEntry = p,
+                                OldValue = scalar.OriginalValue
+                            });
+                            continue;
+                        }
+
+                        if (!p.IsModified) continue;
+
+                        // Compared as the JSON EF would write, since the same instances may have been edited in place.
+                        // Complex members have no store-generated values, so NewValue needn't wait for the save.
+                        var oldJson = ComplexMemberJson.GetOriginalJson(p);
+                        var newJson = ComplexMemberJson.GetCurrentJson(p);
+                        if (oldJson == newJson) continue;
+
+                        auditEntry.Properties.Add(new()
                         {
                             Parent = auditEntry,
                             MemberEntry = p,
-                            OldValue = GetOriginalValue(p)
-                        })
-                        .ToList();
+                            OldValue = oldJson,
+                            NewValue = newJson
+                        });
+                    }
 
                     break;
             }
@@ -139,7 +160,10 @@ public class CoalesceAudit
 
                     foreach (var property in auditEntry.Properties)
                     {
-                        property.NewValue = GetCurrentValue(property.MemberEntry);
+                        if (property.PropertyEntry is { } scalar)
+                        {
+                            property.NewValue = scalar.CurrentValue;
+                        }
                     }
 
                     break;
@@ -151,13 +175,6 @@ public class CoalesceAudit
         => entry.Properties.Cast<MemberEntry>()
             .Concat(entry.ComplexProperties)
             .Concat(entry.ComplexCollections);
-
-    private static bool IsChanged(MemberEntry member) => member switch
-    {
-        PropertyEntry p => !object.Equals(p.CurrentValue, p.OriginalValue),
-        // Compared as the JSON EF would write, since the same instances may have been edited in place.
-        _ => member.IsModified && ComplexMemberJson.GetOriginalJson(member) != ComplexMemberJson.GetCurrentJson(member),
-    };
 
     private static object? GetOriginalValue(MemberEntry member) => member is PropertyEntry p
         ? p.OriginalValue

@@ -147,9 +147,16 @@ internal static class ComplexMemberJson
         // EF keeps the original instance of a nullable complex property only internally.
         // It is the same reference as the current instance unless it was replaced,
         // so it can tell null from non-null but its contents may have been edited.
+        try
+        {
 #pragma warning disable EF1001 // Internal EF Core API usage.
-        return entry.EntityEntry.GetInfrastructure().GetOriginalValue(entry.Metadata) is null;
+            return entry.EntityEntry.GetInfrastructure().GetOriginalValue(entry.Metadata) is null;
 #pragma warning restore EF1001 // Internal EF Core API usage.
+        }
+        catch (System.Exception ex) when (ex is System.InvalidOperationException or System.MissingMethodException)
+        {
+            return false;
+        }
     }
 
     // Shadow properties, such as the discriminator of an optional table-split complex type, have no CLR member.

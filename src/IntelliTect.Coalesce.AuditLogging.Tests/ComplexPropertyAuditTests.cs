@@ -350,6 +350,50 @@ public class ComplexPropertyAuditTests : IDisposable
     }
 
     [Test]
+    public async Task Modified_CollectionNestedInComplexProperty()
+    {
+        using (var setup = BuildDbContext())
+        {
+            var invoice = NewInvoice();
+            invoice.Terms = new() { Note = "n", Adjustments = [new() { Bucket = "X", Amount = 1m }] };
+            setup.Add(invoice);
+            setup.SaveChanges();
+        }
+
+        using var db = BuildDbContext();
+        var loaded = db.Invoices.Single();
+        loaded.Terms.Adjustments[0].Amount = 2m;
+        db.SaveChanges();
+
+        var prop = await Assert.That(db.AuditLogs.Include(l => l.Properties).Where(l => l.State == AuditEntryState.EntityModified).SelectMany(l => l.Properties!)).HasSingleItem();
+        await Assert.That(prop.PropertyName).IsEqualTo(nameof(Invoice.Terms));
+        await Assert.That(prop.OldValue).IsEqualTo("""{"Note":"n","Adjustments":[{"Amount":"1.0","Bucket":"X"}]}""");
+        await Assert.That(prop.NewValue).IsEqualTo(ReadColumn(nameof(Invoice.Terms)));
+    }
+
+    [Test]
+    public async Task EnumAndConvertedValuesMatchStoredJson()
+    {
+        using var db = BuildDbContext();
+        var invoice = NewInvoice();
+        invoice.Charges = [new() { Kind = ChargeKind.Credit, KindText = ChargeKind.Credit, On = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.FromHours(-8)) }];
+        db.Add(invoice);
+        db.SaveChanges();
+
+        var added = db.AuditLogProperties.Single(p => p.PropertyName == nameof(Invoice.Charges));
+        await Assert.That(added.NewValue).IsEqualTo(ReadColumn(nameof(Invoice.Charges)));
+        await Assert.That(added.NewValue).Contains("\"KindText\":\"Credit\"");
+
+        var addedJson = added.NewValue;
+        invoice.Charges[0].KindText = ChargeKind.Fee;
+        db.SaveChanges();
+
+        var modified = await Assert.That(db.AuditLogs.Include(l => l.Properties).Where(l => l.State == AuditEntryState.EntityModified).SelectMany(l => l.Properties!)).HasSingleItem();
+        await Assert.That(modified.OldValue).IsEqualTo(addedJson);
+        await Assert.That(modified.NewValue).IsEqualTo(ReadColumn(nameof(Invoice.Charges)));
+    }
+
+    [Test]
     public async Task ExcludeProperty_AppliesToComplexMembers()
     {
         using var db = BuildDbContext(c => c.ExcludeProperty<Invoice>(x => new { x.Lines, x.Billing }));

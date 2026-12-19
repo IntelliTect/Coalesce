@@ -39,6 +39,12 @@ internal class TestDbContext : DbContext, IAuditLogDbContext<TestAuditLog>
             b.ComplexProperty(x => x.Remit, cb => cb.ToJson());
             b.ComplexProperty(x => x.Discount, cb => cb.ComplexProperty(d => d.Approval, a => a.HasDiscriminator()));
             b.ComplexProperty(x => x.JsonDiscount, cb => cb.ToJson());
+            b.ComplexProperty(x => x.Terms, cb => cb.ToJson());
+            b.ComplexCollection(x => x.Charges, cb =>
+            {
+                cb.ToJson();
+                cb.Property(c => c.KindText).HasConversion<string>();
+            });
         });
     }
 }
@@ -119,6 +125,29 @@ class Invoice
     public InvoiceDiscount? Discount { get; set; }
 
     public InvoiceDiscount? JsonDiscount { get; set; }
+
+    public InvoiceTerms Terms { get; set; } = new();
+
+    public List<InvoiceCharge> Charges { get; set; } = [];
+}
+
+class InvoiceTerms
+{
+    public string? Note { get; set; }
+    public List<InvoiceLine> Adjustments { get; set; } = [];
+}
+
+enum ChargeKind
+{
+    Fee,
+    Credit,
+}
+
+class InvoiceCharge
+{
+    public ChargeKind Kind { get; set; }
+    public ChargeKind KindText { get; set; }
+    public DateTimeOffset On { get; set; }
 }
 
 class InvoiceDiscount

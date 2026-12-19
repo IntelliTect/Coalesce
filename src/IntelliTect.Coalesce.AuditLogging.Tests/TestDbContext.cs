@@ -40,6 +40,12 @@ internal class TestDbContext : DbContext, IAuditLogDbContext<TestAuditLog>
             b.ComplexProperty(x => x.Discount, cb => cb.ComplexProperty(d => d.Approval, a => a.HasDiscriminator()));
             b.ComplexProperty(x => x.JsonDiscount, cb => cb.ToJson());
             b.ComplexProperty(x => x.Terms, cb => cb.ToJson());
+            b.ComplexProperty(x => x.Totals, cb =>
+            {
+                cb.Property(t => t.Count).HasColumnName("Totals_Count");
+                cb.Property(t => t.Doubled).HasComputedColumnSql("[Totals_Count] * 2");
+                cb.Property(t => t.NameLength).HasComputedColumnSql(Database.IsSqlServer() ? "cast(coalesce(len([Name]), 0) as int)" : "coalesce(length([Name]), 0)");
+            });
             b.ComplexCollection(x => x.Charges, cb =>
             {
                 cb.ToJson();
@@ -128,7 +134,16 @@ class Invoice
 
     public InvoiceTerms Terms { get; set; } = new();
 
+    public InvoiceTotals Totals { get; set; } = new();
+
     public List<InvoiceCharge> Charges { get; set; } = [];
+}
+
+class InvoiceTotals
+{
+    public int Count { get; set; }
+    public int Doubled { get; set; }
+    public int NameLength { get; set; }
 }
 
 class InvoiceTerms

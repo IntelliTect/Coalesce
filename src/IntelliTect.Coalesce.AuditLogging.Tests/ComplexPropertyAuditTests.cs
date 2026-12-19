@@ -165,7 +165,7 @@ public class ComplexPropertyAuditTests : IDisposable
         db.Add(invoice);
         db.SaveChanges();
 
-        invoice.Name = "Renamed";
+        invoice.Name = "Abc";
         // Equal contents in new instances
         invoice.Lines = [new() { Bucket = "A", Amount = 1.5m }, new() { Bucket = "B", Amount = 2m }];
         invoice.Shipping = new() { City = "Spokane" };
@@ -391,6 +391,46 @@ public class ComplexPropertyAuditTests : IDisposable
         var modified = await Assert.That(db.AuditLogs.Include(l => l.Properties).Where(l => l.State == AuditEntryState.EntityModified).SelectMany(l => l.Properties!)).HasSingleItem();
         await Assert.That(modified.OldValue).IsEqualTo(addedJson);
         await Assert.That(modified.NewValue).IsEqualTo(ReadColumn(nameof(Invoice.Charges)));
+    }
+
+    [Test]
+    public async Task StoreGeneratedValues_AreLoggedAfterSave()
+    {
+        using var db = BuildDbContext();
+        var invoice = NewInvoice();
+        invoice.Totals.Count = 1;
+        db.Add(invoice);
+        db.SaveChanges();
+
+        var added = db.AuditLogProperties.Single(p => p.PropertyName == nameof(Invoice.Totals));
+        await Assert.That(added.NewValue).IsEqualTo("""{"Count":1,"Doubled":2,"NameLength":3}""");
+
+        // Edited member and its computed sibling
+        invoice.Totals.Count = 5;
+        db.SaveChanges();
+
+        // Only a computed value changes
+        invoice.Name = "Invoice";
+        db.SaveChanges();
+
+        // No change to Totals at all
+        invoice.Lines[0].Amount = 9m;
+        db.SaveChanges();
+
+        var props = db.AuditLogs
+            .Include(l => l.Properties)
+            .Where(l => l.State == AuditEntryState.EntityModified)
+            .OrderBy(l => l.Id)
+            .AsEnumerable()
+            .Select(l => l.Properties!.SingleOrDefault(p => p.PropertyName == nameof(Invoice.Totals)))
+            .ToList();
+
+        await Assert.That(props.Count).IsEqualTo(3);
+        await Assert.That(props[0]!.OldValue).IsEqualTo("""{"Count":1,"Doubled":2,"NameLength":3}""");
+        await Assert.That(props[0]!.NewValue).IsEqualTo("""{"Count":5,"Doubled":10,"NameLength":3}""");
+        await Assert.That(props[1]!.OldValue).IsEqualTo("""{"Count":5,"Doubled":10,"NameLength":3}""");
+        await Assert.That(props[1]!.NewValue).IsEqualTo("""{"Count":5,"Doubled":10,"NameLength":7}""");
+        await Assert.That(props[2]).IsNull();
     }
 
     [Test]

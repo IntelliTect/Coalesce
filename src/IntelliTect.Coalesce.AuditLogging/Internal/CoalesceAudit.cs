@@ -96,13 +96,19 @@ public class CoalesceAudit
                             continue;
                         }
 
-                        if (!p.IsModified) continue;
+                        // Store-generated values can change without IsModified, and are only known after the save,
+                        // where these members are finalized.
+                        var hasGenerated = ComplexMemberJson.HasStoreGeneratedValues(p);
+                        if (!p.IsModified && !hasGenerated) continue;
 
                         // Compared as the JSON EF would write, since the same instances may have been edited in place.
-                        // Complex members have no store-generated values, so NewValue needn't wait for the save.
                         var oldJson = ComplexMemberJson.GetOriginalJson(p);
-                        var newJson = ComplexMemberJson.GetCurrentJson(p);
-                        if (oldJson == newJson) continue;
+                        string? newJson = null;
+                        if (!hasGenerated)
+                        {
+                            newJson = ComplexMemberJson.GetCurrentJson(p);
+                            if (oldJson == newJson) continue;
+                        }
 
                         auditEntry.Properties.Add(new()
                         {
@@ -164,7 +170,13 @@ public class CoalesceAudit
                         {
                             property.NewValue = scalar.CurrentValue;
                         }
+                        else if (ComplexMemberJson.HasStoreGeneratedValues(property.MemberEntry))
+                        {
+                            property.NewValue = ComplexMemberJson.GetCurrentJson(property.MemberEntry);
+                        }
                     }
+
+                    auditEntry.Properties.RemoveAll(p => p.PropertyEntry is null && Equals(p.OldValue, p.NewValue));
 
                     break;
             }

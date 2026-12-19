@@ -44,6 +44,15 @@ internal static class ComplexMemberJson
         }
     }
 
+    public static bool HasStoreGeneratedValues(MemberEntry member)
+        => HasStoreGeneratedValues((IComplexProperty)member.Metadata);
+
+    private static bool HasStoreGeneratedValues(IComplexProperty complex)
+        // Collections are always JSON-mapped, where the database generates nothing.
+        => !complex.IsCollection && (
+            complex.ComplexType.GetProperties().Any(p => p.ValueGenerated != ValueGenerated.Never)
+            || complex.ComplexType.GetComplexProperties().Any(HasStoreGeneratedValues));
+
     public static bool IsDefault(MemberEntry member)
     {
         var value = member.CurrentValue;

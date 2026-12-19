@@ -209,6 +209,7 @@ import {
   getDateKind,
   getTemporalType,
   isDateOrTimeValue,
+  isDuration,
   temporalToDate,
 } from "coalesce-vue";
 import type {
@@ -259,6 +260,10 @@ function resolveDisplayValue() {
   const temporalType = getTemporalType(valueProp);
   if (!meta && temporalType) {
     meta = { name: "", displayName: "", type: temporalType, role: "value" };
+  }
+
+  if (!meta && isDuration(valueProp)) {
+    meta = { name: "", displayName: "", type: "duration", role: "value" };
   }
 
   if (!meta) {

@@ -14,7 +14,7 @@
     "moduleResolution": "bundler",
     "target": "ES2022",
     "declaration": true,
-    "lib": ["es2015", "es2017", "dom", "ES2021.WeakRef", "ESNext.Temporal"],
+    "lib": ["es2015", "es2017", "dom", "ES2020.BigInt", "ES2021.WeakRef", "ESNext.Temporal"],
     "types": ["vitest/globals", "vue-router"],
     "typeRoots": [
       "./node_modules/@types",

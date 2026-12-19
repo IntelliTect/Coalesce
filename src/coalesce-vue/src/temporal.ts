@@ -42,6 +42,9 @@ export type TemporalPlainDateTime = TemporalMember<
 /** `Temporal.Instant` */
 export type TemporalInstant = TemporalMember<"Instant", "Temporal.Instant">;
 
+/** `Temporal.Duration` */
+export type TemporalDuration = TemporalMember<"Duration", "Temporal.Duration">;
+
 /** Any of the Temporal types that Coalesce maps C# date and time types to. */
 export type AnyTemporal =
   | TemporalPlainDate
@@ -121,8 +124,26 @@ export function isTemporal(value: unknown): value is AnyTemporal {
   return getTemporalType(value) !== undefined;
 }
 
+/** True if the value is a `Temporal.Duration`. */
+export function isDuration(value: unknown): value is TemporalDuration {
+  return (
+    value != null &&
+    typeof value === "object" &&
+    (value as any)[Symbol.toStringTag] === "Temporal.Duration"
+  );
+}
+
 /** True if both values are Temporal values of the same type that represent the same value. */
 export function temporalEquals(a: unknown, b: unknown) {
+  if (isDuration(a) || isDuration(b)) {
+    if (!isDuration(a) || !isDuration(b)) return false;
+    try {
+      return getTemporal().Duration.compare(a, b) === 0;
+    } catch {
+      // compare() needs a relativeTo for years, months and weeks.
+      return a.toString() === b.toString();
+    }
+  }
   const type = getTemporalType(a);
   return (
     type !== undefined && type === getTemporalType(b) && (a as any).equals(b)
@@ -366,4 +387,113 @@ export function dateToTemporal(
     case "plainDateTime":
       return Temporal.PlainDateTime.from(fields);
   }
+}
+
+const durationUnits = [
+  "days",
+  "hours",
+  "minutes",
+  "seconds",
+  "milliseconds",
+  "microseconds",
+  "nanoseconds",
+] as const;
+
+const nsPerUnit = [86400e9, 3600e9, 60e9, 1e9, 1e6, 1e3, 1].map(BigInt);
+
+/** Parses the TimeSpan "c" format, `[-][d.]hh:mm[:ss[.fffffff]]`. */
+function parseTimeSpanString(value: string): TemporalDuration | undefined {
+  const match =
+    /^(-)?(?:(\d+)\.)?(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,7}))?)?$/.exec(
+      value,
+    );
+  if (!match) return undefined;
+  const [, neg, days = "0", hours, minutes, seconds = "0", fraction = ""] =
+    match;
+  if (+hours > 23 || +minutes > 59 || +seconds > 59) return undefined;
+
+  const digits = fraction.padEnd(7, "0");
+  const sign = neg ? -1 : 1;
+  return getTemporal().Duration.from({
+    days: sign * +days,
+    hours: sign * +hours,
+    minutes: sign * +minutes,
+    seconds: sign * +seconds,
+    milliseconds: sign * +digits.slice(0, 3),
+    microseconds: sign * +digits.slice(3, 6),
+    nanoseconds: sign * +digits.slice(6) * 100,
+  });
+}
+
+/**
+ * Converts the input into a `Temporal.Duration`. Strings can be in the TimeSpan "c" format
+ * (`1.02:03:04.5`) or ISO 8601 (`PT1H30M`).
+ * Returns `undefined` if the input can't be converted, or has years, months or weeks,
+ * which don't fit in a TimeSpan.
+ * @internal
+ */
+export function toDuration(value: unknown): TemporalDuration | undefined {
+  const Temporal = getTemporal();
+  let result: any;
+  try {
+    if (value instanceof Temporal.Duration) {
+      result = value;
+    } else if (typeof value === "string") {
+      const text = value.trim();
+      result = /^[-+]?p/i.test(text)
+        ? Temporal.Duration.from(text)
+        : parseTimeSpanString(text);
+    } else if (isDuration(value)) {
+      result = Temporal.Duration.from(value);
+    }
+  } catch {
+    return undefined;
+  }
+  if (!result || result.years || result.months || result.weeks)
+    return undefined;
+
+  // TimeSpan's range is a signed 64-bit count of ticks.
+  const ticks = durationNs(result) / 100n;
+  if (ticks > (result.sign < 0 ? 2n ** 63n : 2n ** 63n - 1n)) return undefined;
+  return result;
+}
+
+/**
+ * Formats a Duration in the TimeSpan "c" format, `[-][d.]hh:mm:ss[.fffffff]`,
+ * which System.Text.Json and ASP.NET Core model binding both read.
+ * Throws for durations with years, months or weeks, which have no fixed length.
+ * @internal
+ */
+export function durationToJSON(value: TemporalDuration): string {
+  // .NET stores 100ns ticks.
+  const ticks = durationNs(value) / 100n;
+
+  const pad = (n: bigint, len = 2) => n.toString().padStart(len, "0");
+  const days = ticks / 864000000000n;
+  const hours = (ticks / 36000000000n) % 24n;
+  const minutes = (ticks / 600000000n) % 60n;
+  const seconds = (ticks / 10000000n) % 60n;
+  const fraction = ticks % 10000000n;
+
+  return (
+    ((value as any).sign < 0 && ticks > 0n ? "-" : "") +
+    (days ? `${days}.` : "") +
+    `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` +
+    (fraction ? `.${pad(fraction, 7)}` : "")
+  );
+}
+
+/** The absolute length of a Duration in nanoseconds. */
+function durationNs(value: TemporalDuration) {
+  const v = value as any;
+  if (v.years || v.months || v.weeks) {
+    throw new Error(
+      `Duration ${v.toString()} has years, months or weeks, which don't fit in a TimeSpan.`,
+    );
+  }
+  let ns = 0n;
+  durationUnits.forEach((unit, i) => {
+    ns += BigInt(Math.abs(v[unit])) * nsPerUnit[i];
+  });
+  return ns;
 }

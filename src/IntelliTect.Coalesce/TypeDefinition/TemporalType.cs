@@ -1,7 +1,7 @@
 namespace IntelliTect.Coalesce.TypeDefinition;
 
 /// <summary>
-/// The JavaScript Temporal type that represents a date or time type when <c>useTemporal</c> is enabled in coalesce.json.
+/// The JavaScript Temporal type that represents a date, time or duration type when <c>useTemporal</c> is enabled in coalesce.json.
 /// </summary>
 public enum TemporalType
 {
@@ -9,4 +9,5 @@ public enum TemporalType
     PlainTime,
     PlainDateTime,
     Instant,
+    Duration,
 }

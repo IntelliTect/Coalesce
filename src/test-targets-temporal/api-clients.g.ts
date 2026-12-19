@@ -190,6 +190,18 @@ export class ComplexModelApiClient extends ModelApiClient<$models.ComplexModel> 
   }
   
   
+  public methodWithDuration(id: number | null, duration: Temporal.Duration | null, durationWithDefault?: Temporal.Duration | null, durations?: Temporal.Duration[] | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<Temporal.Duration>> {
+    const $method = this.$metadata.methods.methodWithDuration
+    const $params =  {
+      id,
+      duration,
+      durationWithDefault,
+      durations,
+    }
+    return this.$invoke($method, $params, $config)
+  }
+  
+  
   public methodWithRequiredAfterOptional(id: number | null, optionalInt: number | null, singleExternal: $models.ExternalParent | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<number>> {
     const $method = this.$metadata.methods.methodWithRequiredAfterOptional
     const $params =  {

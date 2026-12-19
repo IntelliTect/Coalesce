@@ -18,6 +18,7 @@ import type {
   TemporalPlainTime,
   TemporalPlainDateTime,
   TemporalInstant,
+  TemporalDuration,
 } from "coalesce-vue";
 import { ApiState, ViewModel } from "coalesce-vue";
 import {
@@ -90,6 +91,7 @@ type ArgTypeByDiscriminator = {
   plainTime: TemporalPlainTime;
   plainDateTime: TemporalPlainDateTime;
   instant: TemporalInstant;
+  duration: TemporalDuration;
   file: File;
   boolean: boolean;
 };

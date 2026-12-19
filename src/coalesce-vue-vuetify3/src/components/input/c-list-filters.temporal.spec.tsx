@@ -26,6 +26,11 @@ describe("useListFilters with Temporal props", () => {
     ]);
   });
 
+  test("doesn't offer TimeSpan props, which the server can't filter", () => {
+    const filters = filtersFor(new ComplexModelListViewModel());
+    expect(filters.map((f) => f.key)).not.toContain("duration");
+  });
+
   test("allows multiple values only for PlainDate keys", () => {
     const key = (list: ListViewModel, name: string) =>
       filtersFor(list).find((f) => f.key == name)!;

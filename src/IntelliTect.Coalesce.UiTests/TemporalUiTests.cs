@@ -98,6 +98,34 @@ public class TemporalUiTests(UiTestHost host)
     }, TimeZone);
 
     [Test, Browsers]
+    public Task AdminEditor_EditsAndSavesADuration(string browser) => host.WithPageAsync(browser, async page =>
+    {
+        var id = RowId(browser) + 300;
+        await SeedAsync(new ComplexModel
+        {
+            ComplexModelId = id,
+            Name = "duration",
+            SingleTestId = 1,
+            StringEnum = StringSerializedEnum.FirstValue,
+            NonNullNonZeroInt = 1,
+            Duration = new TimeSpan(1, 30, 0),
+        });
+
+        await page.GotoAsync($"/temporal/admin/ComplexModel/item/{id}");
+        await Expect(Field(page, "duration")).ToHaveValueAsync("01:30:00");
+
+        await TypeAsync(page, "duration", "4:30");
+
+        await WaitForAsync(() => FindAsync(id), m => m.Duration == new TimeSpan(4, 30, 0));
+
+        await page.ReloadAsync();
+        await Expect(Field(page, "duration")).ToHaveValueAsync("04:30:00");
+
+        await page.GotoAsync($"/temporal/admin/ComplexModel?filter.complexModelId={id}");
+        await Expect(page.Locator("td.prop-duration")).ToHaveTextAsync(["4 hr, 30 min"]);
+    }, TimeZone);
+
+    [Test, Browsers]
     public Task AdminEditor_LoadsByPlainDateKey(string browser) => host.WithPageAsync(browser, async page =>
     {
         var key = new DateOnly(2030, 1, RowId(browser) - 100);

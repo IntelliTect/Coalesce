@@ -451,6 +451,7 @@ export interface ComplexModel extends Model<typeof metadata.ComplexModel> {
   dateTimeNullable: Date | null
   systemDateOnly: Date | null
   systemTimeOnly: Date | null
+  duration: unknown | null
   dateOnlyViaAttribute: Date | null
   unmappedSettableString: string | null
   adminReadableString: string | null

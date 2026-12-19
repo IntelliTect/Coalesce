@@ -596,3 +596,126 @@ describe("api-client", () => {
     expect(formData.has("dateTime")).toBe(false);
   });
 });
+
+describe("Duration", () => {
+  const duration = props.duration;
+  const d = (value: string) => Temporal.Duration.from(value);
+
+  test("TimeSpan uses the duration type discriminator", () => {
+    expect(duration.type).toBe("duration");
+  });
+
+  test.each([
+    ["01:30:00", d("PT1H30M")],
+    ["1.02:03:04.5000000", d("P1DT2H3M4.5S")],
+    ["-00:00:01.0000001", d("-PT1.0000001S")],
+    ["10675199.02:48:05.4775807", d("P10675199DT2H48M5.4775807S")],
+    ["-10675199.02:48:05.4775808", d("-P10675199DT2H48M5.4775808S")],
+    ["PT90M", d("PT90M")],
+  ])("parses %s", (input, expected) => {
+    const parsed = parseValue(input, duration)!;
+    expect(temporalEquals(parsed, expected)).toBe(true);
+  });
+
+  test.each(["", "  "])("parses %j as null", (input) => {
+    expect(parseValue(input, duration)).toBeNull();
+  });
+
+  test.each([
+    "abc",
+    "1h 30m",
+    "24:00:00",
+    "1:60",
+    "1:2:3:4",
+    "P1M",
+    "P1Y",
+    "P1W",
+    "10675199.02:48:05.4775808",
+    "-10675199.02:48:05.4775809",
+    "10675200.00:00:00",
+  ])("throws for %j", (input) => {
+    expect(() => parseValue(input, duration)).toThrow();
+  });
+
+  test.each([
+    [d("PT1H30M"), "01:30:00"],
+    [d("PT90M"), "01:30:00"],
+    [d("P1DT2H3M4.5S"), "1.02:03:04.5000000"],
+    [d("-PT1H"), "-01:00:00"],
+    [d("PT0S"), "00:00:00"],
+    [d("PT0.000000123S"), "00:00:00.0000001"],
+    [d("P10675199DT2H48M5.4775807S"), "10675199.02:48:05.4775807"],
+  ])("mapToDto sends %s as %s", (value, expected) => {
+    expect(mapToDto(value, duration)).toBe(expected);
+  });
+
+  test("mapToDto throws for months", () => {
+    expect(() => mapToDto(d("P1M"), duration)).toThrow(/unparsable/);
+  });
+
+  test.each([
+    [d("PT1H30M"), "1 hr, 30 min"],
+    [d("PT90M"), "1 hr, 30 min"],
+    [d("P1DT2H"), "1 day, 2 hr"],
+    [d("PT0S"), "0 sec"],
+  ])("valueDisplay formats %s", (value, expected) => {
+    expect(valueDisplay(value, duration)).toBe(expected);
+  });
+
+  test("ViewModel starts with the [DefaultValue] of a TimeSpan", () => {
+    const vm = new ComplexModelViewModel();
+    expect(vm.duration?.toString()).toBe("PT1H30M");
+    expect(new ComplexModelViewModel({ duration: null }).duration).toBeNull();
+  });
+
+  test.each([
+    ["PT1H", []],
+    ["P1D", []],
+    ["PT0S", ["Duration must be more than 00:00:00."]],
+    ["P1DT1S", ["Duration may not be more than 1.00:00:00."]],
+  ])("ViewModel checks [Range] on %s", (value, errors) => {
+    const vm = new ComplexModelViewModel({ duration: d(value) });
+    expect(vm.$getErrors("duration")).toEqual(errors);
+  });
+
+  test("method parameters have TimeSpan defaults and rules", () => {
+    const vm = new ComplexModelViewModel();
+    const caller = vm.methodWithDuration;
+    expect(caller.args.durationWithDefault?.toString()).toBe("PT15M");
+    expect(caller.args.duration).toBeNull();
+
+    const params = $metadata.ComplexModel.methods.methodWithDuration.params;
+    expect(params.duration.rules!.required!(null)).toBe(
+      "Duration is required.",
+    );
+    expect(params.duration.rules!.required!(d("PT0S"))).toBe(true);
+  });
+
+  test("ViewModel compares durations by length", () => {
+    const vm = new ComplexModelViewModel();
+    vm.duration = d("PT1H30M");
+    vm.$isDirty = false;
+
+    vm.duration = d("PT90M");
+    expect(vm.$isDirty).toBe(false);
+
+    vm.duration = d("PT2H");
+    expect(vm.$isDirty).toBe(true);
+  });
+
+  test("ViewModel loads a TimeSpan from a server response", async () => {
+    AxiosClient.defaults.adapter = vitest.fn().mockResolvedValue({
+      status: 200,
+      data: {
+        wasSuccessful: true,
+        object: { complexModelId: 1, duration: "1.02:03:04" },
+      },
+    });
+    const vm = new ComplexModelViewModel();
+    await vm.$load(1);
+
+    expect(vm.duration).toBeInstanceOf(Temporal.Duration);
+    expect(temporalEquals(vm.duration, d("P1DT2H3M4S"))).toBe(true);
+    expect(vm.$isDirty).toBe(false);
+  });
+});

@@ -194,6 +194,7 @@ The generated code then uses these TypeScript types and metadata `type` values f
 | `DateTime` | `Temporal.PlainDateTime` | `"plainDateTime"` |
 | `DateOnly` | `Temporal.PlainDate` | `"plainDate"` |
 | `TimeOnly` | `Temporal.PlainTime` | `"plainTime"` |
+| `TimeSpan` | `Temporal.Duration` | `"duration"` |
 
 [[DateType]](/modeling/model-components/attributes/date-type.md) on a `DateTime` or `DateTimeOffset` still makes inputs and displays show only the date or only the time, but the generated type stays `Temporal.PlainDateTime` or `Temporal.Instant`.
 
@@ -209,6 +210,17 @@ The generated code then uses these TypeScript types and metadata `type` values f
 - `c-display`, `c-input`, `c-datetime-picker`, `c-table`, the list filter components, and the `modelDisplay`, `propDisplay`, and `valueDisplay` functions all accept Temporal values. The `format` options above work the same way, except that the `timeZone` option only affects `Instant` values.
 - `c-datetime-picker` emits values of the Temporal type it is bound to. Its `min` and `max` props accept Temporal values.
 - coalesce-vue exports helpers for working with these values, including `isTemporal`, `temporalEquals`, `getDateKind`, `temporalToDate`, and `dateToTemporal`.
+
+### Durations
+
+Without `useTemporal`, a `TimeSpan` has the metadata `type` `"unknown"`, and its value is the string the server sends, such as `"1.02:03:04"`. With `useTemporal`, it is a `Temporal.Duration`:
+
+- It is sent to the server in the format of `TimeSpan.ToString("c")`, such as `1.02:03:04.5000000`. A duration with years, months or weeks is rejected as invalid.
+- `c-input` shows a text field in the same format, `[d.]hh:mm[:ss]`, such as `01:30:00` or `2.04:30:00`. It sets the value when the user leaves the field.
+- `c-select-values`, which `c-input` uses for a collection of `TimeSpan`, shows and accepts each value in the same format.
+- `[Required]`, `[Range(typeof(TimeSpan), "00:00:00", "1.00:00:00")]` and `[DefaultValue(typeof(TimeSpan), "01:30:00")]` work on the client. The range becomes the `minDuration` and `maxDuration` rules.
+- `c-display` and `valueDisplay` format it with [Intl.DurationFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DurationFormat) in its `short` style, such as `1 hr, 30 min`.
+- `isDuration` checks whether a value is a `Temporal.Duration`. `temporalEquals` compares durations by length, so `PT90M` equals `PT1H30M`.
 
 ## Default Timezone Configuration
 

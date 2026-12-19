@@ -9,6 +9,7 @@ import type {
   TemporalPlainDateTime,
   TemporalPlainTime,
   TemporalInstant,
+  TemporalDuration,
 } from "./temporal.js";
 
 /** Role that a value or property plays in a relational model. */
@@ -48,6 +49,7 @@ export type TemporalTypeDiscriminator =
 export type NativeObjectTypeDiscriminator =
   | "date"
   | TemporalTypeDiscriminator
+  | "duration"
   | "file"
   | "binary";
 
@@ -93,13 +95,15 @@ export type TypeDiscriminatorToType<T> = T extends "string"
               ? TemporalPlainDateTime
               : T extends "instant"
                 ? TemporalInstant
-                : T extends "file"
-                  ? File
-                  : T extends "unknown"
-                    ? unknown
-                    : T extends "binary"
-                      ? Uint8Array | string
-                      : any;
+                : T extends "duration"
+                  ? TemporalDuration
+                  : T extends "file"
+                    ? File
+                    : T extends "unknown"
+                      ? unknown
+                      : T extends "binary"
+                        ? Uint8Array | string
+                        : any;
 
 /* -----------------------------
    ------- TYPE METADATA -------
@@ -206,6 +210,7 @@ export interface DataSourceType extends Metadata {
       | PrimitiveProperty
       | DateProperty
       | TemporalProperty
+      | DurationProperty
       | EnumProperty
       | ObjectProperty
       | UnknownProperty
@@ -317,6 +322,8 @@ export interface Rules {
   maxLength?: Rule<string>;
   min?: Rule<number>;
   max?: Rule<number>;
+  minDuration?: Rule<TemporalDuration>;
+  maxDuration?: Rule<TemporalDuration>;
   pattern?: Rule<string>;
   email?: Rule<string>;
   phone?: Rule<string>;
@@ -434,6 +441,13 @@ export type TemporalValue =
   | PlainDateTimeValue
   | InstantValue;
 
+/** Represents the usage of a `Temporal.Duration` (C# `TimeSpan`) */
+export interface DurationValue extends ValueMeta<"duration"> {
+  readonly role: "value";
+  readonly rules?: Rules;
+  readonly defaultValue?: TemporalDuration;
+}
+
 export interface FileValue extends ValueMeta<"file"> {
   readonly role: "value";
   readonly fileType?: string;
@@ -492,6 +506,7 @@ export type NonCollectionValue =
   | PrimitiveValue
   | DateValue
   | TemporalValue
+  | DurationValue
   | FileValue
   | BinaryValue
   | UnknownValue
@@ -557,6 +572,12 @@ export type DateProperty = PropertyBase &
 /** Represents a Temporal date or time property */
 export type TemporalProperty = PropertyBase &
   TemporalValue & {
+    readonly role: "value";
+  };
+
+/** Represents a Temporal duration property */
+export type DurationProperty = PropertyBase &
+  DurationValue & {
     readonly role: "value";
   };
 
@@ -653,6 +674,7 @@ export type Property =
   | ForeignKeyProperty
   | DateProperty
   | TemporalProperty
+  | DurationProperty
   | EnumProperty
   | ObjectProperty
   | UnknownProperty

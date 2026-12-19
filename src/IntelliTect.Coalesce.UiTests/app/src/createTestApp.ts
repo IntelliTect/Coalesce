@@ -1,4 +1,10 @@
 import "vuetify/styles";
+import "@fontsource/roboto/latin.css";
+import "@fontsource/roboto/latin-italic.css";
+import "@fortawesome/fontawesome-free/css/all.css";
+// This is imported by path because coalesce-vue-vuetify3's package.json marks only .css files
+// as side effects, so a production build drops index.ts's own import of it.
+import "../../../coalesce-vue-vuetify3/src/shared.scss";
 
 import { createApp } from "vue";
 import { createVuetify } from "vuetify";

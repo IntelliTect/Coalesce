@@ -30,6 +30,14 @@ public class TemporalWireFormatController : Controller
     public string Form([FromForm] DateOnly dateOnly, [FromForm] TimeOnly timeOnly, [FromForm] DateTime dateTime, [FromForm] DateTimeOffset dateTimeOffset)
         => Format(new(dateOnly, timeOnly, dateTime, dateTimeOffset));
 
+    [HttpPost("timespan/json")]
+    public string TimeSpanJson([FromBody] TimeSpanValue v) => v.Value.ToString("c", CultureInfo.InvariantCulture);
+
+    [HttpGet("timespan/query")]
+    public string TimeSpanQuery([FromQuery] TimeSpan value) => value.ToString("c", CultureInfo.InvariantCulture);
+
+    public record TimeSpanValue(TimeSpan Value);
+
     [HttpGet("route/{id}")]
     public string Route(DateOnly id) => id.ToString("O", CultureInfo.InvariantCulture);
 
@@ -110,6 +118,24 @@ public class TemporalWireFormatTests
         var res = await GetClient().GetStringAsync("/temporal/route/" + key);
 
         await Assert.That(res).IsEqualTo(key);
+    }
+
+    // These are the strings that coalesce-vue's durationToJSON sends.
+    [Test]
+    [Arguments("00:00:00")]
+    [Arguments("01:30:00")]
+    [Arguments("-01:00:00")]
+    [Arguments("1.02:03:04.5000000")]
+    [Arguments("00:00:00.0000001")]
+    [Arguments("10675199.02:48:05.4775807")]
+    [Arguments("-10675199.02:48:05.4775808")]
+    public async Task TimeSpanValues(string value)
+    {
+        var json = await GetClient().PostAsJsonAsync("/temporal/timespan/json", new { value });
+        await Assert.That(await json.Content.ReadAsStringAsync()).IsEqualTo(value);
+
+        var query = await GetClient().GetStringAsync("/temporal/timespan/query?value=" + Uri.EscapeDataString(value));
+        await Assert.That(query).IsEqualTo(value);
     }
 
     private static HttpClient GetClient()

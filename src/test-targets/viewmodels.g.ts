@@ -392,6 +392,7 @@ export interface ComplexModelViewModel extends $models.ComplexModel {
   dateTimeNullable: Date | null;
   systemDateOnly: Date | null;
   systemTimeOnly: Date | null;
+  duration: unknown | null;
   dateOnlyViaAttribute: Date | null;
   unmappedSettableString: string | null;
   adminReadableString: string | null;
@@ -485,6 +486,16 @@ export class ComplexModelViewModel extends ViewModel<$models.ComplexModel, $apiC
     
     Object.defineProperty(this, 'methodWithOptionalParams', {value: methodWithOptionalParams});
     return methodWithOptionalParams
+  }
+  
+  public get methodWithDuration() {
+    const methodWithDuration = this.$apiClient.$makeCaller(
+      this.$metadata.methods.methodWithDuration,
+      (c, duration: unknown | null, durationWithDefault?: unknown | null, durations?: unknown[] | null) => c.methodWithDuration(this.$primaryKey, duration, durationWithDefault, durations),
+      (c, args: {duration: unknown | null, durationWithDefault: unknown | null, durations: unknown[] | null}) => c.methodWithDuration(this.$primaryKey, args.duration, args.durationWithDefault, args.durations))
+    
+    Object.defineProperty(this, 'methodWithDuration', {value: methodWithDuration});
+    return methodWithDuration
   }
   
   public get methodWithRequiredAfterOptional() {

@@ -69,6 +69,9 @@ public class ComplexModel
 
     public DateOnly SystemDateOnly { get; set; }
     public TimeOnly SystemTimeOnly { get; set; }
+    [Range(typeof(TimeSpan), "00:00:00", "1.00:00:00", MinimumIsExclusive = true)]
+    [DefaultValue(typeof(TimeSpan), "01:30:00")]
+    public TimeSpan? Duration { get; set; }
 
     [DateType(DateTypeAttribute.DateTypes.DateOnly)]
     public DateTime DateOnlyViaAttribute { get; set; }
@@ -246,6 +249,13 @@ public class ComplexModel
     {
         return stringWithDefault;
     }
+
+    [Coalesce, Execute]
+    public TimeSpan MethodWithDuration(
+        [Required] TimeSpan duration,
+        [DefaultValue(typeof(TimeSpan), "00:15:00")] TimeSpan? durationWithDefault = null,
+        List<TimeSpan>? durations = null
+    ) => duration + (durationWithDefault ?? TimeSpan.Zero) + (durations ?? []).Aggregate(TimeSpan.Zero, (a, b) => a + b);
 
     [Coalesce, Execute]
     public int MethodWithRequiredAfterOptional(

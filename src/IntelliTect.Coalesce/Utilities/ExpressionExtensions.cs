@@ -141,6 +141,10 @@ public static class ExpressionExtensions
         {
             ((IStrongBox)box!).Value = value;
         }
+        catch (InvalidCastException) when (ToNodaTime(value, type) is { } nodaValue)
+        {
+            ((IStrongBox)box!).Value = nodaValue;
+        }
         catch (InvalidCastException)
         {
             if (value is not IConvertible) throw;
@@ -153,6 +157,43 @@ public static class ExpressionExtensions
         // which EF will translate into a SQL query parameter.
         return Expression.Field(Expression.Constant(box), nameof(StrongBox<object>.Value));
     }
+
+    /// <summary>
+    /// Converts a .NET date or time value to the NodaTime <paramref name="type"/>,
+    /// or returns null if <paramref name="type"/> isn't a NodaTime type.
+    /// </summary>
+    private static object? ToNodaTime(object? value, Type type)
+    {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+        if (type.Namespace != "NodaTime") return null;
+
+        // Coalesce doesn't reference NodaTime, so the value goes through the ISO text that NodaTime's type converters read.
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        string? iso = value switch
+        {
+            DateTimeOffset dto => dto.UtcDateTime.ToString("yyyy'-'MM'-'dd'T'HH':'mm':'ss.FFFFFFF'Z'", invariant),
+            DateTime dt => dt.ToString("yyyy'-'MM'-'dd'T'HH':'mm':'ss.FFFFFFF", invariant),
+            DateOnly d => d.ToString("yyyy'-'MM'-'dd", invariant),
+            TimeOnly t => t.ToString("HH':'mm':'ss.FFFFFFF", invariant),
+            _ => null,
+        };
+
+        return iso is null ? null : System.ComponentModel.TypeDescriptor.GetConverter(type).ConvertFromInvariantString(iso);
+    }
+
+    /// <summary>
+    /// The .NET type that a NodaTime date or time type is parsed as, or <paramref name="type"/> itself.
+    /// </summary>
+    internal static Type DotNetCounterpart(Type type) => type is { Namespace: "NodaTime" } ? type.Name switch
+    {
+        // NodaTime's type converters only read ISO text, e.g. "12:34" isn't a LocalTime.
+        // Parameterize converts the parsed value back to the NodaTime type.
+        "LocalDate" => typeof(DateOnly),
+        "LocalTime" => typeof(TimeOnly),
+        "LocalDateTime" => typeof(DateTime),
+        "Instant" => typeof(DateTimeOffset),
+        _ => type,
+    } : type;
 
     internal static Expression AsQueryParam(this object value) => Parameterize(value);
 

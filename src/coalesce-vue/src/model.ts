@@ -789,10 +789,10 @@ class MapToDtoVisitor extends Visitor<
 
       return lightFormat(parsed, "yyyy-MM-dd'T'HH:mm:ss.SSS");
     } else {
-      if (defaultTimeZone) {
+      if (meta.utc || defaultTimeZone) {
         return formatInTimeZone(
           parsed,
-          defaultTimeZone,
+          meta.utc ? "UTC" : defaultTimeZone!,
           "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
         );
       }
@@ -804,7 +804,10 @@ class MapToDtoVisitor extends Visitor<
   protected visitTemporalValue(value: any, meta: TemporalValue) {
     const parsed = parseValue(value, meta);
     if (parsed == null) return null;
-    return temporalToJSON(parsed, defaultTimeZone);
+    return temporalToJSON(
+      parsed,
+      meta.type == "instant" && meta.utc ? "UTC" : defaultTimeZone,
+    );
   }
 
   protected visitDurationValue(value: any, meta: DurationValue) {

@@ -167,6 +167,16 @@ describe("mapToDto", () => {
     expect(mapToDto(value, instant)).toBe("2024-01-04T00:20:00+09:00");
   });
 
+  test("sends an instant with utc in UTC", () => {
+    setDefaultTimeZone("America/Denver");
+    expect(
+      mapToDto(Temporal.Instant.from("2024-01-03T15:20:00.5Z"), {
+        ...instant,
+        utc: true,
+      }),
+    ).toBe("2024-01-03T15:20:00.5Z");
+  });
+
   test("truncates to the 100ns precision of .NET", () => {
     expect(temporalToJSON(Temporal.PlainTime.from("08:20:00.123456789"))).toBe(
       "08:20:00.1234567",
@@ -649,6 +659,28 @@ describe("Duration", () => {
     expect(mapToDto(value, duration)).toBe(expected);
   });
 
+  test.each([
+    ["1.02:03:04.5", "PT26H3M4.5S"],
+    ["-1.00:00:00", "-PT24H"],
+    ["P1DT2H", "PT26H"],
+    ["PT90M", "PT90M"],
+  ])("parses %s with hours as its largest unit", (input, expected) => {
+    expect(parseValue(input, duration)!.toString()).toBe(expected);
+  });
+
+  test("a parsed duration of over a day adds to an Instant and a ZonedDateTime as exact hours", () => {
+    const parsed = parseValue("1.02:00:00", duration)!;
+    expect(
+      Temporal.Instant.from("2024-03-09T12:00:00Z").add(parsed).toString(),
+    ).toBe("2024-03-10T14:00:00Z");
+    // Across the start of daylight saving time, like DateTimeOffset + TimeSpan in .NET.
+    expect(
+      Temporal.ZonedDateTime.from("2024-03-09T12:00:00-07:00[America/Denver]")
+        .add(parsed)
+        .toString(),
+    ).toBe("2024-03-10T15:00:00-06:00[America/Denver]");
+  });
+
   test("mapToDto throws for months", () => {
     expect(() => mapToDto(d("P1M"), duration)).toThrow(/unparsable/);
   });
@@ -717,5 +749,32 @@ describe("Duration", () => {
     expect(vm.duration).toBeInstanceOf(Temporal.Duration);
     expect(temporalEquals(vm.duration, d("P1DT2H3M4S"))).toBe(true);
     expect(vm.$isDirty).toBe(false);
+  });
+});
+
+describe("NodaTime", () => {
+  const noda = $metadata.NodaTimeValues.props;
+
+  test("sends an Instant in UTC", () => {
+    setDefaultTimeZone("America/Denver");
+    expect(noda.instant).toMatchObject({ type: "instant", utc: true });
+    expect(
+      mapToDto(Temporal.Instant.from("2024-01-03T15:20:00Z"), noda.instant),
+    ).toBe("2024-01-03T15:20:00Z");
+  });
+
+  test("sends an Instant query parameter in UTC", async () => {
+    const mock = (AxiosClient.defaults.adapter = vitest.fn().mockResolvedValue({
+      data: { wasSuccessful: true, object: null },
+      status: 200,
+    }));
+    await new ComplexModelApiClient().methodWithNodaTime(
+      1,
+      null,
+      Temporal.Instant.from("2024-01-03T15:20:00.5Z"),
+    );
+    expect(mock.mock.calls[0][0].params).toMatchObject({
+      instant: "2024-01-03T15:20:00.5Z",
+    });
   });
 });

@@ -2233,6 +2233,46 @@ export const ComplexModel = domain.types.ComplexModel = {
         role: "value",
       },
     },
+    methodWithNodaTime: {
+      name: "methodWithNodaTime",
+      displayName: "Method With Noda Time",
+      transportType: "item",
+      httpMethod: "GET",
+      params: {
+        id: {
+          name: "id",
+          displayName: "Primary Key",
+          type: "number",
+          role: "value",
+          get source() { return (domain.types.ComplexModel as ModelType & { name: "ComplexModel" }).props.complexModelId },
+          rules: {
+            required: val => val != null || "Primary Key is required.",
+          }
+        },
+        values: {
+          name: "values",
+          displayName: "Values",
+          type: "object",
+          get typeDef() { return (domain.types.NodaTimeValues as ObjectType & { name: "NodaTimeValues" }) },
+          role: "value",
+        },
+        instant: {
+          name: "instant",
+          displayName: "Instant",
+          type: "date",
+          dateKind: "datetime",
+          utc: true,
+          role: "value",
+        },
+      },
+      return: {
+        name: "$return",
+        displayName: "Result",
+        type: "object",
+        get typeDef() { return (domain.types.NodaTimeValues as ObjectType & { name: "NodaTimeValues" }) },
+        role: "value",
+      },
+    },
     methodWithOutputOnlyExternalType2: {
       name: "methodWithOutputOnlyExternalType2",
       displayName: "Method With Output Only External Type2",
@@ -6048,6 +6088,83 @@ export const Location = domain.types.Location = {
     },
   },
 }
+export const NodaTimeValues = domain.types.NodaTimeValues = {
+  name: "NodaTimeValues" as const,
+  displayName: "Noda Time Values",
+  type: "object",
+  props: {
+    instant: {
+      name: "instant",
+      displayName: "Instant",
+      type: "date",
+      dateKind: "datetime",
+      utc: true,
+      role: "value",
+    },
+    instantNullable: {
+      name: "instantNullable",
+      displayName: "Instant Nullable",
+      type: "date",
+      dateKind: "datetime",
+      utc: true,
+      role: "value",
+    },
+    localDateTime: {
+      name: "localDateTime",
+      displayName: "Local Date Time",
+      type: "date",
+      dateKind: "datetime",
+      noOffset: true,
+      role: "value",
+    },
+    localDate: {
+      name: "localDate",
+      displayName: "Local Date",
+      type: "date",
+      dateKind: "date",
+      noOffset: true,
+      role: "value",
+    },
+    localTime: {
+      name: "localTime",
+      displayName: "Local Time",
+      type: "date",
+      dateKind: "time",
+      noOffset: true,
+      role: "value",
+    },
+    localDateTimeDateOnly: {
+      name: "localDateTimeDateOnly",
+      displayName: "Local Date Time Date Only",
+      type: "date",
+      dateKind: "date",
+      noOffset: true,
+      serializeAs: "datetime",
+      role: "value",
+    },
+    offsetDateTime: {
+      name: "offsetDateTime",
+      displayName: "Offset Date Time",
+      // Type not supported natively by Coalesce - falling back to unknown.
+      type: "unknown",
+      role: "value",
+    },
+    zonedDateTime: {
+      name: "zonedDateTime",
+      displayName: "Zoned Date Time",
+      // Type not supported natively by Coalesce - falling back to unknown.
+      type: "unknown",
+      role: "value",
+    },
+    period: {
+      name: "period",
+      displayName: "Period",
+      // Type not supported natively by Coalesce - falling back to unknown.
+      type: "unknown",
+      role: "value",
+    },
+  },
+}
 export const OutputOnlyExternalTypeWithoutDefaultCtor = domain.types.OutputOnlyExternalTypeWithoutDefaultCtor = {
   name: "OutputOnlyExternalTypeWithoutDefaultCtor" as const,
   displayName: "Output Only External Type Without Default Ctor",
@@ -6473,6 +6590,7 @@ interface AppDomain extends Domain {
     InputOutputOnlyExternalTypeWithRequiredNonscalarProp: typeof InputOutputOnlyExternalTypeWithRequiredNonscalarProp
     Location: typeof Location
     MultipleParents: typeof MultipleParents
+    NodaTimeValues: typeof NodaTimeValues
     OneToOneManyChildren: typeof OneToOneManyChildren
     OneToOneParent: typeof OneToOneParent
     OneToOneSeparateKeyChild: typeof OneToOneSeparateKeyChild

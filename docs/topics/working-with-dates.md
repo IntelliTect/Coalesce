@@ -30,6 +30,27 @@ Coalesce supports all the major .NET date and time types, each with specific beh
 - **Client Behavior**: Displays as time only
 - **Use Case**: Times without date significance (e.g., daily recurring events, business hours)
 
+### NodaTime
+
+Coalesce treats these [NodaTime](https://nodatime.org/) types like their .NET counterparts, both in `Date` mode and with [Temporal](#temporal):
+
+| NodaTime Type | Treated Like | Temporal Type |
+|---|---|---|
+| `Instant` | `DateTimeOffset` | `Temporal.Instant` |
+| `LocalDateTime` | `DateTime` | `Temporal.PlainDateTime` |
+| `LocalDate` | `DateOnly` | `Temporal.PlainDate` |
+| `LocalTime` | `TimeOnly` | `Temporal.PlainTime` |
+
+Other NodaTime types, such as `OffsetDateTime`, `ZonedDateTime`, `Duration` and `Period`, are not supported. They are typed `unknown` and passed through as strings. To keep a time zone, store an `Instant` or a `LocalDateTime` with a separate time zone ID.
+
+Configure ASP.NET Core with NodaTime's JSON converters from the [NodaTime.Serialization.SystemTextJson](https://www.nuget.org/packages/NodaTime.Serialization.SystemTextJson) package:
+
+```c#
+builder.Services
+    .AddMvc()
+    .AddJsonOptions(o => o.JsonSerializerOptions.ConfigureForNodaTime(DateTimeZoneProviders.Tzdb));
+```
+
 ## Displaying Dates
 
 ### c-display Component
@@ -215,6 +236,7 @@ The generated code then uses these TypeScript types and metadata `type` values f
 
 Without `useTemporal`, a `TimeSpan` has the metadata `type` `"unknown"`, and its value is the string the server sends, such as `"1.02:03:04"`. With `useTemporal`, it is a `Temporal.Duration`:
 
+- Its days become hours, so `1.02:03:04` becomes `PT26H3M4S`. Adding it to a `Temporal.Instant` or a `Temporal.ZonedDateTime` adds exact hours, the same as adding a `TimeSpan` in .NET, even across daylight saving time.
 - It is sent to the server in the format of `TimeSpan.ToString("c")`, such as `1.02:03:04.5000000`. A duration with years, months or weeks is rejected as invalid.
 - `c-input` shows a text field in the same format, `[d.]hh:mm[:ss]`, such as `01:30:00` or `2.04:30:00`. It sets the value when the user leaves the field.
 - `c-select-values`, which `c-input` uses for a collection of `TimeSpan`, shows and accepts each value in the same format.

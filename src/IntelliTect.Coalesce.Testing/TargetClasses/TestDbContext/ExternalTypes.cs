@@ -1,3 +1,5 @@
+using IntelliTect.Coalesce.DataAnnotations;
+using NodaTime;
 using System;
 using System.Collections.Generic;
 
@@ -137,4 +139,21 @@ public class InputOutputOnlyExternalTypeWithRequiredNonscalarProp
     // Expected output here is that we generate a `throw` in MapToNew, since the scenario is just impossible.
     public required ExternalChild ExternalChild { get; set; }
 #endif
+}
+
+public class NodaTimeValues
+{
+    public Instant Instant { get; set; }
+    public Instant? InstantNullable { get; set; }
+    public LocalDateTime LocalDateTime { get; set; }
+    public LocalDate LocalDate { get; set; }
+    public LocalTime LocalTime { get; set; }
+
+    [DateType(DateTypeAttribute.DateTypes.DateOnly)]
+    public LocalDateTime LocalDateTimeDateOnly { get; set; }
+
+    // Not supported, so they fall back to unknown.
+    public OffsetDateTime OffsetDateTime { get; set; }
+    public ZonedDateTime ZonedDateTime { get; set; }
+    public Period Period { get; set; }
 }

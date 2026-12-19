@@ -107,6 +107,17 @@ const dtoToModelMappings = <MappingData[]>[
     model: new Date(1591824600000),
   },
   {
+    // NodaTime sends up to 9 fractional digits.
+    meta: cmProps.dateTimeOffset,
+    dto: "2020-06-10T21:00:00.123456789Z",
+    model: new Date(1591822800123),
+  },
+  {
+    meta: { ...cmProps.dateTimeOffset, dateKind: "time" },
+    dto: "12:34:56.123456789",
+    model: new Date(new Date().getFullYear(), 0, 1, 12, 34, 56, 123),
+  },
+  {
     // Dates without timezone should be assumed to be local time.
     meta: cmProps.dateTimeOffset,
     dto: "2020-06-10T14:00:00",

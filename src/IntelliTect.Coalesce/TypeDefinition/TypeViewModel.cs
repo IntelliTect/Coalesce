@@ -70,7 +70,9 @@ public abstract class TypeViewModel : IAttributeProvider
     /// Excludes <see cref="string"/> and <see cref="T:byte[]"/>
     /// </para>
     /// </summary>
-    public bool IsCollection => IsA(typeof(IEnumerable<>)) && !IsString && !IsByteArray;
+    public bool IsCollection => IsA(typeof(IEnumerable<>)) && !IsString && !IsByteArray &&
+        // NodaTime's DateInterval is an IEnumerable<LocalDate>, but is written to JSON as an object.
+        FullNamespace != "NodaTime";
 
     public bool IsDictionary => IsA(typeof(IDictionary<,>));
 
@@ -226,14 +228,15 @@ public abstract class TypeViewModel : IAttributeProvider
     public bool IsPrimitive => IsString || IsNumber || IsBool || IsEnum;
 
     /// <summary>
-    /// True if this is a DateTime or DateTimeOffset or DateOnly.
+    /// True if this is a type with a date part: DateTime, DateTimeOffset, DateOnly,
+    /// or NodaTime's Instant, LocalDateTime or LocalDate.
     /// </summary>
-    public bool IsDate => IsDateTime || IsDateTimeOffset || NullableValueUnderlyingType.IsA<DateOnly>();
+    public bool IsDate => TemporalType is TypeDefinition.TemporalType.PlainDate or TypeDefinition.TemporalType.PlainDateTime or TypeDefinition.TemporalType.Instant;
 
     /// <summary>
     /// True if this type holds temporal data.
     /// </summary>
-    public bool IsDateOrTime => IsDate || NullableValueUnderlyingType.IsA<TimeOnly>();
+    public bool IsDateOrTime => IsDate || TemporalType == TypeDefinition.TemporalType.PlainTime;
 
     /// <summary>
     /// True if the property is a string.
@@ -263,13 +266,33 @@ public abstract class TypeViewModel : IAttributeProvider
         IsDateTime ? TypeDefinition.TemporalType.PlainDateTime :
         IsDateTimeOffset ? TypeDefinition.TemporalType.Instant :
         NullableValueUnderlyingType.IsA<TimeSpan>() ? TypeDefinition.TemporalType.Duration :
-        null;
+        NodaTimeTypeName switch
+        {
+            "LocalDate" => TypeDefinition.TemporalType.PlainDate,
+            "LocalTime" => TypeDefinition.TemporalType.PlainTime,
+            "LocalDateTime" => TypeDefinition.TemporalType.PlainDateTime,
+            // OffsetDateTime and ZonedDateTime aren't supported. EF providers can't compare them,
+            // and a database can't keep a ZonedDateTime's time zone.
+            "Instant" => TypeDefinition.TemporalType.Instant,
+            _ => null
+        };
 
-    public DateTypeAttribute.DateTypes? DateType =>
-        NullableValueUnderlyingType.IsA<DateOnly>() ? DateTypeAttribute.DateTypes.DateOnly :
-        NullableValueUnderlyingType.IsA<TimeOnly>() ? DateTypeAttribute.DateTypes.TimeOnly :
-        IsDate ? DateTypeAttribute.DateTypes.DateTime :
-        null;
+    // Matched by name so that Coalesce doesn't depend on NodaTime.
+    private string? NodaTimeTypeName =>
+        NullableValueUnderlyingType is { IsReferenceType: false, FullNamespace: "NodaTime" } t ? t.Name : null;
+
+    /// <summary>
+    /// True if JSON values of this type must be in UTC, as with NodaTime's Instant.
+    /// </summary>
+    public bool IsUtcOnly => NodaTimeTypeName == "Instant";
+
+    public DateTypeAttribute.DateTypes? DateType => TemporalType switch
+    {
+        TypeDefinition.TemporalType.PlainDate => DateTypeAttribute.DateTypes.DateOnly,
+        TypeDefinition.TemporalType.PlainTime => DateTypeAttribute.DateTypes.TimeOnly,
+        TypeDefinition.TemporalType.PlainDateTime or TypeDefinition.TemporalType.Instant => DateTypeAttribute.DateTypes.DateTime,
+        _ => null,
+    };
 
     /// <summary>
     /// Returns true if class is a Byte[]
@@ -360,6 +383,8 @@ public abstract class TypeViewModel : IAttributeProvider
         !IsArray &&
         !IsCollection &&
         !FullNamespace.StartsWith("System") &&
+        // NodaTime's classes, like Period, are written to JSON as strings.
+        FullNamespace != "NodaTime" &&
         !IsFile;
 
     public string NullableTypeForDto(bool isInput, string? dtoNamespace, bool dontEmitNullable = false)

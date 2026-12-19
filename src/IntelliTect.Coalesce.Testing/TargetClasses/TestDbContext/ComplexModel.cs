@@ -293,6 +293,9 @@ public class ComplexModel
     [Coalesce, Execute]
     public OutputOnlyExternalTypeWithoutDefaultCtor MethodWithOutputOnlyExternalType() => null;
 
+    [Coalesce, Execute(HttpMethod = HttpMethod.Get)]
+    public NodaTimeValues MethodWithNodaTime(NodaTimeValues values, NodaTime.Instant instant) => values;
+
     [Coalesce, Execute]
     public OutputOnlyExternalTypeWithoutDefaultCtorWithInputMappableProperties MethodWithOutputOnlyExternalType2() => null;
 

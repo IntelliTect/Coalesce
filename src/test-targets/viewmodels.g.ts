@@ -538,6 +538,16 @@ export class ComplexModelViewModel extends ViewModel<$models.ComplexModel, $apiC
     return methodWithOutputOnlyExternalType
   }
   
+  public get methodWithNodaTime() {
+    const methodWithNodaTime = this.$apiClient.$makeCaller(
+      this.$metadata.methods.methodWithNodaTime,
+      (c, values?: $models.NodaTimeValues | null, instant?: Date | null) => c.methodWithNodaTime(this.$primaryKey, values, instant),
+      (c, args: {values: $models.NodaTimeValues | null, instant: Date | null}) => c.methodWithNodaTime(this.$primaryKey, args.values, args.instant))
+    
+    Object.defineProperty(this, 'methodWithNodaTime', {value: methodWithNodaTime});
+    return methodWithNodaTime
+  }
+  
   public get methodWithOutputOnlyExternalType2() {
     const methodWithOutputOnlyExternalType2 = this.$apiClient.$makeCaller(
       this.$metadata.methods.methodWithOutputOnlyExternalType2,

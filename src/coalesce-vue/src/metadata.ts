@@ -405,6 +405,9 @@ export interface DateValue extends ValueMeta<"date"> {
 
   readonly serializeAs?: DateKind;
 
+  /** True if the server only accepts the value in UTC (i.e. the C# type is NodaTime's `Instant`). */
+  readonly utc?: boolean;
+
   readonly rules?: Rules;
 }
 
@@ -432,6 +435,9 @@ export interface PlainDateTimeValue extends TemporalValueBase<"plainDateTime"> {
 export interface InstantValue extends TemporalValueBase<"instant"> {
   /** Set when `[DateType]` limits the value to its date or its time part. */
   readonly dateKind?: "date" | "time";
+
+  /** True if the server only accepts the value in UTC (i.e. the C# type is NodaTime's `Instant`). */
+  readonly utc?: boolean;
 }
 
 /** Represents the usage of a Temporal date or time type */

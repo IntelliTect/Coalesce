@@ -1790,6 +1790,38 @@ export class Location {
 }
 
 
+export interface NodaTimeValues extends Model<typeof metadata.NodaTimeValues> {
+  instant: Date | null
+  instantNullable: Date | null
+  localDateTime: Date | null
+  localDate: Date | null
+  localTime: Date | null
+  localDateTimeDateOnly: Date | null
+  offsetDateTime: unknown | null
+  zonedDateTime: unknown | null
+  period: unknown | null
+}
+export class NodaTimeValues {
+  
+  /** Mutates the input object and its descendants into a valid NodaTimeValues implementation. */
+  static convert(data?: Partial<NodaTimeValues>): NodaTimeValues {
+    return convertToModel<NodaTimeValues>(data || {}, metadata.NodaTimeValues) 
+  }
+  
+  /** Maps the input object and its descendants to a new, valid NodaTimeValues implementation. */
+  static map(data?: Partial<NodaTimeValues>): NodaTimeValues {
+    return mapToModel<NodaTimeValues>(data || {}, metadata.NodaTimeValues) 
+  }
+  
+  static [Symbol.hasInstance](x: any) { return x?.$metadata === metadata.NodaTimeValues; }
+  
+  /** Instantiate a new NodaTimeValues, optionally basing it on the given data. */
+  constructor(data?: Partial<NodaTimeValues> | {[k: string]: any}) {
+    Object.assign(this, NodaTimeValues.map(data || {}));
+  }
+}
+
+
 export interface OutputOnlyExternalTypeWithoutDefaultCtor extends Model<typeof metadata.OutputOnlyExternalTypeWithoutDefaultCtor> {
   bar: string | null
   baz: string | null
@@ -2162,6 +2194,7 @@ declare module "coalesce-vue/lib/model" {
     InputOutputOnlyExternalTypeWithRequiredNonscalarProp: InputOutputOnlyExternalTypeWithRequiredNonscalarProp
     Location: Location
     MultipleParents: MultipleParents
+    NodaTimeValues: NodaTimeValues
     OneToOneManyChildren: OneToOneManyChildren
     OneToOneParent: OneToOneParent
     OneToOneSeparateKeyChild: OneToOneSeparateKeyChild

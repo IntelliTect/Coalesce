@@ -134,7 +134,7 @@ public class SearchableValueProperty : SearchableProperty
             if (range != null)
             {
                 Expression min, max;
-                if (propType.IsDateTimeOffset)
+                if (propType.TemporalType == TemporalType.Instant)
                 {
                     var offset = new DateTimeOffset(dt, context.TimeZone.GetUtcOffset(dt));
 
@@ -144,7 +144,7 @@ public class SearchableValueProperty : SearchableProperty
                     min = offset.AsQueryParam(propType);
                     max = offset.Add(range.Value).AsQueryParam(propType);
                 }
-                else if (propType.NullableValueUnderlyingType.IsA<DateOnly>())
+                else if (propType.TemporalType == TemporalType.PlainDate)
                 {
                     var dateOnly = new DateOnly(dt.Year, dt.Month, dt.Day);
                     min = dateOnly.AsQueryParam(propType);

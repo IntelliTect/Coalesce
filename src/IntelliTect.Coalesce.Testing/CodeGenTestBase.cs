@@ -15,6 +15,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Assembly = System.Reflection.Assembly;
 
@@ -129,6 +130,9 @@ public class CodeGenTestBase
         return start;
     }
 
+    // Tests that install the same TypeScript version run concurrently, and npm fails with ENOTEMPTY when two installs share a folder.
+    private static readonly SemaphoreSlim typescriptInstallLock = new(1, 1);
+
     protected static async Task AssertTypescriptProjectCompiles(
         string tsConfigPath,
         string workingDirectory,
@@ -136,9 +140,17 @@ public class CodeGenTestBase
     )
     {
         var tsPath = Path.GetFullPath("./ts" + tsVersion);
-        await Process
-            .Start(GetShellExecStartInfo("npm", new[] { "i", "typescript@" + tsVersion, "--prefix", tsPath }))
-            .WaitForExitAsync();
+        await typescriptInstallLock.WaitAsync();
+        try
+        {
+            await Process
+                .Start(GetShellExecStartInfo("npm", new[] { "i", "typescript@" + tsVersion, "--prefix", tsPath }))
+                .WaitForExitAsync();
+        }
+        finally
+        {
+            typescriptInstallLock.Release();
+        }
 
         var start = GetShellExecStartInfo(
             $"{tsPath}/node_modules/.bin/tsc",

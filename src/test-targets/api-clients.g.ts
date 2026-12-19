@@ -243,6 +243,17 @@ export class ComplexModelApiClient extends ModelApiClient<$models.ComplexModel> 
   }
   
   
+  public methodWithNodaTime(id: number | null, values?: $models.NodaTimeValues | null, instant?: Date | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<$models.NodaTimeValues>> {
+    const $method = this.$metadata.methods.methodWithNodaTime
+    const $params =  {
+      id,
+      values,
+      instant,
+    }
+    return this.$invoke($method, $params, $config)
+  }
+  
+  
   public methodWithOutputOnlyExternalType2(id: number | null, $config?: AxiosRequestConfig): AxiosPromise<ItemResult<$models.OutputOnlyExternalTypeWithoutDefaultCtorWithInputMappableProperties>> {
     const $method = this.$metadata.methods.methodWithOutputOnlyExternalType2
     const $params =  {

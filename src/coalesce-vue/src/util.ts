@@ -43,9 +43,9 @@ export function isNullOrWhitespace(value: string | null | undefined) {
 }
 
 const iso8601DateRegex =
-  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d{0,7}))?(?:(Z)|(.)(\d{2}):?(\d{2})?)?)?/;
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d{0,9}))?(?:(Z)|(.)(\d{2}):?(\d{2})?)?)?/;
 const iso8601TimeRegex =
-  /^(\d{2}):(\d{2}):(\d{2})(?:\.(\d{0,7}))?(?:Z|(.)(\d{2}):?(\d{2})?)?$/;
+  /^(\d{2}):(\d{2}):(\d{2})(?:\.(\d{0,9}))?(?:Z|(.)(\d{2}):?(\d{2})?)?$/;
 
 export function parseJSONDate(argument: string, kind: DateKind = "datetime") {
   // DO NOT USE `new Date()` here.

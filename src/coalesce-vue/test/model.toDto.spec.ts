@@ -211,6 +211,22 @@ describe("mapToDto", () => {
     expect(mapped.dateTimeOffset).toBe("2014-10-25T02:46:20.000-09:00");
   });
 
+  test("for date with utc, serializes in UTC", () => {
+    model.setDefaultTimeZone("America/Adak");
+
+    const props = $metadata.NodaTimeValues.props;
+    const mapped = model.mapToDto(
+      new Date("2014-10-25T13:46:20+02:00"),
+      props.instant,
+    );
+
+    expect(mapped).toBe("2014-10-25T11:46:20.000Z");
+
+    // A Date can't hold a time zone, so a ZonedDateTime is passed through as NodaTime wrote it.
+    const zoned = "2014-10-25T13:46:20+02 Europe/Berlin";
+    expect(model.mapToDto(zoned, props.zonedDateTime)).toBe(zoned);
+  });
+
   test("is idempotent for polymorphic objects", () => {
     // When a polymorphic object is serialized to a DTO and then that DTO is
     // serialized again (e.g. because a save/method payload gets run through

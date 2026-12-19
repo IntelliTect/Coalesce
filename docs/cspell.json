@@ -3,6 +3,8 @@
   "language": "en",
   "words": [
     "frontmatter",
+    "NodaTime",
+    "Tzdb",
     "Airtable",
     "appsettings",
     "ASPNETCORE",

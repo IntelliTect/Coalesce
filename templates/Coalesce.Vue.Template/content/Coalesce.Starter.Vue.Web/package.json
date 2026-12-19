@@ -14,39 +14,39 @@
     "coalesce": "dotnet coalesce"
   },
   "dependencies": {
-    "@fontsource/roboto": "^5.3.0",
+    "@fontsource/roboto": "^5.3.1",
     "@fortawesome/fontawesome-free": "^7.3.1",
-    "@microsoft/applicationinsights-web": "^3.4.5",
+    "@microsoft/applicationinsights-web": "^3.4.8",
     "@vueuse/core": "^15.1.0",
     "coalesce-vue": "6.5.1",
     "coalesce-vue-vuetify3": "6.5.1",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.0.0",
     "vue": "^3.5.47",
-    "vue-router": "^5.6.1",
-    "vuetify": "^4.3.6"
+    "vue-router": "^5.7.1",
+    "vuetify": "^4.4.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitest/coverage-v8": "^5.0.5",
     "@vitest/eslint-plugin": "1.6.28",
     "@vue/eslint-config-typescript": "14.9.0",
     "@vue/test-utils": "^2.6.0",
-    "eslint": "^10.13.0",
-    "eslint-config-prettier": "^10.1.9",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-coalesce": "^6.5.1",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-vue": "^10.13.0",
-    "jsdom": "^31.0.1",
-    "prettier": "^3.10.2",
-    "sass": "^1.107.0",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "sass": "^1.109.0",
     "typescript": "6.0.3",
     "unplugin-auto-import": "^21.1.0",
     "unplugin-vue-components": "^32.1.0",
-    "vite": "^8.4.1",
+    "vite": "^8.4.4",
     "vite-plugin-vuetify": "^2.1.3",
     "vitest": "^5.0.5",
-    "vue-tsc": "3.4.0"
+    "vue-tsc": "3.4.2"
   }
 }

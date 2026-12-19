@@ -70,7 +70,9 @@ public abstract class TypeViewModel : IAttributeProvider
     /// Excludes <see cref="string"/> and <see cref="T:byte[]"/>
     /// </para>
     /// </summary>
-    public bool IsCollection => IsA(typeof(IEnumerable<>)) && !IsString && !IsByteArray;
+    public bool IsCollection => IsA(typeof(IEnumerable<>)) && !IsString && !IsByteArray &&
+        // NodaTime's DateInterval is an IEnumerable<LocalDate>, but is written to JSON as an object.
+        FullNamespace != "NodaTime";
 
     public bool IsDictionary => IsA(typeof(IDictionary<,>));
 

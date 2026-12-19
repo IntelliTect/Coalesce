@@ -27,6 +27,7 @@ public class NodaTimeTypeTests
         yield return () => (typeof(OffsetDate), null);
         yield return () => (typeof(Period), null);
         yield return () => (typeof(DateTimeZone), null);
+        yield return () => (typeof(DateInterval), null);
     }
 
     [Test]
@@ -49,6 +50,15 @@ public class NodaTimeTypeTests
         }
 
         await AssertType(new SymbolTypeViewModel(symbol), type, expected);
+    }
+
+    [Test]
+    public async Task CollectionOfNodaTimeValues_IsCollection()
+    {
+        var vm = new ReflectionTypeViewModel(typeof(List<LocalDate>));
+
+        await Assert.That(vm.TsTypeKind).IsEqualTo(TypeDiscriminator.Collection);
+        await Assert.That(vm.PureType.TemporalType).IsEqualTo(TemporalType.PlainDate);
     }
 
     private static async Task AssertType(TypeViewModel vm, Type type, TemporalType? expected)
@@ -197,9 +207,10 @@ public class PostgresNodaTimeDatabase : NodaTimeDatabase
 
     protected override async Task<DbContextOptions<NodaTimeDbContext>> Create()
     {
-        container = new PostgreSqlBuilder("postgres:17-alpine").Build();
         try
         {
+            // Build() throws DockerUnavailableException too.
+            container = new PostgreSqlBuilder("postgres:17-alpine").Build();
             await container.StartAsync();
         }
         catch (Exception ex) when (Environment.GetEnvironmentVariable("CI") is null && ex is DotNet.Testcontainers.Builders.DockerUnavailableException)

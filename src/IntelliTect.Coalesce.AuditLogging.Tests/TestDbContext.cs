@@ -21,7 +21,38 @@ internal class TestDbContext : DbContext, IAuditLogDbContext<TestAuditLog>
     public DbSet<OneToOneParent> OneToOneParent => Set<OneToOneParent>();
     public DbSet<OneToOneChild> OneToOneChild => Set<OneToOneChild>();
 
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+
     public bool SuppressAudit { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Invoice>(b =>
+        {
+            b.ComplexCollection(x => x.Lines, cb =>
+            {
+                cb.ToJson();
+                cb.Property(l => l.Amount).HasJsonPropertyName("amt");
+            });
+            b.ComplexProperty(x => x.Shipping, cb => cb.ToJson());
+            b.ComplexProperty(x => x.Billing);
+            b.ComplexProperty(x => x.Remit, cb => cb.ToJson());
+            b.ComplexProperty(x => x.Discount, cb => cb.ComplexProperty(d => d.Approval, a => a.HasDiscriminator()));
+            b.ComplexProperty(x => x.JsonDiscount, cb => cb.ToJson());
+            b.ComplexProperty(x => x.Terms, cb => cb.ToJson());
+            b.ComplexProperty(x => x.Totals, cb =>
+            {
+                cb.Property(t => t.Count).HasColumnName("Totals_Count");
+                cb.Property(t => t.Doubled).HasComputedColumnSql("[Totals_Count] * 2");
+                cb.Property(t => t.NameLength).HasComputedColumnSql(Database.IsSqlServer() ? "cast(coalesce(len([Name]), 0) as int)" : "coalesce(length([Name]), 0)");
+            });
+            b.ComplexCollection(x => x.Charges, cb =>
+            {
+                cb.ToJson();
+                cb.Property(c => c.KindText).HasConversion<string>();
+            });
+        });
+    }
 }
 
 class AppUser
@@ -82,6 +113,79 @@ class OneToOneChild
     [ForeignKey(nameof(ParentId))]
     [InverseProperty("Child")]
     public OneToOneParent? Parent { get; set; }
+}
+
+class Invoice
+{
+    public int Id { get; set; }
+    public string? Name { get; set; }
+
+    public List<InvoiceLine> Lines { get; set; } = [];
+
+    public InvoiceAddress Shipping { get; set; } = new();
+
+    public InvoiceAddress Billing { get; set; } = new();
+
+    public InvoiceAddress? Remit { get; set; }
+
+    public InvoiceDiscount? Discount { get; set; }
+
+    public InvoiceDiscount? JsonDiscount { get; set; }
+
+    public InvoiceTerms Terms { get; set; } = new();
+
+    public InvoiceTotals Totals { get; set; } = new();
+
+    public List<InvoiceCharge> Charges { get; set; } = [];
+}
+
+class InvoiceTotals
+{
+    public int Count { get; set; }
+    public int Doubled { get; set; }
+    public int NameLength { get; set; }
+}
+
+class InvoiceTerms
+{
+    public string? Note { get; set; }
+    public List<InvoiceLine> Adjustments { get; set; } = [];
+}
+
+enum ChargeKind
+{
+    Fee,
+    Credit,
+}
+
+class InvoiceCharge
+{
+    public ChargeKind Kind { get; set; }
+    public ChargeKind KindText { get; set; }
+    public DateTimeOffset On { get; set; }
+}
+
+class InvoiceDiscount
+{
+    public decimal Percent { get; set; }
+    public string? Reason { get; set; }
+    public InvoiceApproval? Approval { get; set; }
+}
+
+class InvoiceApproval
+{
+    public string? By { get; set; }
+}
+
+class InvoiceLine
+{
+    public string? Bucket { get; set; }
+    public decimal Amount { get; set; }
+}
+
+class InvoiceAddress
+{
+    public string? City { get; set; }
 }
 
 internal class TestAuditLog : DefaultAuditLog

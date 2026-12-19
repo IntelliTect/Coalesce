@@ -464,7 +464,8 @@ internal sealed class AuditInterceptor<TAuditLog> : SaveChangesInterceptor
                 auditLog.Properties = e.Properties
                     .Select(property =>
                     {
-                        var propMeta = property.PropertyEntry.Metadata;
+                        var propMeta = property.MemberEntry.Metadata;
+                        var isForeignKey = propMeta is IProperty scalar && scalar.IsForeignKey();
                         var propType = propMeta.ClrType;
                         var propPureType = Nullable.GetUnderlyingType(propType) ?? propType;
 
@@ -481,13 +482,13 @@ internal sealed class AuditInterceptor<TAuditLog> : SaveChangesInterceptor
                                 MergeMode.All => true,
 
                                 MergeMode.NonDiscreteOnly =>
-                                    !propMeta.IsForeignKey() &&
+                                    !isForeignKey &&
                                     !propPureType.IsEnum &&
                                     propPureType != typeof(bool),
 
                                 MergeMode.StringsOnly =>
                                     propType == typeof(string) &&
-                                    !propMeta.IsForeignKey(),
+                                    !isForeignKey,
 
                                 _ => false
                             }

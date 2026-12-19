@@ -139,6 +139,12 @@ public class AppDbContext : DbContext, IAuditLogDbContext<AuditLog>
 }
 ```
 
+### Complex Properties
+
+Complex properties and complex collections (`ComplexProperty(...)` and `ComplexCollection(...)`, mapped to JSON or to table columns) are audited like scalar properties. Each one is logged under its own property name, with its old and new values serialized as JSON in the same shape EF stores it. A change made in place, such as editing one item of a collection, is detected by comparing that JSON with EF's original snapshot.
+
+`ExcludeProperty`, `IncludeProperty`, and `Format` apply to these members by name. The formatter passed to `Format` receives the JSON string. `FormatType` doesn't apply to them, or to the values inside them.
+
 ### Stored Procedures
 
 For SQL Server databases, audit logging uses stored procedures by default instead of executing the merge SQL directly. This provides better performance through compiled execution plans and easier monitoring/troubleshooting:
@@ -175,7 +181,7 @@ In other words, if the same user is making repeated changes to the same property
 
 This merging only happens together if the existing audit record is recent; the default cutoff for this is 30 seconds, but can be configured with `.WithMergeWindow(TimeSpan.FromSeconds(15))` when calling `UseCoalesceAuditLogging`. It can also be turned off by setting this value to `TimeSpan.Zero`. The merging logic respects all custom properties you add to your `IAuditLog` implementation, requiring their values to match between the existing and new audit records for a merge to occur.
 
-By default, only non-discrete properties (those that are not foreign keys, booleans, or enums) are candidates for merging, since it is usually only such fields that will have repeated changes while a user is typing in an auto-save user interface. For other types of properties, it is usually better to capture each discrete change. This can be configured with `.WithMergeBehavior()` when calling `UseCoalesceAuditLogging`, and can be overridden on a case-by-case basis by setting `AuditLogProperty.CanMerge` in your `IAuditOperationContext.Populate` implementation.
+By default, changes to foreign keys, booleans, and enums never merge. Changes to any other property can. To change this, pass a `MergeMode` to `.WithMergeBehavior()` when calling `UseCoalesceAuditLogging`: `None`, `All`, `NonDiscreteOnly` (the default), or `StringsOnly`. To decide for a single property change, set `AuditLogProperty.CanMerge` in your `IAuditOperationContext.Populate` implementation.
 
 ## Caveats
 Only changes that are tracked by the `DbContext`'s `ChangeTracker` can be audited. Changes that are made with raw SQL, or changes that are made with bulk update functions like [`ExecuteUpdate` or `ExecuteDelete`](https://learn.microsoft.com/en-us/ef/core/performance/efficient-updating?tabs=ef7) will not be audited using this package.

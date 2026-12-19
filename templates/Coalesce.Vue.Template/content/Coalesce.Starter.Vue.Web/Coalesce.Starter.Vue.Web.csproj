@@ -13,15 +13,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
-    <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
+    <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" Version="11.1.0" />
 
-    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
-    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
-    <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
-    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
-    <PackageReference Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.22.0" />
     <!--#if(Hangfire) -->
     <PackageReference Include="OpenTelemetry.Instrumentation.Hangfire" Version="1.19.0-beta.1" />
     <!--#endif -->
@@ -33,7 +33,7 @@
 
     <!--#if(OpenAPI) -->
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
-    <PackageReference Include="Scalar.AspNetCore" Version="3.4.4" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.6.0" />
     <!--#endif -->
     <!--#if(MicrosoftAuth) -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.MicrosoftAccount" Version="11.0.1" />

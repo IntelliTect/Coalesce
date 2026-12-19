@@ -10,12 +10,16 @@ public class AuditEntryProperty
     /// The change tracking entry of the audited member: a <see cref="Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry"/>,
     /// <see cref="ComplexPropertyEntry"/>, or <see cref="ComplexCollectionEntry"/>.
     /// </summary>
-    public required MemberEntry MemberEntry { get; init; }
+    public MemberEntry MemberEntry { get; init; } = null!;
 
     /// <summary>
     /// The entry of the audited scalar property, or <see langword="null"/> if the member is a complex property or complex collection.
     /// </summary>
-    public PropertyEntry? PropertyEntry => MemberEntry as PropertyEntry;
+    public PropertyEntry? PropertyEntry
+    {
+        get => MemberEntry as PropertyEntry;
+        init => MemberEntry = value!;
+    }
 
     public required AuditEntry Parent { get; init; }
 

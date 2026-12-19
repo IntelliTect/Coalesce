@@ -7,7 +7,6 @@
 - The default `color` of `c-datetime-picker` is now `primary` instead of `secondary`. Pass `color="secondary"` to restore the previous appearance.
 - `ListViewModel.$startAutoSave`/`$useAutoSave` options are now typed against the list's item type, so `predicate` receives an item rather than the list, matching runtime behavior.
 - Admin pages have a new look, markup and CSS classes. Styles that target their internals may need updating.
-- `AuditEntryProperty.PropertyEntry` is now read-only and is `null` for complex properties and complex collections. Use `AuditEntryProperty.MemberEntry` for the entry of any audited member.
 
 ## Frontend
 - Added `adminExtensions` option to `createCoalesceVuetify()`, allowing per-type or global extension components to be injected into admin pages. Supported extension points: `tableToolbarActions`, `editorToolbarActions`, `editorActions`, `tableRowActions`, `tablePageHeader`, and `editorPageHeader`. Each corresponding component also exposes a slot for conventional per-instance customization.
@@ -58,7 +57,7 @@
 - Open generic data sources whose single type parameter is constrained to a base class are now automatically available as data sources for that base class and all derived entity types.
 - Added `headerComment` generator configuration option to emit custom comments at the start of all generated files.
 - Added `[AITool]`, which generates Microsoft.Extensions.AI tools for models, data sources and methods, as an alternative to `[SemanticKernel]` for Microsoft Agent Framework or any `IChatClient`. `services.AddCoalesceAITools(assembly)` registers the generated tools as keyed `AITool` services, and `CoalesceOptions.OnAIToolExecuting` runs before each tool call. CRUD and data source tools carry MCP-style read-only, destructive and idempotent hints, methods carry the hints set on their `[AITool]`, and `[AITool(RequireApproval = true)]` wraps a tool in `ApprovalRequiredAIFunction`.
-- Audit logging now records EF Core complex properties and complex collections, with their old and new values as JSON in the shape EF stores them. Property exclusions, inclusions and `Format` apply to them; `Format` receives the JSON string, and `FormatType` doesn't match them.
+- Audit logging now records EF Core complex properties and complex collections, with their old and new values as JSON in the shape EF stores them. Property exclusions, inclusions, and `Format` apply to them; `Format` receives the JSON string, and `FormatType` doesn't match them. `AuditEntryProperty.MemberEntry` holds the entry of any audited member, and `AuditEntryProperty.PropertyEntry` is `null` for complex ones.
 - Added `SearchAttribute.Includes` and `SearchAttribute.Excludes` to scope search participation by the request `includes` value in `ApplyListSearchTerm`.
 - `[DefaultOrderBy(Suppress = true)]` can now be placed on a collection navigation property to suppress the default sorting of that collection in the generated response DTO.
 - A list filter value of `"null"` on a string property now matches `null` or empty values instead of the text `null`.

@@ -4,9 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  js-beautify>glob: 13.0.6
-
 importers:
 
   .:
